@@ -8,6 +8,10 @@
 //                         Camioni number (used by the admin dashboard to
 //                         deliver document-expiry and oil-change reminders
 //                         automatically, with no manual step)
+//   POST /api/send-media (header x-admin-key, multipart/form-data)
+//                      phone + optional caption + one image file ->
+//                      sends the image as a WhatsApp message with the
+//                      caption (used for the drivers-broadcast poster)
 //   POST /api/driver-register (multipart/form-data)
 //                      driver fields + document photos -> stored on disk and
 //                      forwarded to the owner on WhatsApp
@@ -100,6 +104,8 @@ const PUBLIC_DIR = path.join(__dirname, "public"); // static Camioni website
 const DRIVER_DIR = path.join(PUBLIC_DIR, "driver"); // driver registration page (camioni.tech)
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per document
 const MAX_TOTAL_UPLOAD_BYTES = 65 * 1024 * 1024; // 5 documents + fields
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5MB per image sent via /api/send-media
+const ALLOWED_MEDIA_MIME = ["image/jpeg", "image/png", "image/webp"];
 const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "insurance", "technical_inspection"];
 const DOC_LABELS = {
   licence_front: "رخصة السياقة - الوجه الأمامي",
@@ -616,6 +622,68 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, messageId: sent && sent.id ? sent.id : null }, origin || "*");
     } catch (e) {
       console.error("Dashboard send failed:", e.status || "", JSON.stringify(e.meta || e.message));
+      const detail =
+        e.meta && e.meta.error && typeof e.meta.error.message === "string"
+          ? e.meta.error.message
+          : "";
+      return sendJson(res, 502, { ok: false, error: "whatsapp_send_failed", detail }, origin || "*");
+    }
+  }
+
+  // POST /api/send-media (header x-admin-key), multipart/form-data.
+  // Fields: phone (required), caption (optional, max 1024 chars),
+  // file (required, one image: image/jpeg, image/png or image/webp, max 5MB).
+  // Uploads the image to Meta and sends it as a WhatsApp image message with
+  // the caption, from the Camioni number. Used to send the drivers-broadcast
+  // poster (and any other image) with its text. Like /api/send-message, a
+  // media message reaches a driver only inside an open 24-hour conversation
+  // window (he messaged the Camioni number first); outside the window Meta
+  // rejects the send.
+  if (req.method === "POST" && url.pathname === "/api/send-media") {
+    const auth = checkAdminKey(req);
+    if (auth === "not_configured") {
+      return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+    }
+    if (auth !== "ok") {
+      return sendJson(res, 401, { ok: false, error: "unauthorized" }, origin || "*");
+    }
+    let parsed;
+    try {
+      parsed = await parseMultipart(req, MAX_MEDIA_BYTES + 1024 * 1024);
+    } catch (e) {
+      if (e.message === "body_too_large") {
+        return sendJson(res, 413, { ok: false, error: "body_too_large" }, origin || "*");
+      }
+      return sendJson(res, 400, { ok: false, error: "expected_multipart_form_data" }, origin || "*");
+    }
+    const phone = normalizePhone(parsed.fields.phone);
+    if (!phone) {
+      return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+    }
+    const caption = typeof parsed.fields.caption === "string" ? parsed.fields.caption.trim() : "";
+    if (caption.length > 1024) {
+      return sendJson(res, 400, { ok: false, error: "invalid_caption" }, origin || "*");
+    }
+    const file = parsed.files.file;
+    if (!file) {
+      return sendJson(res, 400, { ok: false, error: "missing_file" }, origin || "*");
+    }
+    if (!ALLOWED_MEDIA_MIME.includes(file.mime)) {
+      return sendJson(res, 400, { ok: false, error: "invalid_file_type" }, origin || "*");
+    }
+    if (file.data.length > MAX_MEDIA_BYTES) {
+      return sendJson(res, 413, { ok: false, error: "file_too_large" }, origin || "*");
+    }
+    if (!MOCK_SEND && !WHATSAPP_TOKEN) {
+      return sendJson(res, 500, { ok: false, error: "server_not_configured" }, origin || "*");
+    }
+    try {
+      const media = await uploadWhatsAppMedia(file.data, file.mime, file.filename);
+      const sent = await sendWhatsAppMedia(phone, media.id, file.mime, caption, file.filename);
+      console.log(`Dashboard media sent to ${phone}, message ${sent && sent.id ? sent.id : "?"}`);
+      return sendJson(res, 200, { ok: true, messageId: sent && sent.id ? sent.id : null }, origin || "*");
+    } catch (e) {
+      console.error("Dashboard media send failed:", e.status || "", JSON.stringify(e.meta || e.message));
       const detail =
         e.meta && e.meta.error && typeof e.meta.error.message === "string"
           ? e.meta.error.message
