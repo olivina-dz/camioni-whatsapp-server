@@ -121,10 +121,11 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "*")
 
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute between sends
-const MAX_SENDS_PER_HOUR = 5;
+const FREE_RESENDS_PER_BURST = 3; // quick resends allowed before the 60s wait
+const MAX_SENDS_PER_HOUR = 10;
 const MAX_ATTEMPTS = 5;
 
-// phone (213...) -> { code, expiresAt, attempts, lastSentAt, sentAtList }
+// phone (213...) -> { code, expiresAt, attempts, lastSentAt, sentAtList, burstResends }
 const codes = new Map();
 
 function normalizePhone(input) {
@@ -513,11 +514,16 @@ const server = http.createServer(async (req, res) => {
     const existing = codes.get(phone);
     if (existing) {
       pruneOldSends(existing, now);
-      if (now - existing.lastSentAt < RESEND_COOLDOWN_MS) {
-        return sendJson(res, 429, { ok: false, error: "cooldown", retryAfterSeconds: 60 }, origin || "*");
-      }
       if (existing.sentAtList.length >= MAX_SENDS_PER_HOUR) {
         return sendJson(res, 429, { ok: false, error: "too_many_requests" }, origin || "*");
+      }
+      // Resend policy: up to 3 quick resends in a row are free; the 4th
+      // request inside the 60-second window must wait out the minute.
+      // Waiting 60+ seconds starts a fresh burst with 3 free resends again.
+      const sinceLast = now - existing.lastSentAt;
+      if (sinceLast < RESEND_COOLDOWN_MS && (existing.burstResends || 0) >= FREE_RESENDS_PER_BURST) {
+        const retryAfterSeconds = Math.ceil((RESEND_COOLDOWN_MS - sinceLast) / 1000);
+        return sendJson(res, 429, { ok: false, error: "cooldown", retryAfterSeconds }, origin || "*");
       }
     }
     if (!MOCK_SEND && !WHATSAPP_TOKEN) {
@@ -531,10 +537,14 @@ const server = http.createServer(async (req, res) => {
       const sent = WHATSAPP_TEMPLATE_NAME
         ? await sendWhatsAppTemplate(phone, code)
         : await sendWhatsAppText(phone, `رمز التحقق الخاص بك في كاميوني هو ${code}`);
-      const entry = existing || { sentAtList: [] };
+      const entry = existing || { sentAtList: [], burstResends: 0 };
       entry.code = code;
       entry.expiresAt = now + CODE_TTL_MS;
       entry.attempts = 0;
+      // A send 60+ seconds after the previous one starts a fresh burst
+      // (free resends reset); a quick resend consumes one of the 3.
+      const isNewBurst = !existing || now - existing.lastSentAt >= RESEND_COOLDOWN_MS;
+      entry.burstResends = isNewBurst ? 0 : (existing.burstResends || 0) + 1;
       entry.lastSentAt = now;
       entry.sentAtList.push(now);
       codes.set(phone, entry);
