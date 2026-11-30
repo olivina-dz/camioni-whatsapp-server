@@ -21,8 +21,13 @@
 //   /api/admin/* (header x-admin-key)
 //                      standalone admin dashboard (admin.camioni.app):
 //                      drivers, documents, notifications, road alerts,
-//                      wilayas, registrations import, weather scan.
-//                      Data lives in uploads/admin/db.json on the volume.
+//                      wilayas, registrations import, weather scan,
+//                      fleet/vehicles, work logs, orders, customers,
+//                      offers/broadcasts, payments, ratings, tickets,
+//                      document/oil reminders, reports, WhatsApp link.
+//                      Data lives in uploads/admin/db.json on the volume
+//                      (backed up to db.json.bak on every save; deleting a
+//                      driver archives it instead of destroying it).
 //   GET  /                      -> static site for the request's Host
 //   GET  /assets/<file>         -> static website files from public/assets/
 //
@@ -908,20 +913,263 @@ const server = http.createServer(async (req, res) => {
 
   function adminDbLoad() {
     if (adminDb) return adminDb;
-    try {
-      adminDb = JSON.parse(fs.readFileSync(ADMIN_DB_PATH, "utf8"));
-    } catch {
-      adminDb = null;
-    }
-    return adminDb;
+    return adminDbReload();
   }
 
   function adminDbSave() {
     fs.mkdirSync(ADMIN_DIR, { recursive: true });
+    adminDbBackup();
     const tmp = ADMIN_DB_PATH + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(adminDb));
     fs.renameSync(tmp, ADMIN_DB_PATH);
   }
+  // ---- persistence safeguards (2026-11-30) ----
+  // These definitions live inside the request handler, so the in-memory
+  // copy is re-read from disk on every request. That used to leave two
+  // hazards: (1) a corrupt or partial db.json left the dashboard with
+  // nothing and no way back; (2) a delayed save (road-alert send
+  // callbacks) could overwrite newer on-disk data with a stale snapshot.
+  // Fixes: every save first copies the previous db.json to db.json.bak,
+  // a failed parse falls back to that backup, and delayed/background
+  // saves reload the file, apply only their own change, then save
+  // (adminDbMergeSave). Deleting a driver also archives it (with its
+  // documents) in db.deleted_archive instead of destroying it, so a
+  // deletion stays in effect but is never silently unrecoverable.
+  const ADMIN_DB_BAK_PATH = ADMIN_DB_PATH + ".bak";
+  function adminDbBackup() {
+    try {
+      if (fs.existsSync(ADMIN_DB_PATH)) fs.copyFileSync(ADMIN_DB_PATH, ADMIN_DB_BAK_PATH);
+    } catch (e) {
+      console.error("admin backup failed:", e.message);
+    }
+  }
+  function adminDbReload() {
+    try {
+      adminDb = JSON.parse(fs.readFileSync(ADMIN_DB_PATH, "utf8"));
+    } catch {
+      try {
+        adminDb = JSON.parse(fs.readFileSync(ADMIN_DB_BAK_PATH, "utf8"));
+        console.error("admin db.json unreadable — restored from db.json.bak");
+        try {
+          fs.writeFileSync(ADMIN_DB_PATH, JSON.stringify(adminDb));
+        } catch {}
+      } catch {
+        adminDb = null;
+      }
+    }
+    return adminDb;
+  }
+  // Reload from disk, apply one small change, save. Used by background
+  // send callbacks so they can never clobber newer data.
+  function adminDbMergeSave(mutator) {
+    try {
+      const fresh = JSON.parse(fs.readFileSync(ADMIN_DB_PATH, "utf8"));
+      ensureAdminCollections(fresh);
+      mutator(fresh);
+      adminDbBackup();
+      const tmp = ADMIN_DB_PATH + ".tmp";
+      fs.writeFileSync(tmp, JSON.stringify(fresh));
+      fs.renameSync(tmp, ADMIN_DB_PATH);
+      adminDb = fresh;
+    } catch (e) {
+      console.error("adminDbMergeSave failed:", e.message);
+    }
+  }
+  function ensureAdminCollections(db) {
+    if (!db || typeof db !== "object") return db;
+    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive"];
+    for (const k of arrs) if (!Array.isArray(db[k])) db[k] = [];
+    if (!db.calc_settings || typeof db.calc_settings !== "object") {
+      db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000 };
+    }
+    if (!db.app_settings || typeof db.app_settings !== "object") {
+      db.app_settings = { whatsapp_server_url: "", whatsapp_admin_key: "", gemini_api_key: "" };
+    }
+    if (!db.next_ids || typeof db.next_ids !== "object") db.next_ids = {};
+    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards" };
+    for (const kind of Object.keys(collFor)) {
+      if (!db.next_ids[kind]) {
+        const coll = collFor[kind];
+        const maxId = coll ? (db[coll] || []).reduce((m, r) => Math.max(m, r.id || 0), 0) : 0;
+        db.next_ids[kind] = Math.max(1, maxId + 1);
+      }
+    }
+    if (!("last_registration_import" in db)) db.last_registration_import = null;
+    return db;
+  }
+  function adminArchiveDriver(db, driver) {
+    const docs = (db.documents || []).filter((d) => d.driver_id === driver.id);
+    db.deleted_archive = db.deleted_archive || [];
+    db.deleted_archive.unshift({ driver, documents: docs, deleted_at: new Date().toISOString() });
+    if (db.deleted_archive.length > 200) db.deleted_archive.length = 200;
+  }
+
+  // ---- shared format / date helpers (mirror the Muse dashboard) ----
+  function fmtDzd(n) {
+    return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function algiersTodayStr() {
+    return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
+  }
+  function daysBetweenYmd(a, b) {
+    const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+    const da = Date.UTC(pa[0], pa[1] - 1, pa[2]), db2 = Date.UTC(pb[0], pb[1] - 1, pb[2]);
+    return Math.round((db2 - da) / 86400000);
+  }
+  function addDaysYmd(ymd, days) {
+    const p = ymd.split("-").map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2]) + days * 86400000).toISOString().slice(0, 10);
+  }
+  function daysWordAr(n) {
+    if (n === 1) return "يوم واحد";
+    if (n === 2) return "يومان";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يوماً";
+  }
+  function isValidYmd(v) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return false;
+    const p = v.split("-").map(Number);
+    const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return dt.getUTCFullYear() === p[0] && dt.getUTCMonth() === p[1] - 1 && dt.getUTCDate() === p[2];
+  }
+  function normalizeLocalPhone(raw) {
+    let d = String(raw || "").replace(/[^\d+]/g, "");
+    if (d.startsWith("+")) d = d.slice(1);
+    if (d.startsWith("00213")) d = "0" + d.slice(5);
+    else if (d.startsWith("213") && d.length === 12) d = "0" + d.slice(3);
+    return /^0[567]\d{8}$/.test(d) ? d : null;
+  }
+  function toIntlPhone(local) {
+    return "213" + String(local || "").slice(1);
+  }
+
+  // ---- trip net-earnings calculator (Muse rule) ----
+  // net = price − fuel cost − reference daily wage. Fuel cost uses the
+  // driver's own vehicle (fuel type + consumption) when known, otherwise
+  // the default consumption for diesel. The message only informs the
+  // driver — it never asks him to accept or reply yes/no.
+  const FUEL_LABELS = { diesel: "المازوت", petrol: "البنزين", lpg: "الغاز GPL", electric: "الكهرباء" };
+  const FUEL_UNITS = { diesel: "لتر", petrol: "لتر", lpg: "لتر", electric: "كيلوواط" };
+  function computeTripEarnings(db, args) {
+    const s = db.calc_settings || {};
+    const vehicle = args.driver_id ? (db.vehicles || []).find((v) => v.driver_id === Number(args.driver_id)) : null;
+    const fuelType = vehicle && ["petrol", "diesel", "lpg", "electric"].includes(vehicle.fuel_type) ? vehicle.fuel_type : "diesel";
+    const ownConsumption = vehicle && vehicle.fuel_type === fuelType && vehicle.fuel_consumption > 0 ? vehicle.fuel_consumption : null;
+    const consumption = ownConsumption != null ? ownConsumption : (Number(s["consumption_" + fuelType]) || 0);
+    const fuelPrice = Number(s["price_" + fuelType + "_dzd"]) || 0;
+    const fuelUnits = (Number(args.distance_km) || 0) * consumption / 100;
+    const fuelCost = fuelUnits * fuelPrice;
+    const dailyWage = Number(s.daily_wage_dzd) || 0;
+    const net = (Number(args.price_dzd) || 0) - fuelCost - dailyWage;
+    const unit = FUEL_UNITS[fuelType];
+    const text = [
+      "—— حساب صافي أرباحك من هذه الشحنة ——",
+      `المسار: ${args.from_wilaya} ← ${args.to_wilaya}`,
+      `المسافة: ≈ 🟣 *${fmtDzd(args.distance_km)}* كم`,
+      `المبلغ الإجمالي: 🔴 *${fmtDzd(args.price_dzd)}* دج`,
+      `الوقود (${FUEL_LABELS[fuelType]}): استهلاك *${consumption}* ${unit}/100كم ≈ *${fuelUnits.toFixed(1)}* ${unit} × *${fmtDzd(fuelPrice)}* دج = 🟠 *${fmtDzd(fuelCost)}* دج`,
+      `الراتب اليومي المرجعي للسائق: 🔵 *${fmtDzd(dailyWage)}* دج`,
+      `صافي الربح التقديري: 🟢 *${fmtDzd(net)}* دج`,
+      ownConsumption != null ? "(محسوب حسب نوع وقود مركبتك واستهلاكها المسجّل)" : "(محسوب بقيم استهلاك افتراضية — سجّل استهلاك مركبتك عند الإدارة لرقم أدق)",
+    ].join("\n");
+    return { gross_dzd: Number(args.price_dzd) || 0, distance_km: Number(args.distance_km) || 0, from_wilaya: args.from_wilaya || "", to_wilaya: args.to_wilaya || "", fuel_type: fuelType, consumption_per_100km: consumption, fuel_units: Math.round(fuelUnits * 10) / 10, fuel_price_dzd: fuelPrice, fuel_cost_dzd: Math.round(fuelCost), daily_wage_dzd: dailyWage, net_dzd: Math.round(net), basis: ownConsumption != null ? "vehicle" : "default", text };
+  }
+
+  // ---- WhatsApp reminder bodies (Muse wording) ----
+  function expiryReminderBody(driverName, docs, stage) {
+    const lines = docs.map((d) => {
+      const label = ADMIN_DOC_TYPE_LABELS[d.doc_type] || d.doc_type;
+      if (d.days_left < 0) return `• ${label}: انتهت صلاحيتها في ${d.expires_at}`;
+      if (d.days_left === 0) return `• ${label}: تنتهي صلاحيتها اليوم (${d.expires_at})`;
+      return `• ${label}: تنتهي صلاحيتها في ${d.expires_at} — تبقّى 🟡 *${daysWordAr(d.days_left)}*`;
+    });
+    return [
+      `مرحباً ${driverName}،`,
+      stage === 2
+        ? "تذكير أخير من *كاميوني*: الوثائق التالية تنتهي صلاحيتها خلال يومين أو أقل — أو انتهت — وتحتاج إلى تجديد فوري:"
+        : "تذكير من *كاميوني*: الوثائق التالية تحتاج إلى تجديد لقرب انتهاء صلاحيتها:",
+      ...lines,
+      stage === 2
+        ? "⚠️ مهم جداً: جدّدها فوراً، وبمجرد تجديد أي وثيقة أرسل إلينا نسخة منها مباشرة (صورة واضحة عبر واتساب) حتى نحدّث ملفك — بدون نسخة التجديد يبقى ملفك ناقصاً وقد يتوقّف حسابك."
+        : "يرجى تجديدها في أقرب وقت. ومهم: فور تجديد أي وثيقة، أرسل إلينا نسخة منها مباشرة (صورة واضحة عبر واتساب) حتى نحدّث ملفك ويبقى حسابك مفعّلاً.",
+      "شكراً لتعاونك — فريق *كاميوني*",
+    ].join("\n");
+  }
+  function oilReminderBody(args) {
+    const when = args.days_left < 0
+      ? `موعد تغيير زيت مركبتك (${args.vehicle_name}) كان في ${args.next_change_date} وقد فات — غيّر الزيت في أقرب وقت.`
+      : args.days_left === 0
+        ? `موعد تغيير زيت مركبتك (${args.vehicle_name}) هو اليوم (${args.next_change_date}).`
+        : `موعد تغيير زيت مركبتك (${args.vehicle_name}) يقترب: ${args.next_change_date} — تبقّى 🟡 *${daysWordAr(args.days_left)}*.`;
+    return [
+      `مرحباً ${args.driver_name}،`,
+      args.stage === 2 ? "تذكير أخير من *كاميوني* بخصوص صيانة مركبتك:" : "تذكير من *كاميوني* بخصوص صيانة مركبتك:",
+      when,
+      ...(args.remaining_km != null ? [args.remaining_km > 0 ? `تبقّى على الزيت الحالي ≈ 🟣 *${fmtDzd(args.remaining_km)}* كم حسب عدّاد مركبتك.` : "تجاوزت مركبتك مسافة تغيير الزيت حسب عدّادها."] : []),
+      "يرجى تغيير الزيت في الموعد حفاظاً على محرك مركبتك، وإخبارنا بالتاريخ الجديد بعد التغيير.",
+      "شكراً لتعاونك — فريق *كاميوني*",
+    ].join("\n");
+  }
+  // Send one reminder/offer text (or poster image + caption) to a driver.
+  // Returns { sentVia: "server"|"", error: "" }. Never throws.
+  async function adminSendOne(db, phoneLocal, text, image) {
+    const to = toIntlPhone(phoneLocal);
+    try {
+      if (image && image.data) {
+        const media = await uploadWhatsAppMedia(image.data, image.mime, image.filename || "poster.jpg");
+        await sendWhatsAppMedia(to, media.id, image.mime, text.slice(0, 1024), image.filename || "poster.jpg");
+      } else {
+        await sendWhatsAppText(to, text);
+      }
+      return { sentVia: "server", error: "" };
+    } catch (e) {
+      return { sentVia: "", error: String((e && e.meta && e.meta.error && e.meta.error.message) || (e && e.message) || "send_failed") };
+    }
+  }
+  // AI expiry read (Gemini 2.5-flash, only when a key is saved in
+  // Settings). Mirrors the Muse dashboard: only a real, clearly readable
+  // expiry date is accepted — never a guess. Returns "" when not found.
+  async function readExpiryViaGemini(db, docType, mimeType, dataBase64) {
+    const key = (db.app_settings && db.app_settings.gemini_api_key) || "";
+    if (!key) return "";
+    if (mimeType !== "image/jpeg" && mimeType !== "image/png") return "";
+    const label = ADMIN_DOC_TYPE_LABELS[docType] || "وثيقة سائق";
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: `الصورة المرفقة هي وثيقة جزائرية رسمية: ${label}. اقرأ تاريخ انتهاء صلاحية الوثيقة المطبوع عليها — قد يظهر بصيغ مثل «صالحة إلى غاية» أو «تاريخ انتهاء الصلاحية» أو «صالحة من … إلى …» أو «Date d'expiration» أو «Valable jusqu'au». المطلوب هو تاريخ انتهاء الصلاحية (نهاية الصلاحية) فقط، وليس تاريخ الإصدار ولا تاريخ الميلاد ولا أي تاريخ آخر. أعد التاريخ بصيغة YYYY-MM-DD. إذا لم يظهر تاريخ انتهاء صلاحية واضح ومقروء في الصورة، أعد found=false واترك expires_at فارغاً — لا تخمّن أبداً.` },
+            { inline_data: { mime_type: mimeType, data: dataBase64 } },
+          ] }],
+          generationConfig: { response_mime_type: "application/json", response_schema: { type: "OBJECT", properties: { found: { type: "BOOLEAN" }, expires_at: { type: "STRING" } }, required: ["found", "expires_at"] } },
+        }),
+      });
+      if (!res.ok) return "";
+      const data = await res.json().catch(() => null);
+      const txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!txt) return "";
+      const parsed = JSON.parse(txt);
+      if (!parsed || parsed.found !== true) return "";
+      const v = String(parsed.expires_at || "").trim();
+      return isValidYmd(v) ? v : "";
+    } catch {
+      return "";
+    }
+  }
+  function offerPublic(offer) {
+    return { id: offer.id, title: offer.title, body: offer.body, is_active: !!offer.is_active, has_image: !!offer.image_file, image_url: offer.image_file ? `/api/admin/offer-image/${offer.id}` : "", created_at: offer.created_at || "" };
+  }
+  function vehiclePublic(db, v) {
+    const d = (db.drivers || []).find((x) => x.id === v.driver_id);
+    return { ...v, driver_name: d ? d.name : "" };
+  }
+  function orderPublic(db, o) {
+    const d = o.driver_id ? (db.drivers || []).find((x) => x.id === o.driver_id) : null;
+    return { id: o.id, customer_name: o.customer_name || "", customer_phone: o.customer_phone || "", shipment_type: o.shipment_type || "", vehicle_type: o.vehicle_type || "", from_wilaya: o.from_wilaya || "", from_commune: o.from_commune || "", to_wilaya: o.to_wilaya || "", to_commune: o.to_commune || "", goods_description: o.goods_description || "", weight_kg: o.weight_kg == null ? null : o.weight_kg, schedule_type: o.schedule_type || "now", scheduled_date: o.scheduled_date || "", time_slot: o.time_slot || "", helpers_needed: o.helpers_needed || 0, status: o.status || "new", driver_id: o.driver_id || null, driver_name: d ? d.name : (o.driver_name || null), price_dzd: o.price_dzd == null ? null : o.price_dzd, delivery_code: o.delivery_code || "", notes: o.notes || "", created_at: o.created_at || "", updated_at: o.updated_at || "" };
+  }
+
 
   function adminDbOr503(res, origin) {
     const db = adminDbLoad();
@@ -1010,6 +1258,7 @@ const server = http.createServer(async (req, res) => {
     technical_inspection: "الفحص التقني",
     personal_photo: "الصورة الشخصية",
     power_of_attorney: "توكيل",
+    vehicle_photo: "صورة المركبة",
   };
 
   // ---- /api/admin/* (header x-admin-key) ----
@@ -1039,6 +1288,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { ok: false, error: "invalid_seed" }, origin || "*");
       }
       adminDb = data;
+      ensureAdminCollections(adminDb);
       adminDbSave();
       return sendJson(res, 200, {
         ok: true,
@@ -1050,6 +1300,7 @@ const server = http.createServer(async (req, res) => {
 
     const db = adminDbOr503(res, origin);
     if (!db) return;
+    ensureAdminCollections(db);
 
     if (req.method === "GET" && adminPath === "/export") {
       return sendJson(res, 200, { ok: true, data: db }, origin || "*");
@@ -1057,6 +1308,33 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && adminPath === "/overview") {
       const now = Date.now();
+      const orders = db.orders || [];
+      const counts = { new: 0, assigned: 0, in_progress: 0, delivered: 0, cancelled: 0, total: orders.length };
+      let revenue = 0;
+      const dayCounts = new Map();
+      for (const o of orders) {
+        if (o.status in counts) counts[o.status] += 1;
+        if (o.status === "delivered" && o.price_dzd != null) revenue += Number(o.price_dzd) || 0;
+        const day = String(o.created_at || "").slice(0, 10);
+        if (day) dayCounts.set(day, (dayCounts.get(day) || 0) + 1);
+      }
+      const last7 = [];
+      for (let i = 6; i >= 0; i--) {
+        const day = new Date(now - i * 86400000).toISOString().slice(0, 10);
+        last7.push({ day, count: dayCounts.get(day) || 0 });
+      }
+      const vehicles = db.vehicles || [];
+      const fleet = { total: vehicles.length, on_the_way: 0, loading: 0, unloading: 0, waiting: 0, maintenance: 0 };
+      for (const v of vehicles) if (v.status in fleet) fleet[v.status] += 1;
+      const workByDay = new Map();
+      for (const w of db.worklogs || []) workByDay.set(w.day, (workByDay.get(w.day) || 0) + (Number(w.hours) || 0));
+      const work7 = [];
+      for (let i = 6; i >= 0; i--) {
+        const day = new Date(now - i * 86400000).toISOString().slice(0, 10);
+        work7.push({ day, hours: workByDay.get(day) || 0 });
+      }
+      const activeRoutes = orders.filter((o) => ["assigned", "in_progress"].includes(o.status)).slice(0, 10).map((o) => ({ order_id: o.id, from_wilaya: o.from_wilaya || "", to_wilaya: o.to_wilaya || "", shipment_type: o.shipment_type || "", weight_kg: o.weight_kg == null ? null : o.weight_kg, status: o.status, driver_name: orderPublic(db, o).driver_name }));
+      const recentOrders = [...orders].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 8).map((o) => orderPublic(db, o));
       return sendJson(res, 200, {
         ok: true,
         overview: {
@@ -1067,19 +1345,25 @@ const server = http.createServer(async (req, res) => {
           docs_pending: db.documents.filter((d) => d.status === "pending").length,
           notifications_unseen: db.notifications.filter((n) => !n.seen).length,
           alerts_active: db.road_alerts.filter((a) => a.status === "active").length,
-          orders_new: (db.orders || []).filter((o) => o.status === "new").length,
-          orders_total: (db.orders || []).length,
-          revenue_delivered: 0,
+          orders_new: counts.new,
+          orders_total: orders.length,
+          revenue_delivered: revenue,
           drivers_new_7d: db.drivers.filter((d) => {
             const t = Date.parse(d.created_at || "");
             return Number.isFinite(t) && now - t < 7 * 24 * 60 * 60 * 1000;
           }).length,
+          counts, delivered_revenue_dzd: revenue, last_7_days: last7, recent_orders: recentOrders,
+          fleet, work_hours_7_days: work7, active_routes: activeRoutes,
         },
       }, origin || "*");
     }
 
     if (req.method === "GET" && adminPath === "/drivers") {
-      const drivers = [...db.drivers].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      const drivers = [...db.drivers].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((d) => ({
+        ...d,
+        orders_count: (db.orders || []).filter((o) => o.driver_id === d.id).length,
+        referrals_count: (db.drivers || []).filter((x) => x.referred_by_id === d.id).length,
+      }));
       return sendJson(res, 200, { ok: true, drivers }, origin || "*");
     }
 
@@ -1115,6 +1399,10 @@ const server = http.createServer(async (req, res) => {
         created_at: new Date().toISOString(),
         photo_source: null,
       };
+      if (body.referral_code) {
+        const ref = db.drivers.find((d) => d.referral_code === String(body.referral_code).trim());
+        if (ref) { driver.referred_by_id = ref.id; driver.referred_by_name = ref.name; }
+      }
       db.drivers.push(driver);
       adminNotify(db, {
         title: "سائق جديد سجّل",
@@ -1166,6 +1454,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, driver }, origin || "*");
       }
       if (req.method === "DELETE") {
+        adminArchiveDriver(db, driver);
         db.drivers = db.drivers.filter((d) => d.id !== id);
         db.documents = db.documents.filter((d) => d.driver_id !== id);
         adminDbSave();
@@ -1204,6 +1493,13 @@ const server = http.createServer(async (req, res) => {
       if (file.data.length > MAX_FILE_BYTES) {
         return sendJson(res, 400, { ok: false, error: "file_too_large" }, origin || "*");
       }
+      let aiExpiresAt = "";
+      let expiryFromAi = false;
+      const givenExpiry = String(parsed.fields.expires_at || "").trim();
+      if (!givenExpiry && /^image\//.test(file.mime)) {
+        aiExpiresAt = await readExpiryViaGemini(db, docType, file.mime, file.data.toString("base64"));
+        if (aiExpiresAt) expiryFromAi = true;
+      }
       fs.mkdirSync(ADMIN_DOCS_DIR, { recursive: true });
       const storedName = `${driverId}-${docType}-${Date.now()}${safeExt(file.filename, file.mime)}`;
       fs.writeFileSync(path.join(ADMIN_DOCS_DIR, storedName), file.data);
@@ -1216,7 +1512,7 @@ const server = http.createServer(async (req, res) => {
         mime_type: file.mime,
         status: "pending",
         holder_name: "",
-        expires_at: "",
+        expires_at: givenExpiry || aiExpiresAt,
         note: "",
         created_at: new Date().toISOString(),
         reminder_sent_at: null,
@@ -1230,7 +1526,7 @@ const server = http.createServer(async (req, res) => {
         driver_id: driverId,
       });
       adminDbSave();
-      return sendJson(res, 200, { ok: true, document: doc }, origin || "*");
+      return sendJson(res, 200, { ok: true, document: doc, expiry_from_ai: expiryFromAi }, origin || "*");
     }
 
     const docIdMatch = adminPath.match(/^\/documents\/(\d+)\/(status|expiry)$/);
@@ -1245,12 +1541,40 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
       }
+      let whatsappSent = null;
+      let whatsappError = "";
       if (docIdMatch[2] === "status") {
         if (!["approved", "rejected", "pending"].includes(body.status)) {
           return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
         }
+        // The rejection reason (picked from the dropdown in the UI, or
+        // free text for "أخرى") is stored as the document note.
+        const reason = String(body.reason || body.note || "").trim();
         doc.status = body.status;
-        if (body.note !== undefined) doc.note = String(body.note);
+        if (reason) doc.note = reason;
+        if (body.status === "rejected") {
+          // Notify the driver on WhatsApp so he re-uploads a correct
+          // document. Approve sends nothing. The send is non-blocking:
+          // a failure is reported but never blocks the rejection itself.
+          whatsappSent = false;
+          const driver = db.drivers.find((d) => d.id === doc.driver_id);
+          const label = ADMIN_DOC_TYPE_LABELS[doc.doc_type] || doc.doc_type;
+          if (!driver || !driver.phone) {
+            whatsappError = "driver_not_found";
+          } else {
+            const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
+            const text =
+              `مرحباً ${firstName}، تم رفض وثيقة ${label} من طرف إدارة *كاميوني*.` +
+              (reason ? ` السبب: ${reason}.` : "") +
+              ` يرجى إعادة تحميل وثيقة أخرى صحيحة. — فريق *كاميوني*`;
+            try {
+              await sendWhatsAppText(toIntlPhone(driver.phone), text);
+              whatsappSent = true;
+            } catch (e) {
+              whatsappError = String((e && e.meta && e.meta.error && e.meta.error.message) || (e && e.message) || "send_failed");
+            }
+          }
+        }
       } else {
         const exp = String(body.expires_at || "").trim();
         if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) {
@@ -1259,7 +1583,7 @@ const server = http.createServer(async (req, res) => {
         doc.expires_at = exp;
       }
       adminDbSave();
-      return sendJson(res, 200, { ok: true, document: doc }, origin || "*");
+      return sendJson(res, 200, { ok: true, document: doc, ...(whatsappSent === null ? {} : { whatsapp_sent: whatsappSent, whatsapp_error: whatsappError }) }, origin || "*");
     }
 
     const docFileMatch = adminPath.match(/^\/doc-file\/(\d+)$/);
@@ -1371,21 +1695,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, settings: db.calc_settings }, origin || "*");
     }
 
-    const listMap = {
-      "/orders": "orders",
-      "/customers": "customers",
-      "/payments": "payments",
-      "/ratings": "ratings",
-      "/tickets": "tickets",
-      "/vehicles": "vehicles",
-      "/offers": "offers",
-      "/broadcasts": "broadcasts",
-    };
-    if (req.method === "GET" && listMap[adminPath]) {
-      const key = listMap[adminPath];
-      return sendJson(res, 200, { ok: true, [key]: db[key] || [] }, origin || "*");
-    }
-
     if (req.method === "GET" && adminPath === "/registrations") {
       const regs = listRegistrations()
         .filter((r) => r.status === "pending")
@@ -1422,6 +1731,7 @@ const server = http.createServer(async (req, res) => {
       };
       const pending = listRegistrations().filter((r) => r.status === "pending");
       let imported = 0;
+      let welcomeSent = 0;
       let skippedExisting = 0;
       let docsAttached = 0;
       const details = [];
@@ -1531,12 +1841,14 @@ const server = http.createServer(async (req, res) => {
             `فريق *كاميوني*`;
           try {
             await sendWhatsAppText("213" + reg.phone.slice(1), welcome);
+            welcomeSent += 1;
           } catch (e) {
             console.error("Import welcome send failed:", reg.id, e.message);
           }
         }
         details.push({ registration: reg.id, driver_id: driver.id, name: fullName, isNew, docs_attached: attached });
       }
+      db.last_registration_import = { at: new Date().toISOString(), auto: false, new_count: imported, skipped_existing: skippedExisting, docs_attached: docsAttached, welcome_sent: welcomeSent, owner_notified: false, owner_notify_error: "", error: "", errors: [] };
       adminDbSave();
       return sendJson(res, 200, {
         ok: true,
@@ -1593,7 +1905,18 @@ const server = http.createServer(async (req, res) => {
       const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
       return 2 * R * Math.asin(Math.sqrt(h));
     }
-    function roadAlertWarnDrivers(db, alert) {
+    // Awaited (not fire-and-forget): every send is awaited and its result
+    // is recorded on the recipient row BEFORE the caller saves. The old
+    // version attached .then() callbacks that called adminDbMergeSave while
+    // the create handler had not saved yet; the merge-save reloaded the
+    // pre-alert snapshot from disk and reassigned the request-scoped
+    // adminDb, so the handler's final adminDbSave() wrote a snapshot
+    // WITHOUT the alert — the alert vanished although the API replied ok.
+    // (Observed 2026-11-30 in local testing: create returned
+    // recipients_total 1, but GET /road-alerts came back empty and
+    // road_alerts was absent from db.json. Same hazard existed in the
+    // weather scan, which also calls this helper.)
+    async function roadAlertWarnDrivers(db, alert) {
       const center = WILAYA_COORDS[alert.wilaya];
       if (!center) return { matched: 0, sent: 0 };
       const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
@@ -1635,26 +1958,10 @@ const server = http.createServer(async (req, res) => {
         alert.recipients.push(rec);
         rec.send_attempts += 1;
         try {
-          // sendWhatsAppText is synchronous-callable in this handler's
-          // async context via the shared helper (fire-and-forget per driver
-          // is avoided: we await each send so failures are recorded).
-          // NOTE: awaiting inside the loop is intentional (rate-safe).
           // eslint-disable-next-line no-await-in-loop
-          const p = sendWhatsAppText("213" + driver.phone.slice(1), body);
-          // The send is awaited by the caller through the promise chain;
-          // here we record success optimistically and correct on error.
-          p.then(
-            () => {
-              rec.sent_at = new Date().toISOString();
-              rec.sent_via = "server";
-              adminDbSave();
-            },
-            (e) => {
-              rec.send_error = String((e && e.meta && e.meta.error && e.meta.error.message) || e.message || "send_failed");
-              adminDbSave();
-            }
-          );
-          sent += 1;
+          const r = await adminSendOne(db, driver.phone, body, null);
+          if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; rec.send_error = ""; sent += 1; }
+          else rec.send_error = r.error || "send_failed";
         } catch (e) {
           rec.send_error = String(e.message || "send_failed");
         }
@@ -1719,7 +2026,7 @@ const server = http.createServer(async (req, res) => {
         source: reporter ? "driver_report" : "manual",
         description: String(body.description || "").trim() || `${ROAD_KIND_LABELS[kind]} في ولاية ${wilaya}.`,
         created_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+        expires_at: new Date(Date.now() + (Number(body.duration_hours) > 0 ? Number(body.duration_hours) : 3) * 60 * 60 * 1000).toISOString(),
         resolved_at: null,
         resolution_note: "",
         reported_by_driver_id: reporter ? reporter.id : null,
@@ -1730,7 +2037,7 @@ const server = http.createServer(async (req, res) => {
         recipients: [],
       };
       db.road_alerts.push(alert);
-      roadAlertWarnDrivers(db, alert);
+      await roadAlertWarnDrivers(db, alert);
       await roadAlertOwnerCopy(db, alert);
       adminNotify(db, {
         title: "تنبيه طريق جديد",
@@ -1766,6 +2073,99 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true }, origin || "*");
       }
       return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    // Per-recipient resend / manual-sent marker (Muse sendRoadAlertRecipientNow).
+    const roadRecMatch = adminPath.match(/^\/road-alerts\/(\d+)\/recipients\/(\d+)\/(send-now|mark-sent)$/);
+    if (req.method === "POST" && roadRecMatch) {
+      const alert = (db.road_alerts || []).find((a) => a.id === Number(roadRecMatch[1]));
+      const rec = alert && (alert.recipients || []).find((r) => r.id === Number(roadRecMatch[2]));
+      if (!rec) return sendJson(res, 404, { ok: false, error: "recipient_not_found" }, origin || "*");
+      if (roadRecMatch[3] === "mark-sent") {
+        rec.sent_at = new Date().toISOString();
+        rec.sent_via = "manual";
+        rec.send_error = "";
+        alert.recipients_sent = (alert.recipients || []).filter((x) => x.sent_at).length;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, recipient: rec }, origin || "*");
+      }
+      const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
+      const firstName = String(rec.driver_name || "").split(/\s+/)[0] || rec.driver_name;
+      const nearText = rec.distance_km === 0
+        ? "أنت في ولاية نقطة التنبيه نفسها — كن في أقصى درجات الحذر."
+        : `أنت على بعد ≈ 🟣 *${rec.distance_km}* كم من نقطة التنبيه.`;
+      const text =
+        `⚠️ تنبيه طريق من *كاميوني* — ${kindLabel}\n` +
+        `مرحباً ${firstName}،\n` +
+        `رُصد ${kindLabel} في ولاية ${alert.wilaya}.\n` +
+        `${alert.description}\n` +
+        `خفّف السرعة وكن حذراً أثناء مرورك بهذه المنطقة.\n` +
+        `${nearText}\n` +
+        `سلامتك أولاً — فريق *كاميوني*`;
+      const r = await adminSendOne(db, rec.phone, text, null);
+      rec.send_attempts = (rec.send_attempts || 0) + 1;
+      if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; rec.send_error = ""; }
+      else rec.send_error = r.error || "send_failed";
+      alert.recipients_sent = (alert.recipients || []).filter((x) => x.sent_at).length;
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, sent: !!r.sentVia, error: r.error, recipient: rec }, origin || "*");
+    }
+    // Hourly re-check (Muse scanRoadAlerts): warn drivers who have since
+    // come within range of an active alert. Only drivers with no recipient
+    // row for the alert are messaged (deduped — one row per driver).
+    if (req.method === "POST" && adminPath === "/scan-road-alerts") {
+      let warned = 0;
+      const nowIso = new Date().toISOString();
+      for (const alert of db.road_alerts || []) {
+        if (alert.status !== "active") continue;
+        if (alert.expires_at && Date.parse(alert.expires_at) < Date.now()) {
+          alert.status = "resolved";
+          alert.resolved_at = nowIso;
+          alert.resolution_note = alert.resolution_note || "انتهت مدة التنبيه";
+          continue;
+        }
+        const center = WILAYA_COORDS[alert.wilaya];
+        if (!center) continue;
+        const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
+        const existingIds = new Set((alert.recipients || []).map((r) => r.driver_id));
+        alert.recipients = alert.recipients || [];
+        for (const driver of db.drivers) {
+          if (existingIds.has(driver.id)) continue;
+          const dc = WILAYA_COORDS[driver.wilaya];
+          if (!dc) continue;
+          const dist = Math.round(haversineKm(center, dc));
+          if (dist > (alert.radius_km || 75)) continue;
+          const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
+          const nearText = dist === 0
+            ? "أنت في ولاية نقطة التنبيه نفسها — كن في أقصى درجات الحذر."
+            : `أنت على بعد ≈ 🟣 *${dist}* كم من نقطة التنبيه.`;
+          const body =
+            `⚠️ تنبيه طريق من *كاميوني* — ${kindLabel}\n` +
+            `مرحباً ${firstName}،\n` +
+            `رُصد ${kindLabel} في ولاية ${alert.wilaya}.\n` +
+            `${alert.description}\n` +
+            `خفّف السرعة وكن حذراً أثناء مرورك بهذه المنطقة.\n` +
+            `${nearText}\n` +
+            `سلامتك أولاً — فريق *كاميوني*`;
+          const rec = {
+            id: alert.recipients.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1,
+            driver_id: driver.id, driver_name: driver.name, phone: driver.phone,
+            distance_km: dist, match_reason: `ولايته ${driver.wilaya}`,
+            send_attempts: 0, sent_at: null, sent_via: "", send_error: "",
+            created_at: new Date().toISOString(),
+          };
+          alert.recipients.push(rec);
+          const r = await adminSendOne(db, driver.phone, body, null);
+          rec.send_attempts = 1;
+          if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; }
+          else rec.send_error = r.error || "send_failed";
+          warned += 1;
+        }
+        alert.recipients_total = alert.recipients.length;
+        alert.recipients_sent = alert.recipients.filter((x) => x.sent_at).length;
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, warned }, origin || "*");
     }
 
     // One weather scan (Open-Meteo) over wilayas the fleet touches.
@@ -1838,7 +2238,7 @@ const server = http.createServer(async (req, res) => {
               recipients: [],
             };
             db.road_alerts.push(alert);
-            const r = roadAlertWarnDrivers(db, alert);
+            const r = await roadAlertWarnDrivers(db, alert);
             warned += r.sent;
             await roadAlertOwnerCopy(db, alert);
             created += 1;
@@ -1861,6 +2261,1005 @@ const server = http.createServer(async (req, res) => {
       }
       adminDbSave();
       return sendJson(res, 200, { ok: true, created, refreshed, resolved, warned }, origin || "*");
+    }
+
+    // ---- reports (Muse getReports) ----
+    if (req.method === "GET" && adminPath === "/reports") {
+      const orders = db.orders || [];
+      let revenue = 0;
+      for (const o of orders) if (o.status === "delivered" && o.price_dzd != null) revenue += Number(o.price_dzd) || 0;
+      const wilayaCounts = {};
+      for (const o of orders) { const w = o.from_wilaya || "غير محددة"; wilayaCounts[w] = (wilayaCounts[w] || 0) + 1; }
+      const topWilayas = Object.entries(wilayaCounts).map(([wilaya, count]) => ({ wilaya, count })).sort((a, b) => b.count - a.count).slice(0, 10);
+      const driverStats = {};
+      for (const o of orders) {
+        if (!o.driver_id) continue;
+        const s = driverStats[o.driver_id] || { driver_id: o.driver_id, driver_name: "", orders: 0, delivered: 0 };
+        s.orders += 1;
+        if (o.status === "delivered") s.delivered += 1;
+        driverStats[o.driver_id] = s;
+      }
+      for (const s of Object.values(driverStats)) {
+        const d = db.drivers.find((x) => x.id === s.driver_id);
+        s.driver_name = d ? d.name : "";
+      }
+      const topDrivers = Object.values(driverStats).sort((a, b) => b.orders - a.orders).slice(0, 10);
+      const now = Date.now();
+      const rev30 = [], ord30 = [];
+      for (let i = 29; i >= 0; i--) {
+        const day = new Date(now - i * 86400000).toISOString().slice(0, 10);
+        let rev = 0, cnt = 0;
+        for (const o of orders) {
+          if (String(o.created_at || "").slice(0, 10) !== day) continue;
+          cnt += 1;
+          if (o.status === "delivered" && o.price_dzd != null) rev += Number(o.price_dzd) || 0;
+        }
+        rev30.push({ day, revenue: rev });
+        ord30.push({ day, count: cnt });
+      }
+      return sendJson(res, 200, { ok: true, revenue_dzd: revenue, shipments_total: orders.length, shipments_delivered: orders.filter((o) => o.status === "delivered").length, shipments_active: orders.filter((o) => ["new", "assigned", "in_progress"].includes(o.status)).length, shipments_cancelled: orders.filter((o) => o.status === "cancelled").length, top_wilayas: topWilayas, top_drivers: topDrivers, revenue_30_days: rev30, orders_30_days: ord30 }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/referral-rewards") {
+      return sendJson(res, 200, { ok: true, rewards: db.referral_rewards || [] }, origin || "*");
+    }
+
+    // ---- orders: full CRUD (Muse listOrders/createOrder/updateOrder/...) ----
+    if (req.method === "GET" && adminPath === "/orders") {
+      let list = (db.orders || []).map((o) => orderPublic(db, o));
+      const st = url.searchParams.get("status");
+      const q = (url.searchParams.get("search") || "").trim();
+      if (st) list = list.filter((o) => o.status === st);
+      if (q) list = list.filter((o) => String(o.customer_name || "").includes(q) || String(o.customer_phone || "").includes(q) || String(o.from_wilaya || "").includes(q) || String(o.to_wilaya || "").includes(q) || String(o.driver_name || "").includes(q));
+      list.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, orders: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/orders") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const customerName = String(body.customer_name || "").trim();
+      const phone = normalizeLocalPhone(body.customer_phone);
+      const fromWilaya = String(body.from_wilaya || "").trim();
+      const toWilaya = String(body.to_wilaya || "").trim();
+      const shipmentType = String(body.shipment_type || "").trim();
+      if (!customerName || !phone || !fromWilaya || !toWilaya || !shipmentType) {
+        return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      }
+      const now = new Date().toISOString();
+      const order = {
+        id: adminNextId(db, "order"), customer_name: customerName, customer_phone: phone,
+        shipment_type: shipmentType, vehicle_type: String(body.vehicle_type || "").trim(),
+        from_wilaya: fromWilaya, from_commune: String(body.from_commune || "").trim(),
+        to_wilaya: toWilaya, to_commune: String(body.to_commune || "").trim(),
+        goods_description: String(body.goods_description || "").trim(),
+        weight_kg: body.weight_kg == null || body.weight_kg === "" ? null : Number(body.weight_kg),
+        schedule_type: body.schedule_type === "later" ? "later" : "now",
+        scheduled_date: String(body.scheduled_date || "").trim(),
+        time_slot: String(body.time_slot || "").trim(),
+        helpers_needed: Number(body.helpers_needed) || 0,
+        status: "new", driver_id: null, price_dzd: body.price_dzd == null || body.price_dzd === "" ? null : Number(body.price_dzd),
+        delivery_code: String(1000 + Math.floor(Math.random() * 9000)),
+        notes: String(body.notes || "").trim(), created_at: now, updated_at: now,
+      };
+      db.orders.push(order);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
+    }
+    const orderIdMatch = adminPath.match(/^\/orders\/(\d+)(\/(status|assign))?$/);
+    if (orderIdMatch) {
+      const order = (db.orders || []).find((o) => o.id === Number(orderIdMatch[1]));
+      if (!order) return sendJson(res, 404, { ok: false, error: "order_not_found" }, origin || "*");
+      if (req.method === "PATCH" && !orderIdMatch[2]) {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        for (const k of ["customer_name", "shipment_type", "vehicle_type", "from_wilaya", "from_commune", "to_wilaya", "to_commune", "goods_description", "scheduled_date", "time_slot", "notes", "delivery_code"]) {
+          if (body[k] !== undefined) order[k] = String(body[k]);
+        }
+        if (body.customer_phone !== undefined) { const p = normalizeLocalPhone(body.customer_phone); if (!p) return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*"); order.customer_phone = p; }
+        if (body.weight_kg !== undefined) order.weight_kg = body.weight_kg == null || body.weight_kg === "" ? null : Number(body.weight_kg);
+        if (body.price_dzd !== undefined) order.price_dzd = body.price_dzd == null || body.price_dzd === "" ? null : Number(body.price_dzd);
+        if (body.helpers_needed !== undefined) order.helpers_needed = Number(body.helpers_needed) || 0;
+        if (body.schedule_type !== undefined) order.schedule_type = body.schedule_type === "later" ? "later" : "now";
+        if (body.driver_id !== undefined) order.driver_id = body.driver_id ? Number(body.driver_id) : null;
+        order.updated_at = new Date().toISOString();
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
+      }
+      if (req.method === "DELETE" && !orderIdMatch[2]) {
+        db.orders = db.orders.filter((o) => o.id !== order.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      if (req.method === "POST" && orderIdMatch[3] === "assign") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        const driver = (db.drivers || []).find((d) => d.id === Number(body.driver_id));
+        if (!driver) return sendJson(res, 404, { ok: false, error: "driver_not_found" }, origin || "*");
+        order.driver_id = driver.id;
+        order.status = "assigned";
+        order.updated_at = new Date().toISOString();
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
+      }
+      if (req.method === "POST" && orderIdMatch[3] === "status") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        const status = String(body.status || "");
+        if (!["new", "assigned", "in_progress", "delivered", "cancelled"].includes(status)) {
+          return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        }
+        const wasDelivered = order.status === "delivered";
+        order.status = status;
+        order.updated_at = new Date().toISOString();
+        if (status === "delivered" && !wasDelivered) {
+          // Post-delivery rating requests: one per side (unique per order+side).
+          const drv = order.driver_id ? db.drivers.find((d) => d.id === order.driver_id) : null;
+          const rateBase = "https://wa.me/213795318016?text=";
+          const mkReq = (side, name, phone, txt) => {
+            if (!(db.rating_requests || []).some((r) => r.order_id === order.id && r.side === side)) {
+              db.rating_requests.push({ id: adminNextId(db, "rating_request"), order_id: order.id, side, name, phone, driver_id: drv ? drv.id : null, body: txt, sent_via: "", send_error: "", send_attempts: 0, created_at: new Date().toISOString(), sent_at: null });
+            }
+          };
+          if (drv) {
+            mkReq("customer", order.customer_name, order.customer_phone,
+              `مرحباً ${order.customer_name}،\nشكراً لثقتك بـ *كاميوني* — تم تسليم شحنتك بنجاح ✅\nكيف كانت تجربتك مع السائق ${drv.name}؟ قيّم تجربتك من هنا:\n${rateBase}${encodeURIComponent(`أقيّم السائق ${drv.name} (طلب #${order.id}): ⭐⭐⭐⭐⭐`)}`);
+            mkReq("driver", drv.name, drv.phone,
+              `مرحباً ${drv.name}،\nتم تسليم الطلب #${order.id} بنجاح ✅ — شكراً لك.\nكيف كانت تجربتك مع الزبون ${order.customer_name}؟ قيّم تجربتك من هنا:\n${rateBase}${encodeURIComponent(`أقيّم الزبون ${order.customer_name} (طلب #${order.id}): ⭐⭐⭐⭐⭐`)}`);
+          }
+          // Referral reward: when a referred driver completes his 5th
+          // delivered order, his referrer earns ONE free month — once per
+          // referred driver, never twice.
+          if (drv && drv.referred_by_id) {
+            const deliveredCount = (db.orders || []).filter((o) => o.driver_id === drv.id && o.status === "delivered").length;
+            const already = (db.referral_rewards || []).some((r) => r.referred_driver_id === drv.id);
+            if (deliveredCount >= 5 && !already) {
+              const ref = db.drivers.find((d) => d.id === drv.referred_by_id);
+              if (ref) {
+                const today = algiersTodayStr();
+                const base = ref.free_months_until && ref.free_months_until > today ? ref.free_months_until : today;
+                const freeUntil = addDaysYmd(base, 30);
+                ref.free_months_total = (ref.free_months_total || 0) + 1;
+                ref.free_months_until = freeUntil;
+                db.referral_rewards.push({ id: adminNextId(db, "referral_reward"), referrer_id: ref.id, referred_driver_id: drv.id, months: 1, free_until: freeUntil, notified: 0, created_at: new Date().toISOString() });
+                adminNotify(db, { title: "مكافأة إحالة", body: `${ref.name} ربح شهراً مجانياً — السائق ${drv.name} أكمل 5 رحلات ناجحة.`, kind: "referral_reward" });
+                const rw = db.referral_rewards[db.referral_rewards.length - 1];
+                try {
+                  await sendWhatsAppText(toIntlPhone(ref.phone), `🎁 مبروك ${ref.name}!\nالسائق ${drv.name} الذي دعوته أكمل 5 رحلات ناجحة مع *كاميوني* ✅\nربحت شهراً مجانياً إضافياً بدون عمولة حتى ${freeUntil}.\nشكراً لثقتك — فريق *كاميوني*`);
+                  rw.notified = 1;
+                } catch (e) { console.error("Referral congratulation failed:", e.message); }
+              }
+            }
+          }
+        }
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    // ---- customers: full CRUD + block (Muse) ----
+    if (req.method === "GET" && adminPath === "/customers") {
+      const list = (db.customers || []).map((c) => ({ ...c, orders_count: (db.orders || []).filter((o) => o.customer_phone === c.phone).length }));
+      list.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, customers: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/customers") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const name = String(body.name || "").trim();
+      const phone = normalizeLocalPhone(body.phone);
+      if (!name || !phone) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      if ((db.customers || []).some((c) => c.phone === phone)) return sendJson(res, 400, { ok: false, error: "duplicate_phone" }, origin || "*");
+      const customer = { id: adminNextId(db, "customer"), name, phone, wilaya: String(body.wilaya || "").trim(), is_blocked: false, notes: String(body.notes || "").trim(), created_at: new Date().toISOString() };
+      db.customers.push(customer);
+      adminNotify(db, { title: "زبون جديد سجّل", body: `${name} — ${customer.wilaya} (${phone})`, kind: "new_customer", customer_id: customer.id });
+      let welcomeSent = false, welcomeError = "";
+      try {
+        await sendWhatsAppText(toIntlPhone(phone), `مرحباً ${name}، 👋\nأهلاً بك في *كاميوني* — منصتك لنقل البضائع عبر كل الولايات.\nاطلب نقل بضاعتك في دقائق وتصلك عروض السائقين مباشرة.\nفريق *كاميوني*`);
+        welcomeSent = true;
+      } catch (e) { welcomeError = String(e.message || "send_failed"); }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, customer, welcome_sent: welcomeSent, welcome_error: welcomeError }, origin || "*");
+    }
+    const customerIdMatch = adminPath.match(/^\/customers\/(\d+)(\/block)?$/);
+    if (customerIdMatch) {
+      const customer = (db.customers || []).find((c) => c.id === Number(customerIdMatch[1]));
+      if (!customer) return sendJson(res, 404, { ok: false, error: "customer_not_found" }, origin || "*");
+      if (req.method === "PATCH" && !customerIdMatch[2]) {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (body.name !== undefined) customer.name = String(body.name);
+        if (body.wilaya !== undefined) customer.wilaya = String(body.wilaya);
+        if (body.notes !== undefined) customer.notes = String(body.notes);
+        if (body.phone !== undefined) { const p = normalizeLocalPhone(body.phone); if (!p) return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*"); if ((db.customers || []).some((c) => c.id !== customer.id && c.phone === p)) return sendJson(res, 400, { ok: false, error: "duplicate_phone" }, origin || "*"); customer.phone = p; }
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, customer }, origin || "*");
+      }
+      if (req.method === "DELETE" && !customerIdMatch[2]) {
+        db.customers = db.customers.filter((c) => c.id !== customer.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      if (req.method === "POST" && customerIdMatch[2] === "/block") {
+        let body = {};
+        try { body = await readJsonBody(req); } catch (e) { body = {}; }
+        customer.is_blocked = body.blocked === undefined ? !customer.is_blocked : !!body.blocked;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, customer }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    // ---- fleet / vehicles (Muse إدارة الأسطول) ----
+    if (req.method === "GET" && adminPath === "/vehicles") {
+      return sendJson(res, 200, { ok: true, vehicles: (db.vehicles || []).map((v) => vehiclePublic(db, v)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/vehicles") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const name = String(body.name || "").trim();
+      const vehicleType = String(body.vehicle_type || "").trim();
+      if (!name || !vehicleType) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      const v = {
+        id: adminNextId(db, "vehicle"), name, plate: String(body.plate || "").trim(), vehicle_type: vehicleType,
+        driver_id: body.driver_id ? Number(body.driver_id) : null,
+        status: ["on_the_way", "loading", "unloading", "waiting", "maintenance"].includes(body.status) ? body.status : "waiting",
+        payload_kg: body.payload_kg == null || body.payload_kg === "" ? null : Number(body.payload_kg),
+        fuel_type: ["petrol", "diesel", "lpg", "electric"].includes(body.fuel_type) ? body.fuel_type : "diesel",
+        fuel_consumption: body.fuel_consumption == null || body.fuel_consumption === "" ? null : Number(body.fuel_consumption),
+        last_oil_change_date: String(body.last_oil_change_date || ""), next_oil_change_date: String(body.next_oil_change_date || ""),
+        oil_interval_km: body.oil_interval_km == null || body.oil_interval_km === "" ? null : Number(body.oil_interval_km),
+        last_oil_odometer_km: body.last_oil_odometer_km == null || body.last_oil_odometer_km === "" ? null : Number(body.last_oil_odometer_km),
+        current_odometer_km: body.current_odometer_km == null || body.current_odometer_km === "" ? null : Number(body.current_odometer_km),
+        oil_asked_at: null, oil_reply_text: "", oil_reply_at: null,
+        load_volume_m3: body.load_volume_m3 == null ? null : Number(body.load_volume_m3),
+        load_length_m: body.load_length_m == null ? null : Number(body.load_length_m),
+        load_width_m: body.load_width_m == null ? null : Number(body.load_width_m),
+        current_wilaya: String(body.current_wilaya || ""), notes: String(body.notes || "").trim(),
+        created_at: new Date().toISOString(),
+      };
+      db.vehicles.push(v);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+    }
+    const vehicleIdMatch = adminPath.match(/^\/vehicles\/(\d+)(\/(status|location|oil-info|oil-question|oil-question-sent))?$/);
+    if (vehicleIdMatch) {
+      const v = (db.vehicles || []).find((x) => x.id === Number(vehicleIdMatch[1]));
+      if (!v) return sendJson(res, 404, { ok: false, error: "vehicle_not_found" }, origin || "*");
+      if (req.method === "PATCH" && !vehicleIdMatch[2]) {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        for (const k of ["name", "plate", "vehicle_type", "current_wilaya", "notes", "last_oil_change_date", "next_oil_change_date"]) if (body[k] !== undefined) v[k] = String(body[k]);
+        for (const k of ["payload_kg", "fuel_consumption", "oil_interval_km", "last_oil_odometer_km", "current_odometer_km", "load_volume_m3", "load_length_m", "load_width_m"]) if (body[k] !== undefined) v[k] = body[k] == null || body[k] === "" ? null : Number(body[k]);
+        if (body.fuel_type !== undefined && ["petrol", "diesel", "lpg", "electric"].includes(body.fuel_type)) v.fuel_type = body.fuel_type;
+        if (body.driver_id !== undefined) v.driver_id = body.driver_id ? Number(body.driver_id) : null;
+        if (body.status !== undefined && ["on_the_way", "loading", "unloading", "waiting", "maintenance"].includes(body.status)) v.status = body.status;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+      }
+      if (req.method === "DELETE" && !vehicleIdMatch[2]) {
+        db.vehicles = db.vehicles.filter((x) => x.id !== v.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleIdMatch[3] === "status") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (!["on_the_way", "loading", "unloading", "waiting", "maintenance"].includes(body.status)) return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        v.status = body.status;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleIdMatch[3] === "location") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        v.current_wilaya = String(body.wilaya || body.current_wilaya || "");
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleIdMatch[3] === "oil-info") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        for (const k of ["last_oil_change_date", "next_oil_change_date"]) if (body[k] !== undefined) v[k] = String(body[k]);
+        for (const k of ["oil_interval_km", "last_oil_odometer_km", "current_odometer_km"]) if (body[k] !== undefined) v[k] = body[k] == null || body[k] === "" ? null : Number(body[k]);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleIdMatch[3] === "oil-question") {
+        const driver = v.driver_id ? db.drivers.find((d) => d.id === v.driver_id) : null;
+        if (!driver) return sendJson(res, 400, { ok: false, error: "no_driver" }, origin || "*");
+        const text = `مرحباً ${driver.name}،\nسؤال من *كاميوني* عن صيانة مركبتك (${v.name}): متى غيّرت الزيت آخر مرة؟ ومتى تنوي تغييره المرة القادمة؟\nرد علينا بالتاريخين (مثال: آخر تغيير 01/11/2026 — التغيير القادم 01/02/2027) أو بالكيلومترات، حتى نذكّرك في الوقت المناسب.\nشكراً لتعاونك — فريق *كاميوني*`;
+        const r = await adminSendOne(db, driver.phone, text, null);
+        v.oil_asked_at = new Date().toISOString();
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, sent: !!r.sentVia, error: r.error, vehicle: vehiclePublic(db, v) }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleIdMatch[3] === "oil-question-sent") {
+        v.oil_asked_at = new Date().toISOString();
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+    // Oil reply + "changed today" (driver answers / presses the button).
+    if (req.method === "POST" && adminPath === "/oil-reply") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const v = (db.vehicles || []).find((x) => x.id === Number(body.vehicle_id));
+      if (!v) return sendJson(res, 404, { ok: false, error: "vehicle_not_found" }, origin || "*");
+      v.oil_reply_text = String(body.reply_text || "");
+      v.oil_reply_at = new Date().toISOString();
+      const m = v.oil_reply_text.match(/(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        const last = m[1] ? `${m[1]}-${m[2]}-${m[3]}` : `${m[6]}-${String(m[5]).padStart(2, "0")}-${String(m[4]).padStart(2, "0")}`;
+        if (isValidYmd(last)) {
+          v.last_oil_change_date = last;
+          const span = v.last_oil_change_date && v.next_oil_change_date ? daysBetweenYmd(v.last_oil_change_date, v.next_oil_change_date) : 90;
+          v.next_oil_change_date = addDaysYmd(last, span > 0 ? span : 90);
+        }
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/oil-changed-today") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      let v = null;
+      if (body.vehicle_id) v = (db.vehicles || []).find((x) => x.id === Number(body.vehicle_id));
+      else if (body.phone) {
+        const phone = normalizeLocalPhone(body.phone);
+        const d = (db.drivers || []).find((x) => x.phone === phone);
+        if (d) v = (db.vehicles || []).find((x) => x.driver_id === d.id);
+      }
+      if (!v) return sendJson(res, 404, { ok: false, error: "vehicle_not_found" }, origin || "*");
+      const today = algiersTodayStr();
+      let span = 90;
+      if (v.last_oil_change_date && v.next_oil_change_date) { const s = daysBetweenYmd(v.last_oil_change_date, v.next_oil_change_date); if (s > 0) span = s; }
+      v.last_oil_change_date = today;
+      v.next_oil_change_date = addDaysYmd(today, span);
+      if (v.current_odometer_km != null) v.last_oil_odometer_km = v.current_odometer_km;
+      db.oil_reminders = (db.oil_reminders || []).filter((r) => !(r.vehicle_id === v.id && !r.sent_at));
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v), last_oil_change_date: today, next_oil_change_date: v.next_oil_change_date }, origin || "*");
+    }
+
+    // ---- work logs (سجل ساعات العمل — in the drivers section, like Muse) ----
+    if (req.method === "GET" && adminPath === "/worklogs") {
+      const list = (db.worklogs || []).map((l) => { const d = db.drivers.find((x) => x.id === l.driver_id); return { ...l, driver_name: d ? d.name : "" }; });
+      list.sort((a, b) => (a.day < b.day ? 1 : -1));
+      return sendJson(res, 200, { ok: true, worklogs: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/worklogs") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const driver = (db.drivers || []).find((d) => d.id === Number(body.driver_id));
+      const hours = Number(body.hours);
+      const day = String(body.day || algiersTodayStr());
+      if (!driver || !(hours >= 0 && hours <= 24) || !isValidYmd(day)) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      const log = { id: adminNextId(db, "worklog"), driver_id: driver.id, day, hours, created_at: new Date().toISOString() };
+      db.worklogs.push(log);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, worklog: { ...log, driver_name: driver.name } }, origin || "*");
+    }
+    const worklogMatch = adminPath.match(/^\/worklogs\/(\d+)$/);
+    if (req.method === "DELETE" && worklogMatch) {
+      db.worklogs = (db.worklogs || []).filter((l) => l.id !== Number(worklogMatch[1]));
+      adminDbSave();
+      return sendJson(res, 200, { ok: true }, origin || "*");
+    }
+
+    // ---- offers (العروض) + poster image ----
+    if (req.method === "GET" && adminPath === "/offers") {
+      return sendJson(res, 200, { ok: true, offers: (db.offers || []).map(offerPublic).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) }, origin || "*");
+    }
+    async function saveOfferPoster(offer, file) {
+      if (!file) return;
+      if (!/^image\//.test(file.mime)) throw new Error("invalid_file_type");
+      if (file.data.length > MAX_MEDIA_BYTES) throw new Error("file_too_large");
+      const dir = path.join(ADMIN_DIR, "offers");
+      fs.mkdirSync(dir, { recursive: true });
+      const name = `${offer.id}-${Date.now()}${safeExt(file.filename, file.mime)}`;
+      fs.writeFileSync(path.join(dir, name), file.data);
+      offer.image_file = name;
+      offer.image_mime = file.mime;
+    }
+    if (req.method === "POST" && adminPath === "/offers") {
+      let fields = {}, file = null;
+      const ctype = String(req.headers["content-type"] || "");
+      try {
+        if (ctype.includes("multipart/form-data")) { const p = await parseMultipart(req, MAX_MEDIA_BYTES + 1024 * 1024); fields = p.fields; file = p.files.image || p.files.file || null; }
+        else fields = await readJsonBody(req);
+      } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const title = String(fields.title || "").trim();
+      const bodyText = String(fields.body || "").trim();
+      if (!title && !bodyText) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      const offer = { id: adminNextId(db, "offer"), title, body: bodyText, is_active: fields.is_active === undefined ? true : (fields.is_active === true || fields.is_active === "true" || fields.is_active === "1" || fields.is_active === 1), image_file: "", image_mime: "", created_at: new Date().toISOString() };
+      try { await saveOfferPoster(offer, file); } catch (e) { return sendJson(res, 400, { ok: false, error: e.message === "invalid_file_type" ? "invalid_file_type" : "file_too_large" }, origin || "*"); }
+      db.offers.push(offer);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, offer: offerPublic(offer) }, origin || "*");
+    }
+    const offerIdMatch = adminPath.match(/^\/offers\/(\d+)$/);
+    if (offerIdMatch) {
+      const offer = (db.offers || []).find((o) => o.id === Number(offerIdMatch[1]));
+      if (!offer) return sendJson(res, 404, { ok: false, error: "offer_not_found" }, origin || "*");
+      if (req.method === "PATCH") {
+        let fields = {}, file = null;
+        const ctype = String(req.headers["content-type"] || "");
+        try {
+          if (ctype.includes("multipart/form-data")) { const p = await parseMultipart(req, MAX_MEDIA_BYTES + 1024 * 1024); fields = p.fields; file = p.files.image || p.files.file || null; }
+          else fields = await readJsonBody(req);
+        } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (fields.title !== undefined) offer.title = String(fields.title);
+        if (fields.body !== undefined) offer.body = String(fields.body);
+        if (fields.is_active !== undefined) offer.is_active = fields.is_active === true || fields.is_active === "true" || fields.is_active === "1" || fields.is_active === 1;
+        if (fields.remove_image) { offer.image_file = ""; offer.image_mime = ""; }
+        try { await saveOfferPoster(offer, file); } catch (e) { return sendJson(res, 400, { ok: false, error: "invalid_file_type" }, origin || "*"); }
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, offer: offerPublic(offer) }, origin || "*");
+      }
+      if (req.method === "DELETE") {
+        db.offers = db.offers.filter((o) => o.id !== offer.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+    const offerImgMatch = adminPath.match(/^\/offer-image\/(\d+)$/);
+    if (req.method === "GET" && offerImgMatch) {
+      const offer = (db.offers || []).find((o) => o.id === Number(offerImgMatch[1]));
+      const p = offer && offer.image_file ? path.join(ADMIN_DIR, "offers", path.basename(offer.image_file)) : null;
+      if (!p || !fs.existsSync(p)) return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
+      const data = fs.readFileSync(p);
+      const headers = { "Content-Type": offer.image_mime || "image/jpeg", "Content-Length": data.length };
+      if (origin) headers["Access-Control-Allow-Origin"] = origin;
+      res.writeHead(200, headers);
+      return res.end(data);
+    }
+
+    // ---- trip earnings preview (used by the order detail + broadcasts) ----
+    if (req.method === "POST" && adminPath === "/calc-earnings") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const r = computeTripEarnings(db, { price_dzd: Number(body.price_dzd) || 0, distance_km: Number(body.distance_km) || 0, from_wilaya: String(body.from_wilaya || ""), to_wilaya: String(body.to_wilaya || ""), driver_id: body.driver_id ? Number(body.driver_id) : null });
+      return sendJson(res, 200, { ok: true, earnings: r }, origin || "*");
+    }
+
+    // ---- broadcasts (سجل الإرسال) ----
+    function startBroadcastSend(broadcastId) {
+      // Background sender: sends each pending recipient in turn, and after
+      // each one reloads the DB from disk to record only that recipient's
+      // result — a stale snapshot can never clobber newer data.
+      setImmediate(async () => {
+        let list = [];
+        try {
+          const fresh = JSON.parse(fs.readFileSync(ADMIN_DB_PATH, "utf8"));
+          const b = (fresh.broadcasts || []).find((x) => x.id === broadcastId);
+          if (!b) return;
+          list = (b.recipients || []).filter((r) => !r.sent_at);
+        } catch { return; }
+        for (const rec of list) {
+          let image = null;
+          try {
+            const fresh = JSON.parse(fs.readFileSync(ADMIN_DB_PATH, "utf8"));
+            const b = (fresh.broadcasts || []).find((x) => x.id === broadcastId);
+            if (!b) return;
+            const cur = (b.recipients || []).find((r) => r.id === rec.id);
+            if (!cur || cur.sent_at) continue;
+            let text = b.body || "";
+            if (cur.earnings && cur.earnings.text) text = text + "\n\n" + cur.earnings.text;
+            if (b.image_file) {
+              const p = path.join(ADMIN_DIR, "offers", path.basename(b.image_file));
+              if (fs.existsSync(p)) image = { data: fs.readFileSync(p), mime: b.image_mime || "image/jpeg", filename: b.image_file };
+            }
+            const r = await adminSendOne(fresh, cur.phone, text, image);
+            adminDbMergeSave((db2) => {
+              const b2 = (db2.broadcasts || []).find((x) => x.id === broadcastId);
+              if (!b2) return;
+              const r2 = (b2.recipients || []).find((x) => x.id === rec.id);
+              if (!r2) return;
+              r2.send_attempts = (r2.send_attempts || 0) + 1;
+              if (r.sentVia) { r2.sent_at = new Date().toISOString(); r2.sent_via = r.sentVia; r2.send_error = ""; }
+              else r2.send_error = r.error || "send_failed";
+            });
+          } catch (e) {
+            adminDbMergeSave((db2) => {
+              const b2 = (db2.broadcasts || []).find((x) => x.id === broadcastId);
+              const r2 = b2 && (b2.recipients || []).find((x) => x.id === rec.id);
+              if (r2) { r2.send_attempts = (r2.send_attempts || 0) + 1; r2.send_error = String(e.message || "send_failed"); }
+            });
+          }
+        }
+      });
+    }
+    if (req.method === "GET" && adminPath === "/broadcasts") {
+      const list = [...(db.broadcasts || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, broadcasts: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/broadcasts") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      let title = String(body.title || "").trim();
+      let bodyText = String(body.body || "").trim();
+      let imageFile = "", imageMime = "";
+      let offerId = body.offer_id ? Number(body.offer_id) : null;
+      if (offerId) {
+        const offer = (db.offers || []).find((o) => o.id === offerId);
+        if (!offer) return sendJson(res, 404, { ok: false, error: "offer_not_found" }, origin || "*");
+        if (!title) title = offer.title;
+        if (!bodyText) bodyText = offer.body;
+        imageFile = offer.image_file || "";
+        imageMime = offer.image_mime || "";
+      }
+      if (!bodyText) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      const fromWilaya = String(body.from_wilaya || ""), toWilaya = String(body.to_wilaya || "");
+      const distanceKm = body.distance_km == null || body.distance_km === "" ? null : Number(body.distance_km);
+      const priceDzd = body.price_dzd == null || body.price_dzd === "" ? null : Number(body.price_dzd);
+      const wanted = Array.isArray(body.driver_ids) && body.driver_ids.length ? body.driver_ids.map(Number) : null;
+      const targets = (db.drivers || []).filter((d) => (!wanted || wanted.includes(d.id)) && d.phone);
+      if (!targets.length) return sendJson(res, 400, { ok: false, error: "no_recipients" }, origin || "*");
+      const broadcast = {
+        id: adminNextId(db, "broadcast"), kind: offerId ? "offer" : "message", offer_id: offerId,
+        title, body: bodyText, image_file: imageFile, image_mime: imageMime,
+        from_wilaya: fromWilaya, to_wilaya: toWilaya, distance_km: distanceKm, price_dzd: priceDzd,
+        created_at: new Date().toISOString(), recipients: [],
+      };
+      for (const d of targets) {
+        let earnings = null;
+        if (fromWilaya && toWilaya && distanceKm != null && priceDzd != null) {
+          earnings = computeTripEarnings(db, { price_dzd: priceDzd, distance_km: distanceKm, from_wilaya: fromWilaya, to_wilaya: toWilaya, driver_id: d.id });
+        }
+        broadcast.recipients.push({ id: adminNextId(db, "broadcast_recipient"), driver_id: d.id, driver_name: d.name, phone: d.phone, earnings, sent_at: null, sent_via: "", send_error: "", send_attempts: 0, created_at: new Date().toISOString() });
+      }
+      db.broadcasts.push(broadcast);
+      adminDbSave();
+      startBroadcastSend(broadcast.id);
+      return sendJson(res, 200, { ok: true, broadcast }, origin || "*");
+    }
+    const bcRecMatch = adminPath.match(/^\/broadcasts\/(\d+)\/recipients\/(\d+)\/(send-now|mark-sent)$/);
+    if (req.method === "POST" && bcRecMatch) {
+      const b = (db.broadcasts || []).find((x) => x.id === Number(bcRecMatch[1]));
+      const rec = b && (b.recipients || []).find((r) => r.id === Number(bcRecMatch[2]));
+      if (!rec) return sendJson(res, 404, { ok: false, error: "recipient_not_found" }, origin || "*");
+      if (bcRecMatch[3] === "mark-sent") {
+        rec.sent_at = new Date().toISOString();
+        rec.sent_via = "manual";
+        rec.send_error = "";
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, recipient: rec }, origin || "*");
+      }
+      let text = b.body || "";
+      if (rec.earnings && rec.earnings.text) text = text + "\n\n" + rec.earnings.text;
+      let image = null;
+      if (b.image_file) {
+        const p = path.join(ADMIN_DIR, "offers", path.basename(b.image_file));
+        if (fs.existsSync(p)) image = { data: fs.readFileSync(p), mime: b.image_mime || "image/jpeg", filename: b.image_file };
+      }
+      const r = await adminSendOne(db, rec.phone, text, image);
+      rec.send_attempts = (rec.send_attempts || 0) + 1;
+      if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; rec.send_error = ""; }
+      else rec.send_error = r.error || "send_failed";
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, sent: !!r.sentVia, error: r.error, recipient: rec }, origin || "*");
+    }
+
+    // ---- payments & invoices (Muse) ----
+    if (req.method === "GET" && adminPath === "/payments") {
+      const payments = [...(db.payments || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      const sum = (kind, status) => payments.filter((p) => p.kind === kind && (!status || p.status === status)).reduce((t, p) => t + (Number(p.amount_dzd) || 0), 0);
+      const duesMap = {};
+      for (const p of payments) {
+        if (p.kind !== "driver_payout" || !p.driver_id) continue;
+        const d = db.drivers.find((x) => x.id === p.driver_id);
+        const e = duesMap[p.driver_id] || { driver_id: p.driver_id, driver_name: d ? d.name : "", due: 0, paid: 0 };
+        if (p.status === "paid") e.paid += Number(p.amount_dzd) || 0;
+        else e.due += Number(p.amount_dzd) || 0;
+        duesMap[p.driver_id] = e;
+      }
+      return sendJson(res, 200, { ok: true, payments, totals: { customer_payments: sum("customer_payment"), platform_commissions: sum("platform_commission"), driver_payouts: sum("driver_payout"), driver_payouts_paid: sum("driver_payout", "paid"), driver_payouts_pending: sum("driver_payout", "pending") }, driver_dues: Object.values(duesMap) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/payments") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const kind = String(body.kind || "");
+      const amount = Number(body.amount_dzd);
+      if (!["customer_payment", "platform_commission", "driver_payout"].includes(kind) || !(amount > 0)) {
+        return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      }
+      const p = { id: adminNextId(db, "payment"), order_id: body.order_id ? Number(body.order_id) : null, driver_id: body.driver_id ? Number(body.driver_id) : null, kind, amount_dzd: amount, status: body.status === "paid" ? "paid" : "pending", note: String(body.note || "").trim(), created_at: new Date().toISOString() };
+      db.payments.push(p);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, payment: p }, origin || "*");
+    }
+    const paymentIdMatch = adminPath.match(/^\/payments\/(\d+)(\/status)?$/);
+    if (paymentIdMatch) {
+      const p = (db.payments || []).find((x) => x.id === Number(paymentIdMatch[1]));
+      if (!p) return sendJson(res, 404, { ok: false, error: "payment_not_found" }, origin || "*");
+      if (req.method === "POST" && paymentIdMatch[2] === "/status") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (!["pending", "paid"].includes(body.status)) return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        p.status = body.status;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, payment: p }, origin || "*");
+      }
+      if (req.method === "DELETE" && !paymentIdMatch[2]) {
+        db.payments = db.payments.filter((x) => x.id !== p.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    // ---- ratings + rating requests (Muse) ----
+    if (req.method === "GET" && adminPath === "/ratings") {
+      const ratings = [...(db.ratings || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((r) => {
+        const d = r.driver_id ? db.drivers.find((x) => x.id === r.driver_id) : null;
+        const c = r.customer_id ? db.customers.find((x) => x.id === r.customer_id) : null;
+        return { ...r, driver_name: d ? d.name : "", customer_name: c ? c.name : "" };
+      });
+      const avg = (target, key) => {
+        const map = {};
+        for (const r of db.ratings || []) {
+          if (r.target !== target || !r[key]) continue;
+          const e = map[r[key]] || { sum: 0, count: 0 };
+          e.sum += Number(r.stars) || 0; e.count += 1;
+          map[r[key]] = e;
+        }
+        return Object.entries(map).map(([id, e]) => {
+          const d = key === "driver_id" ? db.drivers.find((x) => x.id === Number(id)) : db.customers.find((x) => x.id === Number(id));
+          return { [key]: Number(id), name: d ? d.name : "", avg: Math.round((e.sum / e.count) * 10) / 10, count: e.count };
+        }).sort((a, b) => b.count - a.count);
+      };
+      return sendJson(res, 200, { ok: true, ratings, driver_averages: avg("driver", "driver_id"), customer_averages: avg("customer", "customer_id") }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/ratings") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const target = String(body.target || "");
+      const stars = Number(body.stars);
+      if (!["driver", "customer"].includes(target) || !(stars >= 1 && stars <= 5)) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      const r = { id: adminNextId(db, "rating"), target, driver_id: body.driver_id ? Number(body.driver_id) : null, customer_id: body.customer_id ? Number(body.customer_id) : null, order_id: body.order_id ? Number(body.order_id) : null, stars, comment: String(body.comment || "").trim(), created_at: new Date().toISOString() };
+      if (target === "driver" && !r.driver_id) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      if (target === "customer" && !r.customer_id) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      db.ratings.push(r);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, rating: r }, origin || "*");
+    }
+    const ratingIdMatch = adminPath.match(/^\/ratings\/(\d+)$/);
+    if (req.method === "DELETE" && ratingIdMatch) {
+      db.ratings = (db.ratings || []).filter((r) => r.id !== Number(ratingIdMatch[1]));
+      adminDbSave();
+      return sendJson(res, 200, { ok: true }, origin || "*");
+    }
+    if (req.method === "GET" && adminPath === "/rating-requests") {
+      const list = [...(db.rating_requests || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, requests: list }, origin || "*");
+    }
+    const ratingReqMatch = adminPath.match(/^\/rating-requests\/(\d+)\/(send-now|mark-sent)$/);
+    if (req.method === "POST" && ratingReqMatch) {
+      const r = (db.rating_requests || []).find((x) => x.id === Number(ratingReqMatch[1]));
+      if (!r) return sendJson(res, 404, { ok: false, error: "request_not_found" }, origin || "*");
+      if (ratingReqMatch[2] === "mark-sent") {
+        r.sent_at = new Date().toISOString();
+        r.sent_via = "manual";
+        r.send_error = "";
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, request: r }, origin || "*");
+      }
+      const s = await adminSendOne(db, r.phone, r.body, null);
+      r.send_attempts = (r.send_attempts || 0) + 1;
+      if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; }
+      else r.send_error = s.error || "send_failed";
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, sent: !!s.sentVia, error: s.error, request: r }, origin || "*");
+    }
+
+    // ---- support & disputes / tickets (Muse) ----
+    if (req.method === "GET" && adminPath === "/tickets") {
+      let list = [...(db.tickets || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      const st = url.searchParams.get("status"), src2 = url.searchParams.get("source"), q = (url.searchParams.get("search") || "").trim();
+      if (st) list = list.filter((t) => t.status === st);
+      if (src2) list = list.filter((t) => t.source === src2);
+      if (q) list = list.filter((t) => String(t.name || "").includes(q) || String(t.phone || "").includes(q) || String(t.subject || "").includes(q));
+      return sendJson(res, 200, { ok: true, tickets: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/tickets") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const source = String(body.source || "");
+      const name = String(body.name || "").trim();
+      const subject = String(body.subject || "").trim();
+      if (!["customer", "driver"].includes(source) || !name || !subject) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      const phone = body.phone ? normalizeLocalPhone(body.phone) : "";
+      if (body.phone && !phone) return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+      const t = { id: adminNextId(db, "ticket"), source, name, phone: phone || "", order_id: body.order_id ? Number(body.order_id) : null, subject, message: String(body.message || "").trim(), status: "open", priority: ["normal", "high", "urgent"].includes(body.priority) ? body.priority : "normal", category: ["delay", "goods_damage", "price_dispute", "driver_conduct", "payment", "app_issue", "other"].includes(body.category) ? body.category : "other", resolution_note: "", created_at: new Date().toISOString() };
+      db.tickets.push(t);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, ticket: t }, origin || "*");
+    }
+    const ticketIdMatch = adminPath.match(/^\/tickets\/(\d+)$/);
+    if (ticketIdMatch) {
+      const t = (db.tickets || []).find((x) => x.id === Number(ticketIdMatch[1]));
+      if (!t) return sendJson(res, 404, { ok: false, error: "ticket_not_found" }, origin || "*");
+      if (req.method === "PATCH") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (body.status !== undefined && ["open", "in_progress", "resolved", "closed"].includes(body.status)) t.status = body.status;
+        if (body.priority !== undefined && ["normal", "high", "urgent"].includes(body.priority)) t.priority = body.priority;
+        if (body.category !== undefined) t.category = String(body.category);
+        if (body.resolution_note !== undefined) t.resolution_note = String(body.resolution_note);
+        if (body.subject !== undefined) t.subject = String(body.subject);
+        if (body.message !== undefined) t.message = String(body.message);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, ticket: t }, origin || "*");
+      }
+      if (req.method === "DELETE") {
+        db.tickets = db.tickets.filter((x) => x.id !== t.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    // ---- wilayas: add a wilaya (Muse addWilayaSetting) ----
+    if (req.method === "POST" && adminPath === "/wilayas/add") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const wilaya = String(body.wilaya || "").trim();
+      if (!wilaya) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      let setting = (db.wilaya_settings || []).find((s) => s.wilaya === wilaya);
+      if (!setting) {
+        setting = { wilaya, registration_open: true, requests_open: true };
+        db.wilaya_settings.push(setting);
+        adminDbSave();
+      }
+      return sendJson(res, 200, { ok: true, setting }, origin || "*");
+    }
+
+    // ---- documents: delete + AI expiry read ----
+    const docDeleteMatch = adminPath.match(/^\/documents\/(\d+)$/);
+    if (req.method === "DELETE" && docDeleteMatch) {
+      const doc = (db.documents || []).find((d) => d.id === Number(docDeleteMatch[1]));
+      if (!doc) return sendJson(res, 404, { ok: false, error: "document_not_found" }, origin || "*");
+      db.documents = db.documents.filter((d) => d.id !== doc.id);
+      if (doc.source && doc.source.kind === "admin_upload" && doc.source.file) {
+        try { fs.unlinkSync(path.join(ADMIN_DOCS_DIR, path.basename(doc.source.file))); } catch {}
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/read-expiry") {
+      let body;
+      try { body = await readJsonBodyLarge(req, 12 * 1024 * 1024); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const found = await readExpiryViaGemini(db, String(body.doc_type || ""), String(body.mime_type || ""), String(body.data_base64 || ""));
+      return sendJson(res, 200, { ok: true, expires_at: found, found: found !== "" }, origin || "*");
+    }
+
+    // ---- document-expiry reminders (two-stage, Muse) ----
+    const EXPIRING_DOC_TYPES = ["licence", "grey_card", "insurance", "technical_inspection"];
+    function reminderStageFor(daysLeft) {
+      if (daysLeft <= 2) return 2;
+      if (daysLeft <= 7) return 1;
+      return null;
+    }
+    if (req.method === "GET" && adminPath === "/document-reminders") {
+      const list = [...(db.document_reminders || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, reminders: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/scan-document-reminders") {
+      const today = algiersTodayStr();
+      const latest = new Map();
+      for (const row of [...(db.documents || [])].sort((a, b) => b.id - a.id)) {
+        const key = `${row.driver_id}:${row.doc_type}`;
+        if (!latest.has(key)) latest.set(key, row);
+      }
+      const groups = new Map();
+      const expiringDrivers = new Set();
+      for (const row of latest.values()) {
+        if (row.status === "rejected") continue;
+        if (!EXPIRING_DOC_TYPES.includes(row.doc_type)) continue;
+        if (!row.expires_at) continue;
+        const daysLeft = daysBetweenYmd(today, row.expires_at);
+        const stage = reminderStageFor(daysLeft);
+        if (stage == null) continue;
+        expiringDrivers.add(row.driver_id);
+        const key = `${row.driver_id}|${stage}`;
+        const g = groups.get(key) || { driver_id: row.driver_id, stage, docs: [] };
+        g.docs.push({ document_id: row.id, doc_type: row.doc_type, expires_at: row.expires_at, days_left: daysLeft });
+        groups.set(key, g);
+      }
+      const covered = new Set(), unsentByKey = new Map();
+      for (const r of db.document_reminders || []) {
+        const pairs = (r.docs || []).map((d) => `${d.document_id}:${d.expires_at}`).sort();
+        const k = `${r.driver_id}|${r.stage}|${pairs.join(",")}`;
+        covered.add(k);
+        if (!r.sent_at && !unsentByKey.has(k)) unsentByKey.set(k, r);
+      }
+      let created = 0;
+      for (const g of groups.values()) {
+        const driver = db.drivers.find((d) => d.id === g.driver_id);
+        if (!driver) continue;
+        const sorted = [...g.docs].sort((a, b) => a.days_left - b.days_left);
+        const key = `${g.driver_id}|${g.stage}|${sorted.map((d) => `${d.document_id}:${d.expires_at}`).sort().join(",")}`;
+        if (covered.has(key)) {
+          const ex = unsentByKey.get(key);
+          if (ex) ex.body = expiryReminderBody(driver.name, sorted, g.stage);
+          continue;
+        }
+        const rem = { id: adminNextId(db, "document_reminder"), driver_id: driver.id, driver_name: driver.name, phone: driver.phone, stage: g.stage, docs: sorted, body: expiryReminderBody(driver.name, sorted, g.stage), sent_via: "", send_error: "", send_attempts: 0, created_at: new Date().toISOString(), sent_at: null };
+        db.document_reminders.push(rem);
+        created += 1;
+        adminNotify(db, { title: "وثائق تقترب من الانتهاء", body: `${driver.name} — ${sorted.map((d) => (ADMIN_DOC_TYPE_LABELS[d.doc_type] || d.doc_type) + " تنتهي في " + d.expires_at).join("، ")}`, kind: "document_expiry", driver_id: driver.id });
+      }
+      let sentAuto = 0, sendFailed = 0;
+      for (const r of db.document_reminders || []) {
+        if (r.sent_at) continue;
+        const s = await adminSendOne(db, r.phone, r.body, null);
+        r.send_attempts = (r.send_attempts || 0) + 1;
+        if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; sentAuto += 1; }
+        else { r.send_error = s.error || "send_failed"; sendFailed += 1; }
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, expiring_drivers: expiringDrivers.size, reminders_created: created, pending_reminders: (db.document_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed, whatsapp_configured: true }, origin || "*");
+    }
+    const docRemMatch = adminPath.match(/^\/document-reminders\/(\d+)\/(send-now|mark-sent)$/);
+    if (req.method === "POST" && docRemMatch) {
+      const r = (db.document_reminders || []).find((x) => x.id === Number(docRemMatch[1]));
+      if (!r) return sendJson(res, 404, { ok: false, error: "reminder_not_found" }, origin || "*");
+      if (docRemMatch[2] === "mark-sent") {
+        r.sent_at = new Date().toISOString(); r.sent_via = "manual"; r.send_error = "";
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, reminder: r }, origin || "*");
+      }
+      const s = await adminSendOne(db, r.phone, r.body, null);
+      r.send_attempts = (r.send_attempts || 0) + 1;
+      if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; }
+      else r.send_error = s.error || "send_failed";
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, sent: !!s.sentVia, error: s.error, reminder: r }, origin || "*");
+    }
+
+    // ---- oil-change reminders (two-stage, Muse) ----
+    if (req.method === "GET" && adminPath === "/oil-reminders") {
+      const list = [...(db.oil_reminders || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, reminders: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/scan-oil-reminders") {
+      const today = algiersTodayStr();
+      let created = 0;
+      for (const v of db.vehicles || []) {
+        if (!v.next_oil_change_date || !v.driver_id) continue;
+        const driver = db.drivers.find((d) => d.id === v.driver_id);
+        if (!driver) continue;
+        const daysLeft = daysBetweenYmd(today, v.next_oil_change_date);
+        const stage = reminderStageFor(daysLeft);
+        if (stage == null) continue;
+        let remainingKm = null;
+        if (v.oil_interval_km != null && v.last_oil_odometer_km != null && v.current_odometer_km != null) {
+          remainingKm = Math.round(v.oil_interval_km - (v.current_odometer_km - v.last_oil_odometer_km));
+        }
+        const key = `${v.id}|${stage}|${v.next_oil_change_date}`;
+        const exists = (db.oil_reminders || []).some((r) => `${r.vehicle_id}|${r.stage}|${r.next_change_date}` === key);
+        if (exists) continue;
+        const rem = { id: adminNextId(db, "oil_reminder"), vehicle_id: v.id, driver_id: driver.id, driver_name: driver.name, phone: driver.phone, vehicle_name: v.name, stage, next_change_date: v.next_oil_change_date, days_left: daysLeft, remaining_km: remainingKm, body: oilReminderBody({ driver_name: driver.name, vehicle_name: v.name, next_change_date: v.next_oil_change_date, days_left: daysLeft, remaining_km: remainingKm, stage }), sent_via: "", send_error: "", send_attempts: 0, created_at: new Date().toISOString(), sent_at: null };
+        db.oil_reminders.push(rem);
+        created += 1;
+      }
+      let sentAuto = 0, sendFailed = 0;
+      for (const r of db.oil_reminders || []) {
+        if (r.sent_at) continue;
+        const s = await adminSendOne(db, r.phone, r.body, null);
+        r.send_attempts = (r.send_attempts || 0) + 1;
+        if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; sentAuto += 1; }
+        else { r.send_error = s.error || "send_failed"; sendFailed += 1; }
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, reminders_created: created, pending_reminders: (db.oil_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed }, origin || "*");
+    }
+    const oilRemMatch = adminPath.match(/^\/oil-reminders\/(\d+)\/(send-now|mark-sent)$/);
+    if (req.method === "POST" && oilRemMatch) {
+      const r = (db.oil_reminders || []).find((x) => x.id === Number(oilRemMatch[1]));
+      if (!r) return sendJson(res, 404, { ok: false, error: "reminder_not_found" }, origin || "*");
+      if (oilRemMatch[2] === "mark-sent") {
+        r.sent_at = new Date().toISOString(); r.sent_via = "manual"; r.send_error = "";
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, reminder: r }, origin || "*");
+      }
+      const s = await adminSendOne(db, r.phone, r.body, null);
+      r.send_attempts = (r.send_attempts || 0) + 1;
+      if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; }
+      else r.send_error = s.error || "send_failed";
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, sent: !!s.sentVia, error: s.error, reminder: r }, origin || "*");
+    }
+
+    // ---- bulk driver import from pasted contacts text (Muse) ----
+    if (req.method === "POST" && adminPath === "/import-drivers") {
+      let body;
+      try { body = await readJsonBodyLarge(req, 1024 * 1024); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const text = String(body.text || "");
+      let imported = 0, skipped = 0, invalid = 0;
+      const added = [];
+      for (const rawLine of text.split(/\n/)) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const phone = normalizeLocalPhone(line);
+        if (!phone) { invalid += 1; continue; }
+        const name = line.replace(/[+]?[\d\s\-().]{7,}/g, "").replace(/[,;|]/g, " ").trim() || "سائق";
+        if ((db.drivers || []).some((d) => d.phone === phone)) { skipped += 1; continue; }
+        const driver = { id: adminNextId(db, "driver"), name, phone, wilaya: "", commune: "", vehicle_type: "", status: "suspended", referral_code: genReferralCode(db), referred_by_id: null, referred_by_name: null, free_months_total: 0, free_months_until: "", notes: "مستورد من ملف أرقام", created_at: new Date().toISOString(), photo_source: null };
+        db.drivers.push(driver);
+        added.push(driver);
+        imported += 1;
+        adminNotify(db, { title: "سائق جديد سجّل", body: `${name} — (${phone})`, kind: "new_driver", driver_id: driver.id });
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, imported, skipped_existing: skipped, invalid, drivers: added }, origin || "*");
+    }
+    if (req.method === "GET" && adminPath === "/last-import") {
+      return sendJson(res, 200, { ok: true, last_import: db.last_registration_import || null }, origin || "*");
+    }
+
+    // ---- WhatsApp server link + Gemini key (Settings, Muse v22+) ----
+    if (req.method === "GET" && adminPath === "/whatsapp-link-settings") {
+      const s = db.app_settings || {};
+      return sendJson(res, 200, { ok: true, server_url: s.whatsapp_server_url || "", admin_key_set: !!(s.whatsapp_admin_key || ""), gemini_key_set: !!(s.gemini_api_key || ""), whatsapp_configured: !!(s.whatsapp_server_url || "") }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/whatsapp-link-settings") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const s = db.app_settings || {};
+      if (body.server_url !== undefined) s.whatsapp_server_url = String(body.server_url || "").trim().replace(/\/$/, "");
+      if (body.admin_key !== undefined && String(body.admin_key || "").trim()) s.whatsapp_admin_key = String(body.admin_key).trim();
+      if (body.gemini_api_key !== undefined) s.gemini_api_key = String(body.gemini_api_key || "").trim();
+      db.app_settings = s;
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, server_url: s.whatsapp_server_url || "", admin_key_set: !!(s.whatsapp_admin_key || ""), gemini_key_set: !!(s.gemini_api_key || ""), whatsapp_configured: !!(s.whatsapp_server_url || "") }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/test-whatsapp-link") {
+      const s = db.app_settings || {};
+      const base = (s.whatsapp_server_url || "").trim();
+      if (!base) return sendJson(res, 200, { ok: false, error: "no_server_url" }, origin || "*");
+      let healthOk = false, keyOk = false, detail = "";
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 8000);
+        const r = await fetch(base + "/api/health", { signal: ctl.signal });
+        clearTimeout(t);
+        healthOk = r.ok;
+        detail = "HTTP " + r.status;
+      } catch (e) { detail = String(e.message || "unreachable"); }
+      if (healthOk && s.whatsapp_admin_key) {
+        try {
+          const ctl = new AbortController();
+          const t = setTimeout(() => ctl.abort(), 8000);
+          const r = await fetch(base + "/api/admin/overview", { headers: { "x-admin-key": s.whatsapp_admin_key }, signal: ctl.signal });
+          clearTimeout(t);
+          keyOk = r.ok;
+        } catch { keyOk = false; }
+      }
+      return sendJson(res, 200, { ok: healthOk, health_ok: healthOk, key_ok: keyOk, detail }, origin || "*");
+    }
+
+    // ---- notifications backfill (new drivers of the last 7 days) ----
+    if (req.method === "POST" && adminPath === "/notifications/backfill") {
+      const now = Date.now();
+      let created = 0;
+      for (const d of db.drivers || []) {
+        const t = Date.parse(d.created_at || "");
+        if (!Number.isFinite(t) || now - t >= 7 * 24 * 3600 * 1000) continue;
+        if (d.status !== "suspended") continue;
+        if ((db.notifications || []).some((n) => n.kind === "new_driver" && n.driver_id === d.id)) continue;
+        adminNotify(db, { title: "سائق جديد سجّل", body: `${d.name} — ${d.wilaya} — ${d.vehicle_type} (${d.phone})`, kind: "new_driver", driver_id: d.id });
+        created += 1;
+      }
+      if (created) adminDbSave();
+      return sendJson(res, 200, { ok: true, created }, origin || "*");
+    }
+    // Deleted-driver archive (safety net — read-only).
+    if (req.method === "GET" && adminPath === "/deleted") {
+      return sendJson(res, 200, { ok: true, deleted: db.deleted_archive || [] }, origin || "*");
     }
 
     return sendJson(res, 404, { ok: false, error: "admin_not_found" }, origin || "*");
