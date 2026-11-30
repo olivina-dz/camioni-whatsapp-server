@@ -620,6 +620,11 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-declare input{width:22px;height:22px;min-height:22px;margin-top:3px;accent-color:var(--orange);flex:none;cursor:pointer}
 .drv-declare.invalid{border-color:#c2261b}
 .drv-terms{font-size:.82rem;color:var(--muted);text-align:center;margin:10px 0 0}
+.drv-terms-row{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px}
+.drv-terms-row input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--orange);flex:none;cursor:pointer}
+.drv-terms-row .drv-terms{margin:0;text-align:start}
+.drv-terms-row.invalid input{outline:2px solid #c2261b;outline-offset:2px}
+.drv-terms-row.invalid .drv-terms{color:#c2261b}
 .drv-terms a,.drv-declare a{color:var(--orange);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .drv-sent{background:#e9f9f0;color:#0d6e38;border-radius:12px;padding:11px 14px;font-weight:800;font-size:.95rem;text-align:center;margin-bottom:14px}
 .drv-center{text-align:center}
@@ -2392,10 +2397,9 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
       </label>
       <p class="drv-line-err" id="drvSendErr" style="margin:0 0 10px"></p>
       <button type="submit" class="btn btn-orange drv-wide" id="drvRegisterBtn">سجّل الآن</button>
-      <p class="drv-terms">بالضغط على «سجّل الآن» أنت توافق على <a href="#/driver-terms" class="drv-terms-a">شروط الاستخدام</a>.</p>
-      <div class="drv-declare" id="dd-terms" style="margin-top:10px">
+      <div class="drv-terms-row" id="dd-terms">
         <input type="checkbox" id="dTerms" />
-        <span>أوافق على <a href="#/driver-terms" class="drv-terms-a">شروط الاستخدام</a> وبنود العمل مع منصة كاميوني، وقد قرأتها وفهمتها.</span>
+        <p class="drv-terms">بالضغط على «سجّل الآن» أنت توافق على <a href="#/driver-terms" class="drv-terms-a">شروط الاستخدام</a>.</p>
       </div>
     </form>
 
