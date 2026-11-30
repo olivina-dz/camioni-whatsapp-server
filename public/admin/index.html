@@ -6,59 +6,59 @@
 <title>لوحة تحكم كاميوني</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:#f3f4f6;color:#1f2937;font-size:15px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:#f6f4ef;color:#16283c;font-size:15px}
 button{font-family:inherit;cursor:pointer}
-input,select,textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;width:100%}
-input:focus,select:focus,textarea:focus{outline:2px solid #f97316;outline-offset:0;border-color:#f97316}
-.btn{background:#f97316;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700}
-.btn:hover{background:#ea580c}
+input,select,textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #dde3e8;border-radius:8px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset:0;border-color:#f06414}
+.btn{background:#f06414;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700}
+.btn:hover{background:#d9550f}
 .btn:disabled{opacity:.6;cursor:wait}
-.btn-ghost{background:#fff;color:#0b2a4a;border:1px solid #d1d5db;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700}
-.btn-ghost:hover{background:#f3f4f6}
-.btn-danger{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
+.btn-ghost{background:#fff;color:#0d2137;border:1px solid #dde3e8;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700}
+.btn-ghost:hover{background:#f6f4ef}
+.btn-danger{background:#d64545;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
 .btn-small{padding:6px 12px;font-size:13px}
-.btn-green{background:#16a34a;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
+.btn-green{background:#1e9e6a;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
 .hidden{display:none!important}
 /* ===== Login ===== */
 #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .login-card{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.1);padding:36px 32px;width:100%;max-width:380px;text-align:center}
-.login-card h1{color:#0b2a4a;font-size:26px;margin-bottom:6px}
-.login-card p{color:#6b7280;margin-bottom:24px;font-size:14px}
+.login-card h1{color:#0d2137;font-size:26px;margin-bottom:6px}
+.login-card p{color:#64748b;margin-bottom:24px;font-size:14px}
 .login-card input{text-align:center;letter-spacing:1px;margin-bottom:14px}
-.login-error{color:#dc2626;font-size:14px;min-height:20px;margin-bottom:8px}
+.login-error{color:#d64545;font-size:14px;min-height:20px;margin-bottom:8px}
 /* ===== App layout ===== */
 #app{display:flex;min-height:100vh}
-.sidebar{width:250px;background:#0b2a4a;color:#fff;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column}
+.sidebar{width:250px;background:#0d2137;color:#fff;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column}
 .sidebar .brand{padding:20px 18px;font-size:22px;font-weight:800;border-bottom:1px solid rgba(255,255,255,.12)}
 .sidebar .brand small{display:block;font-size:12px;font-weight:400;color:#93c5fd;margin-top:2px}
 .sidebar nav{flex:1;padding:12px 10px;overflow-y:auto}
 .sidebar nav button{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;border:none;color:#dbeafe;text-align:right;padding:11px 12px;border-radius:8px;font-size:15px;margin-bottom:2px}
 .sidebar nav button:hover{background:rgba(255,255,255,.08)}
-.sidebar nav button.active{background:#f97316;color:#fff}
-.badge{background:#dc2626;color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:2px 8px;min-width:22px;text-align:center}
-.sidebar nav button.active .badge{background:#fff;color:#dc2626}
+.sidebar nav button.active{background:#f06414;color:#fff}
+.badge{background:#d64545;color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:2px 8px;min-width:22px;text-align:center}
+.sidebar nav button.active .badge{background:#fff;color:#d64545}
 .sidebar .logout{padding:14px}
 .sidebar .logout button{width:100%;background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:9px;font-size:14px}
 .sidebar .logout button:hover{background:rgba(255,255,255,.1)}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
-.topbar{background:#0b2a4a;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.topbar{background:#0d2137;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
 .topbar h2{font-size:20px}
 .bell{position:relative;background:transparent;border:none;color:#fff;font-size:22px;padding:4px 8px}
 .bell .badge{position:absolute;top:-2px;left:-2px}
 .content{padding:24px;max-width:1200px;width:100%;margin:0 auto}
 .section{display:none}
 .section.active{display:block}
-.section h3{color:#0b2a4a;margin-bottom:16px;font-size:19px}
+.section h3{color:#0d2137;margin-bottom:16px;font-size:19px}
 .card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px;margin-bottom:20px}
-.muted{color:#6b7280;font-size:13px}
-.empty{text-align:center;color:#6b7280;padding:32px 16px}
+.muted{color:#64748b;font-size:13px}
+.empty{text-align:center;color:#64748b;padding:32px 16px}
 /* ===== Overview cards ===== */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:20px}
 .stat-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px}
-.stat-card .num{font-size:30px;font-weight:800;color:#0b2a4a}
-.stat-card .lbl{color:#6b7280;font-size:13px;margin-top:4px}
-.stat-card.warn .num{color:#ea580c}
-.stat-card.bad .num{color:#dc2626}
+.stat-card .num{font-size:30px;font-weight:800;color:#0d2137}
+.stat-card .lbl{color:#64748b;font-size:13px;margin-top:4px}
+.stat-card.warn .num{color:#d9550f}
+.stat-card.bad .num{color:#d64545}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .result{margin-top:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;font-size:14px;white-space:pre-wrap}
 /* ===== Drivers ===== */
@@ -66,55 +66,55 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f97316;outline-offset
 .toolbar input,.toolbar select{max-width:280px}
 .driver-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .driver-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;border:2px solid transparent}
-.driver-card.is-new{border-color:#dc2626}
+.driver-card.is-new{border-color:#d64545}
 .driver-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
-.photo{width:64px;height:64px;border-radius:50%;background:#e5e7eb;color:#6b7280;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden;border:2px solid #d1d5db}
+.photo{width:64px;height:64px;border-radius:50%;background:#dde3e8;color:#64748b;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden;border:2px solid #dde3e8}
 .photo img{width:100%;height:100%;object-fit:cover}
-.driver-head .name{font-weight:800;font-size:16px;color:#0b2a4a}
-.driver-head .phone{color:#6b7280;font-size:13px;direction:ltr;text-align:right}
-.new-badge{background:#dc2626;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:8px}
+.driver-head .name{font-weight:800;font-size:16px;color:#0d2137}
+.driver-head .phone{color:#64748b;font-size:13px;direction:ltr;text-align:right}
+.new-badge{background:#d64545;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:8px}
 .driver-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;margin-bottom:12px}
-.driver-card dt{color:#6b7280}
+.driver-card dt{color:#64748b}
 .driver-card dd{font-weight:600}
 .driver-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .driver-actions select{width:auto;flex:1;min-width:130px;padding:6px 8px}
-.status-available{color:#16a34a;font-weight:700}
-.status-suspended{color:#ea580c;font-weight:700}
-.status-blocked{color:#dc2626;font-weight:700}
+.status-available{color:#1e9e6a;font-weight:700}
+.status-suspended{color:#d9550f;font-weight:700}
+.status-blocked{color:#d64545;font-weight:700}
 /* ===== Forms ===== */
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.form-grid label{display:block;font-size:13px;color:#374151;margin-bottom:4px;font-weight:700}
+.form-grid label{display:block;font-size:13px;color:#16283c;margin-bottom:4px;font-weight:700}
 .form-grid>div{margin-bottom:4px}
 .form-actions{margin-top:16px;display:flex;gap:10px}
 /* ===== Docs ===== */
 .doc-driver{margin-bottom:24px}
-.doc-driver>h4{color:#0b2a4a;font-size:17px;margin-bottom:4px}
+.doc-driver>h4{color:#0d2137;font-size:17px;margin-bottom:4px}
 .doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:12px}
 .doc-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px;border:2px solid transparent}
-.doc-card.st-pending{border-color:#f59e0b}
-.doc-card.st-approved{border-color:#16a34a}
-.doc-card.st-rejected{border-color:#dc2626}
-.doc-card h5{color:#0b2a4a;font-size:15px;margin-bottom:6px}
-.doc-card .meta{font-size:13px;color:#4b5563;margin-bottom:6px}
-.doc-card .meta b{color:#111827}
-.doc-viewer{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;overflow:auto;max-height:420px;text-align:center;margin:10px 0}
+.doc-card.st-pending{border-color:#e8a13a}
+.doc-card.st-approved{border-color:#1e9e6a}
+.doc-card.st-rejected{border-color:#d64545}
+.doc-card h5{color:#0d2137;font-size:15px;margin-bottom:6px}
+.doc-card .meta{font-size:13px;color:#64748b;margin-bottom:6px}
+.doc-card .meta b{color:#16283c}
+.doc-viewer{background:#eef1f4;border:1px solid #dde3e8;border-radius:8px;overflow:auto;max-height:420px;text-align:center;margin:10px 0}
 .doc-viewer img{max-width:none;display:block;margin:0 auto}
 .doc-viewer embed,.doc-viewer iframe{width:100%;height:400px;border:none}
 .zoom-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.zoom-row button{background:#e5e7eb;border:none;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:700}
-.zoom-row span{font-size:13px;color:#374151;min-width:44px;text-align:center}
+.zoom-row button{background:#dde3e8;border:none;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:700}
+.zoom-row span{font-size:13px;color:#16283c;min-width:44px;text-align:center}
 .warn-line{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
 .doc-status{font-size:13px;font-weight:700}
-.doc-status.pending{color:#b45309}.doc-status.approved{color:#16a34a}.doc-status.rejected{color:#dc2626}
+.doc-status.pending{color:#b45309}.doc-status.approved{color:#1e9e6a}.doc-status.rejected{color:#d64545}
 .expiry-row{display:flex;gap:8px;align-items:center;margin:8px 0}
 .expiry-row input{width:auto}
-.expiry-row label{font-size:13px;color:#374151;white-space:nowrap}
+.expiry-row label{font-size:13px;color:#16283c;white-space:nowrap}
 /* ===== Notifications ===== */
-.notif{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 18px;margin-bottom:10px;border-right:4px solid #e5e7eb}
-.notif.unseen{border-right-color:#f97316;background:#fff7ed}
-.notif .t{font-weight:800;color:#0b2a4a}
-.notif .b{font-size:14px;color:#374151;margin-top:4px}
-.notif .time{font-size:12px;color:#9ca3af;margin-top:6px}
+.notif{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 18px;margin-bottom:10px;border-right:4px solid #dde3e8}
+.notif.unseen{border-right-color:#f06414;background:#fff7ed}
+.notif .t{font-weight:800;color:#0d2137}
+.notif .b{font-size:14px;color:#16283c;margin-top:4px}
+.notif .time{font-size:12px;color:#64748b;margin-top:6px}
 /* ===== Alerts ===== */
 .alert-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;margin-bottom:12px}
 .alert-card .head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
@@ -123,22 +123,61 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f97316;outline-offset
 .chip.resolved{background:#fee2e2;color:#991b1b}
 /* ===== Tables ===== */
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-th,td{padding:12px 14px;text-align:right;border-bottom:1px solid #e5e7eb;font-size:14px}
-th{background:#0b2a4a;color:#fff}
+th,td{padding:12px 14px;text-align:right;border-bottom:1px solid #dde3e8;font-size:14px}
+th{background:#0d2137;color:#fff}
 tr:last-child td{border-bottom:none}
 .switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
 .switch input{opacity:0;width:0;height:0}
-.slider{position:absolute;cursor:pointer;top:0;right:0;left:0;bottom:0;background:#d1d5db;transition:.2s;border-radius:26px}
+.slider{position:absolute;cursor:pointer;top:0;right:0;left:0;bottom:0;background:#dde3e8;transition:.2s;border-radius:26px}
 .slider:before{position:absolute;content:"";height:20px;width:20px;right:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%}
-.switch input:checked+.slider{background:#16a34a}
+.switch input:checked+.slider{background:#1e9e6a}
 .switch input:checked+.slider:before{transform:translateX(-20px)}
 /* ===== Toast ===== */
-#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:#dc2626;color:#fff;padding:12px 22px;border-radius:10px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:100;display:none;max-width:90vw;text-align:center}
-#toast.ok{background:#16a34a}
+#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:#d64545;color:#fff;padding:12px 22px;border-radius:10px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:100;display:none;max-width:90vw;text-align:center}
+#toast.ok{background:#1e9e6a}
 @media(max-width:768px){
   .sidebar{width:200px}
   .content{padding:16px}
 }
+/* ===== Muse dashboard design tokens (v28) ===== */
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+:root{--bg:#f6f4ef;--surface:#fff;--surface-alt:#eef1f4;--text:#16283c;--dim:#64748b;--border:#dde3e8;--accent:#f06414;--navy:#0d2137;--good:#1e9e6a;--warn:#e8a13a;--bad:#d64545}
+body{font-family:"Tajawal","Segoe UI",system-ui,-apple-system,Tahoma,Arial,sans-serif}
+.card,.stat-card,.driver-card,.doc-card,.alert-card,.notif,.login-card{border:1px solid var(--border);border-radius:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:20px;padding:4px 12px;white-space:nowrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab-btn{background:#fff;color:#16283c;border:1px solid #dde3e8;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:700}
+.tab-btn.active{background:#f06414;color:#fff;border-color:#f06414}
+.banner{background:#fff7ed;border:1px solid #fdba74;border-radius:16px;padding:16px 18px;margin-bottom:20px}
+.banner h4{color:#0d2137;margin-bottom:8px}
+.banner ul{list-style:none}
+.banner li{padding:8px 0;border-bottom:1px solid #ffedd5;font-size:14px}
+.banner li:last-child{border-bottom:none}
+.banner .view-link{background:none;border:none;color:#f06414;font-weight:700;font-size:13px;padding:0}
+.pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pipeline .step{background:#eef1f4;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700;color:#16283c}
+.pipeline .step b{color:#f06414}
+.bar-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.bar-row .lbl{width:90px;color:#64748b;flex-shrink:0}
+.bar-row .bar{height:14px;background:#f06414;border-radius:7px;min-width:2px}
+.bar-row .val{font-weight:700}
+.modal-backdrop{position:fixed;inset:0;background:rgba(13,33,55,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+.modal{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:24px}
+.modal h3{color:#0d2137;margin-bottom:14px}
+.star-btn{background:none;border:none;font-size:26px;color:#d1d5db;padding:2px 4px}
+.star-btn.on{color:#e8a13a}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:#64748b}
+.kv dd{font-weight:600}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.link-btn{background:none;border:none;color:#f06414;font-weight:700;font-size:13px;padding:4px 0;text-decoration:underline}
+textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #dde3e8;border-radius:8px;background:#fff;width:100%;min-height:80px}
+.expiry3{display:flex;gap:8px;align-items:flex-end}
+.expiry3>div{flex:1}
+.expiry3 label{display:block;font-size:12px;color:#374151;margin-bottom:4px;font-weight:700}
+.progress-line{height:8px;background:#eef1f4;border-radius:4px;overflow:hidden;margin-top:6px}
+.progress-line>i{display:block;height:100%;background:#1e9e6a}
+
 </style>
 </head>
 <body>
@@ -162,14 +201,18 @@ tr:last-child td{border-bottom:none}
     <div class="brand">كاميوني<small>لوحة تحكم الإدارة</small></div>
     <nav id="sideNav">
       <button data-section="dashboard" class="active">لوحة التحكم</button>
-      <button data-section="drivers">السائقون</button>
-      <button data-section="docs">توثيق السائقين</button>
-      <button data-section="notifications">الإشعارات <span class="badge hidden" id="navNotifBadge">0</span></button>
+      <button data-section="fleet">إدارة الأسطول</button>
       <button data-section="road">مساعد الطريق</button>
       <button data-section="orders">الطلبات</button>
       <button data-section="customers">الزبائن</button>
+      <button data-section="drivers">السائقون</button>
+      <button data-section="docs">توثيق السائقين</button>
+      <button data-section="offers">العروض والرسائل</button>
+      <button data-section="payments">المدفوعات والفواتير</button>
+      <button data-section="ratings">التقييمات</button>
+      <button data-section="support">الدعم والنزاعات</button>
       <button data-section="wilayas">الولايات</button>
-      <button data-section="reports">التقارير</button>
+      <button data-section="reports">التقارير والإحصائيات</button>
       <button data-section="settings">الإعدادات</button>
     </nav>
     <div class="logout"><button id="logoutBtn">تسجيل الخروج</button></div>
@@ -183,7 +226,13 @@ tr:last-child td{border-bottom:none}
     <div class="content">
 
       <section id="sec-dashboard" class="section active">
+        <div class="banner hidden" id="dashBanner"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+          <div><p class="muted">مرحباً بعودتك،</p><h3 style="margin:0">لوحة تحكم كاميوني</h3></div>
+          <button class="btn-ghost" id="dashNewOrdersBtn">طلبات جديدة</button>
+        </div>
         <div class="cards" id="overviewCards"></div>
+        <div class="card"><div class="pipeline" id="dashPipeline"></div></div>
         <div class="card">
           <h3>عمليات</h3>
           <div class="row">
@@ -192,6 +241,10 @@ tr:last-child td{border-bottom:none}
           </div>
           <div id="opResult" class="result hidden"></div>
         </div>
+        <div class="cards" id="dashFleetStats"></div>
+        <div class="card"><h3>ساعات العمل — آخر 7 أيام</h3><div id="dashWorkHours"></div></div>
+        <div class="card"><h3>المسارات النشطة والتتبع</h3><div id="dashRoutes"></div></div>
+        <div class="card"><h3>آخر طلبات الشحن</h3><div id="dashLatestOrders"></div></div>
       </section>
 
       <section id="sec-drivers" class="section">
@@ -199,6 +252,14 @@ tr:last-child td{border-bottom:none}
           <input type="search" id="driverSearch" placeholder="بحث بالاسم أو رقم الهاتف...">
           <select id="driverWilayaFilter"><option value="">كل الولايات</option></select>
           <button class="btn" id="addDriverBtn">إضافة سائق</button>
+        </div>
+        <div class="card" id="lastImportCard"></div>
+        <div class="card">
+          <h3>استيراد سائقين</h3>
+          <div class="row">
+            <button class="btn-ghost" id="importFileBtn">استيراد من ملف (أرقام واتساب)</button>
+          </div>
+          <p class="muted" style="margin-top:8px">الصق قائمة أسماء وأرقام (سطر لكل سائق: الاسم + رقم الهاتف) — تُستورد الأرقام الجديدة فقط، والمكرر يُتخطّى.</p>
         </div>
         <div class="card hidden" id="addDriverCard">
           <h3>سائق جديد</h3>
@@ -218,9 +279,36 @@ tr:last-child td{border-bottom:none}
         </div>
         <div class="driver-grid" id="driverGrid"></div>
         <div class="empty hidden" id="driversEmpty">لا توجد نتائج مطابقة</div>
+        <div class="card">
+          <h3>سجل ساعات العمل</h3>
+          <div class="form-grid">
+            <div><label>السائق</label><select id="wl-driver"></select></div>
+            <div><label>يوم العمل</label><input id="wl-day" type="date"></div>
+            <div><label>عدد الساعات</label><input id="wl-hours" type="number" min="0" max="24" step="0.5" placeholder="مثال: 8"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-small" id="wl-save">تسجيل</button></div>
+          <div id="worklogList" style="margin-top:12px"></div>
+        </div>
       </section>
 
       <section id="sec-docs" class="section">
+        <div class="card">
+          <h3>رفع وثيقة</h3>
+          <div class="form-grid">
+            <div><label>السائق</label><input id="du-search" placeholder="ابحث بالاسم أو رقم الهاتف…"><select id="du-driver" style="margin-top:8px"><option value="">اختر سائقاً…</option></select><span class="muted" id="du-driver-hint"></span></div>
+            <div><label>نوع الوثيقة</label><select id="du-type"><option value="licence">رخصة السياقة</option><option value="grey_card">البطاقة الرمادية</option><option value="insurance">التأمين</option><option value="technical_inspection">الفحص التقني</option><option value="personal_photo">صورة شخصية</option><option value="power_of_attorney">توكيل</option><option value="vehicle_photo">صورة المركبة</option></select></div>
+            <div><label>الملف (صورة أو PDF)</label><input type="file" id="du-file" accept="image/*,.pdf"></div>
+            <div><label>تاريخ انتهاء الصلاحية (اختياري)</label><div id="du-expiry"></div><p class="muted" id="du-ai-note"></p></div>
+          </div>
+          <p class="muted" style="margin-top:8px">عند اختيار صورة الوثيقة يقرأ الذكاء الاصطناعي تاريخ انتهاء صلاحيتها منها تلقائياً ويملأ الحقول — راجعه وصحّحه إن لزم. التاريخ المسجّل يُفعّل تذكير السائق تلقائياً عبر واتساب قبل انتهائه بأسبوع، ثم بتذكير أخير قبل يوم أو يومين. صور المركبة لا تنتهي صلاحيتها.</p>
+          <div class="form-actions"><button class="btn" id="du-upload">رفع الوثيقة للمراجعة</button></div>
+        </div>
+        <div class="card">
+          <h3>تذكيرات انتهاء الوثائق</h3>
+          <div class="row" style="margin-bottom:12px"><button class="btn" id="scanDocRemindersBtn">فحص تذكيرات الانتهاء</button></div>
+          <div id="docRemindersList"></div>
+        </div>
+        <div id="docsExpiring"></div>
         <div id="docsContainer"></div>
         <div class="empty hidden" id="docsEmpty">لا توجد وثائق بعد</div>
       </section>
@@ -234,17 +322,21 @@ tr:last-child td{border-bottom:none}
       </section>
 
       <section id="sec-road" class="section">
+        <div class="warn-line hidden" id="roadWaWarn" style="margin-bottom:16px"></div>
         <div class="card">
           <h3>تنبيه يدوي جديد</h3>
           <div class="form-grid">
             <div><label>السائق</label><select id="raDriver"><option value="">بدون سائق — رصدته الإدارة</option></select></div>
             <div><label>الولاية *</label><select id="raWilaya"></select></div>
             <div><label>نوع التبليغ *</label><select id="raKind"></select></div>
-            <div><label>نصف القطر (كم)</label><input id="raRadius" type="number" min="1" max="200" value="75"></div>
-            <div><label>الخطورة</label><select id="raSeverity"><option value="warning">تحذير</option><option value="info">معلومة</option><option value="danger">خطر</option></select></div>
-            <div><label>تفاصيل الموقع</label><input id="raLocation" placeholder="تفاصيل الموقع (اختياري)"></div>
+            <div><label>الخطورة</label><select id="raSeverity"><option value="warning">تحذير — خفّف السرعة وانتبه</option><option value="info">تنبيه — معلومة للسائق</option><option value="danger">خطر — احتياطات قصوى</option></select></div>
+            <div><label>نطاق التحذير حول النقطة</label><select id="raRadius"><option value="25">≈ 25 كم</option><option value="50">≈ 50 كم</option><option value="75" selected>≈ 75 كم</option><option value="100">≈ 100 كم</option><option value="150">≈ 150 كم</option></select></div>
+            <div><label>مدة بقاء التنبيه نشطاً بالساعات</label><select id="raDuration"><option value="3" selected>3 ساعات</option><option value="6">6 ساعات</option><option value="12">12 ساعة</option><option value="24">24 ساعة</option></select></div>
+            <div><label>مصدر التنبيه</label><select id="raSource"><option value="manual">رصدته الإدارة</option><option value="driver_report">بلاغ من سائق</option></select></div>
+            <div><label>تفاصيل الموقع</label><input id="raLocation" placeholder="مثال: الطريق الوطني رقم 1 قرب المدخل الشمالي"></div>
+            <div><label>وصف الخطر (يصل إلى السائقين كما هو)</label><input id="raDescription" placeholder="مثال: حادث بين شاحنة وسيارة عند الكيلومتر 40، الطريق شبه مغلق وحركة المرور بطيئة جداً"></div>
           </div>
-          <div class="form-actions"><button class="btn" id="raCreate">إرسال التنبيه</button></div>
+          <div class="form-actions"><button class="btn" id="raCreate">إنشاء التنبيه وتحذير السائقين القريبين</button><button class="btn-ghost" id="scanRoadBtn">فحص الطرق الآن</button></div>
         </div>
         <div id="alertsList"></div>
         <div class="empty hidden" id="alertsEmpty">لا توجد تنبيهات بعد</div>
@@ -260,7 +352,13 @@ tr:last-child td{border-bottom:none}
 
       <section id="sec-wilayas" class="section">
         <div class="card">
-          <p class="muted" style="margin-bottom:14px">تحكم في فتح طلبات الزبائن وتسجيل السائقين لكل ولاية.</p>
+          <p class="muted" style="margin-bottom:14px">تسجيل السائقين مفتوح دائماً في جميع الولايات. التحكم هنا في طلبات العملاء فقط: أغلق ولاية حتى لا يستقبل العملاء فيها طلبات جديدة ما دام لا يوجد سائقون يغطونها — ويُطبَّق الإغلاق فوراً داخل اللوحة، وسيُطبَّق على الموقع عند الربط.</p>
+          <p class="muted" id="wilayaSummary" style="margin-bottom:12px"></p>
+          <div class="toolbar">
+            <input type="search" id="wilayaSearch" placeholder="بحث عن ولاية…">
+            <input id="wilayaAddName" placeholder="اسم ولاية جديدة" style="max-width:240px">
+            <button class="btn-ghost" id="wilayaAddBtn">إضافة ولاية</button>
+          </div>
           <table>
             <thead><tr><th>الولاية</th><th>طلبات الزبائن</th><th>تسجيل السائقين</th></tr></thead>
             <tbody id="wilayaRows"></tbody>
@@ -270,11 +368,25 @@ tr:last-child td{border-bottom:none}
 
       <section id="sec-reports" class="section">
         <div class="cards" id="reportCards"></div>
-        <div class="card"><h3>السائقون حسب الولاية (أعلى 10)</h3><div id="driversByWilaya"></div></div>
-        <div class="card"><h3>التنبيهات حسب النوع</h3><div id="alertsByKind"></div></div>
+        <div class="card"><h3>الطلبات — آخر 30 يوماً</h3><div id="reportsChart"></div></div>
+        <div class="card"><h3>الولايات الأكثر نشاطاً</h3><div id="driversByWilaya"></div></div>
+        <div class="card"><h3>السائقون الأكثر نشاطاً</h3><div id="alertsByKind"></div></div>
+        <div class="card"><h3>إيرادات الطلبات المسلّمة — آخر 30 يوماً</h3><div id="reportsRevenue"></div></div>
       </section>
 
       <section id="sec-settings" class="section">
+        <div class="card">
+          <h3>ربط خادم واتساب — الإرسال التلقائي للتذكيرات</h3>
+          <p class="muted" style="margin-bottom:12px">أدخل رابط الخادم ومفتاح إدارته (ADMIN_KEY) مرة واحدة — بعدها تُرسل التذكيرات والتنبيهات تلقائياً عبر واتساب دون أي خطوة يدوية. مفتاح Gemini يُستخدم لقراءة تواريخ انتهاء الوثائق من الصور.</p>
+          <div id="waStatusChips" style="margin-bottom:12px"></div>
+          <div class="form-grid">
+            <div><label>رابط الخادم</label><input id="waServerUrl" placeholder="https://camioni-whatsapp-server.fly.dev" dir="ltr" style="text-align:right"></div>
+            <div><label>مفتاح إدارة الخادم (اتركه فارغاً للإبقاء على الحالي)</label><input id="waAdminKey" type="password" placeholder="••••••••"></div>
+            <div><label>مفتاح Gemini API (لقراءة تواريخ الوثائق)</label><input id="waGeminiKey" type="password" placeholder="اتركه فارغاً للإبقاء على الحالي"></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="waSave">حفظ الربط</button><button class="btn-ghost" id="waTest">اختبار الاتصال</button></div>
+          <div id="waTestResult" class="result hidden"></div>
+        </div>
         <div class="card">
           <h3>إعدادات حساب التكلفة</h3>
           <div class="form-grid">
@@ -297,6 +409,117 @@ tr:last-child td{border-bottom:none}
         </div>
       </section>
 
+
+      <section id="sec-fleet" class="section">
+        <div class="toolbar">
+          <input type="search" id="fleetSearch" placeholder="بحث عن مركبة أو سائق…">
+          <button class="btn" id="addVehicleBtn">إضافة مركبة</button>
+        </div>
+        <datalist id="wilayaList"></datalist>
+        <div class="card hidden" id="addVehicleCard"></div>
+        <div class="driver-grid" id="vehicleGrid"></div>
+        <div class="empty hidden" id="fleetEmpty">لا توجد مركبات مسجلة بعد. أضف مركبات الشركاء لتظهر في لوحة التحكم والتتبع.</div>
+        <div class="card">
+          <h3>تذكيرات تغيير الزيت</h3>
+          <div class="row" style="margin-bottom:12px"><button class="btn" id="scanOilBtn">فحص تذكيرات الزيت</button></div>
+          <div id="oilRemindersList"></div>
+        </div>
+      </section>
+
+      <section id="sec-offers" class="section">
+        <div class="toolbar" style="justify-content:space-between">
+          <h3 style="margin:0">العروض والرسائل التسويقية</h3>
+          <button class="btn" id="addOfferBtn">عرض جديد</button>
+        </div>
+        <div class="tabs" id="offersTabs">
+          <button class="tab-btn active" data-tab="offers">العروض</button>
+          <button class="tab-btn" data-tab="message">رسالة تسويقية جديدة</button>
+          <button class="tab-btn" data-tab="history">سجل الإرسال</button>
+          <button class="tab-btn" data-tab="calc">إعدادات الأرباح</button>
+        </div>
+        <div id="offersTab-offers"><div id="offersList"></div></div>
+        <div id="offersTab-message" class="hidden">
+          <div class="card"><h3>رسالة تسويقية / إعلان للسائقين</h3>
+            <div class="form-grid"><div><label>عنوان داخلي (اختياري — لا يظهر في الرسالة)</label><input id="msgTitle" placeholder="مثال: إعلان انطلاق المنصة"></div></div>
+            <div style="margin-top:12px"><label style="font-size:13px;font-weight:700">نص الرسالة</label><textarea id="msgBody" style="min-height:120px" placeholder="اكتب نص الرسالة أو الإعلان الذي سيصل السائقين على واتساب…"></textarea></div>
+            <div class="form-actions"><button class="btn" id="msgSendBtn">اختيار المستلمين والإرسال عبر واتساب</button></div>
+          </div>
+        </div>
+        <div id="offersTab-history" class="hidden"><div id="broadcastHistory"></div></div>
+        <div id="offersTab-calc" class="hidden">
+          <div class="card"><h3>إعدادات حساب التكلفة</h3>
+            <p class="muted" style="margin-bottom:12px">نفس إعدادات قسم الإعدادات — تُستخدم لحساب صافي أرباح السائق من كل شحنة.</p>
+            <div class="form-grid">
+              <div><label>سعر الديزل (دج/لتر)</label><input id="ocDiesel" type="number" step="0.01"></div>
+              <div><label>سعر البنزين (دج/لتر)</label><input id="ocPetrol" type="number" step="0.01"></div>
+              <div><label>سعر الغاز GPL (دج/لتر)</label><input id="ocLpg" type="number" step="0.01"></div>
+              <div><label>استهلاك الديزل (لتر/100كم)</label><input id="ocConsDiesel" type="number" step="0.1"></div>
+              <div><label>استهلاك البنزين (لتر/100كم)</label><input id="ocConsPetrol" type="number" step="0.1"></div>
+              <div><label>استهلاك الغاز GPL (لتر/100كم)</label><input id="ocConsLpg" type="number" step="0.1"></div>
+              <div><label>الأجر اليومي المعتاد (دج)</label><input id="ocWage" type="number" step="1"></div>
+            </div>
+            <div class="form-actions"><button class="btn" id="ocSave">حفظ الإعدادات</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-payments" class="section">
+        <div class="toolbar" style="justify-content:space-between">
+          <h3 style="margin:0">المدفوعات والعمولات والفواتير</h3>
+          <button class="btn" id="addPaymentBtn">تسجيل دفعة</button>
+        </div>
+        <div class="cards" id="paymentTotals"></div>
+        <div id="driverDues"></div>
+        <div class="card hidden" id="paymentFormCard"></div>
+        <div class="card"><div id="paymentsList"></div></div>
+      </section>
+
+      <section id="sec-ratings" class="section">
+        <h3>تقييمات السائقين والزبائن</h3>
+        <div class="card"><h3>طلبات التقييم بعد التسليم</h3><div id="ratingRequestsList"></div></div>
+        <div id="ratingAverages"></div>
+        <div class="card"><h3>إضافة تقييم</h3>
+          <div class="form-grid">
+            <div><label>تقييم لـ</label><select id="ratingTarget"><option value="driver">سائق</option><option value="customer">زبون</option></select></div>
+            <div><label>الشخص المقيَّم</label><select id="ratingPerson"></select></div>
+            <div><label>النجوم</label><div id="ratingStars"></div></div>
+            <div><label>تعليق</label><input id="ratingComment" placeholder="تعليق (اختياري)"></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="ratingSave">حفظ التقييم</button></div>
+        </div>
+        <div id="ratingsList"></div>
+      </section>
+
+      <section id="sec-support" class="section">
+        <div class="toolbar" style="justify-content:space-between">
+          <h3 style="margin:0">الدعم والنزاعات</h3>
+          <button class="btn" id="addTicketBtn">فتح تذكرة</button>
+        </div>
+        <div class="cards" id="supportStats"></div>
+        <div class="toolbar">
+          <select id="ticketStatusFilter" style="max-width:200px"><option value="">كل الحالات</option><option value="open">مفتوحة</option><option value="in_progress">قيد المعالجة</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select>
+          <select id="ticketSourceFilter" style="max-width:220px"><option value="">الكل: زبائن وسائقون</option><option value="customer">شكاوى الزبائن</option><option value="driver">شكاوى السائقين</option></select>
+          <input type="search" id="ticketSearch" placeholder="بحث بالاسم، الهاتف أو الموضوع…">
+        </div>
+        <div class="card hidden" id="ticketFormCard"></div>
+        <div id="ticketsList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="rejectModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>رفض الوثيقة</h3>
+    <p class="muted" id="rejectDocLabel" style="margin-bottom:14px"></p>
+    <div class="form-grid">
+      <div><label>سبب الرفض *</label><select id="rejectReason"></select></div>
+      <div id="rejectOtherWrap" class="hidden"><label>سبب آخر (اكتب السبب)</label><input id="rejectOther" placeholder="اكتب سبب الرفض..."></div>
+    </div>
+    <p class="muted" style="margin-top:12px">سيصل السائق إشعار واتساب باسم الوثيقة والسبب، ويُطلب منه إعادة تحميل وثيقة أخرى صحيحة.</p>
+    <div class="form-actions">
+      <button class="btn-danger" id="rejectConfirm">تأكيد الرفض وإرسال الإشعار</button>
+      <button class="btn-ghost" id="rejectCancel">إلغاء</button>
     </div>
   </div>
 </div>
@@ -421,16 +644,18 @@ $("#logoutBtn").addEventListener("click", logout);
 $("#bellBtn").addEventListener("click", () => showSection("notifications"));
 
 const SECTION_TITLES = {
-  dashboard: "لوحة التحكم", drivers: "السائقون", docs: "توثيق السائقين",
-  notifications: "الإشعارات", road: "مساعد الطريق", orders: "الطلبات",
-  customers: "الزبائن", wilayas: "الولايات", reports: "التقارير", settings: "الإعدادات"
+  dashboard: "لوحة التحكم", fleet: "إدارة الأسطول", road: "مساعد الطريق",
+  orders: "الطلبات", customers: "الزبائن", drivers: "السائقون",
+  docs: "توثيق السائقين", offers: "العروض والرسائل", payments: "المدفوعات والفواتير",
+  ratings: "التقييمات", support: "الدعم والنزاعات", wilayas: "الولايات",
+  reports: "التقارير والإحصائيات", settings: "الإعدادات", notifications: "الإشعارات"
 };
 function showSection(name) {
   document.querySelectorAll("#sideNav button").forEach(b => b.classList.toggle("active", b.dataset.section === name));
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   $("#sec-" + name).classList.add("active");
   $("#sectionTitle").textContent = SECTION_TITLES[name] || "";
-  const loaders = { dashboard: loadOverview, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, road: loadRoad, orders: loadOrders, customers: loadCustomers, wilayas: loadWilayas, reports: renderReports, settings: loadCalc };
+  const loaders = { dashboard: loadOverview, fleet: loadFleet, road: loadRoad, orders: loadOrders, customers: loadCustomers, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, offers: loadOffers, payments: loadPayments, ratings: loadRatings, support: loadSupport, wilayas: loadWilayas, reports: renderReports, settings: loadSettings };
   if (loaders[name]) loaders[name]();
 }
 document.querySelectorAll("#sideNav button").forEach(b => b.addEventListener("click", () => showSection(b.dataset.section)));
@@ -454,6 +679,7 @@ async function loadAll() {
 function updateBell(count) {
   [["#bellBadge", count], ["#navNotifBadge", count]].forEach(([sel, c]) => {
     const el = $(sel);
+    if (!el) return;
     el.textContent = c;
     el.classList.toggle("hidden", !c);
   });
@@ -866,7 +1092,7 @@ function renderRoad() {
   $("#alertsList").innerHTML = list.map(a => {
     const active = a.status === "active";
     return '<div class="alert-card">' +
-      '<div class="head"><div><b style="color:#0b2a4a">' + esc(KIND_LABELS[a.kind] || a.kind) + "</b> — " + esc(a.wilaya || "—") +
+      '<div class="head"><div><b style="color:#0d2137">' + esc(KIND_LABELS[a.kind] || a.kind) + "</b> — " + esc(a.wilaya || "—") +
       (a.location_detail ? " — " + esc(a.location_detail) : "") + "</div>" +
       '<span class="chip ' + (active ? "active" : "resolved") + '">' + (active ? "نشط" : "تم حله") + "</span></div>" +
       '<div class="muted" style="margin-top:8px">' + esc(a.description || "") + "</div>" +
@@ -1058,6 +1284,1570 @@ $("#exportBtn").addEventListener("click", async e => {
   } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   finally { btn.disabled = false; }
 });
+
+
+/* ================= Muse-parity additions (appended) ================= */
+cache.vehicles = []; cache.orders = cache.orders || []; cache.customers = cache.customers || [];
+cache.offers = []; cache.broadcasts = []; cache.payments = []; cache.ratings = [];
+cache.tickets = []; cache.worklogs = []; cache.docReminders = []; cache.oilReminders = [];
+cache.ratingRequests = []; cache.lastImport = null; cache.waLink = null; cache.reports = null;
+const ORDER_STATUS_META = { new: ["جديد", "#b34a00", "#fdeee2"], assigned: ["تم التعيين", "#1d5fa8", "#e3eefb"], in_progress: ["في الطريق", "#8a5a00", "#fdf3d7"], delivered: ["تم التسليم", "#0f7a4d", "#e0f4e9"], cancelled: ["ملغي", "#a02c2c", "#fbe4e4"] };
+const VEHICLE_STATUS_META = { on_the_way: "في الطريق", loading: "تحميل", unloading: "تفريغ", waiting: "انتظار", maintenance: "صيانة" };
+const SHIPMENT_TYPES = ["أثاث منزلي", "مواد بناء", "منتجات غذائية", "بضائع مبردة", "إلكترونيات", "طرود ووثائق", "ماء", "وقود ومواد كيميائية", "صهاريج", "نقل وسحب سيارات", "معدات صناعية ثقيلة", "بضائع عامة"];
+const TIME_SLOTS = ["صباحاً 08:00–12:00", "بعد الظهر 12:00–17:00", "مساءً 17:00–20:00", "مرن طوال اليوم"];
+function chipHtml(text, color, bg) { return '<span class="chip" style="color:' + color + ';background:' + bg + '">' + esc(text) + "</span>"; }
+function orderChip(status) { const m = ORDER_STATUS_META[status] || [status, "#64748b", "#eef1f4"]; return chipHtml(m[0], m[1], m[2]); }
+function statusChip(status) { const m = { available: ["متاح", "#0f7a4d", "#e0f4e9"], suspended: ["موقوف مؤقتاً", "#8a5a00", "#fdf3d7"], blocked: ["موقوف نهائياً", "#a02c2c", "#fbe4e4"] }[status] || [status, "#64748b", "#eef1f4"]; return chipHtml(m[0], m[1], m[2]); }
+function notifTargetSection(kind) {
+  return { new_driver: "drivers", driver_documents: "docs", new_customer: "customers", document_expiry: "docs", road_alert: "road" }[kind] || "dashboard";
+}
+function waLink(phone, text) { return "https://wa.me/213" + String(phone || "").replace(/^0/, "") + (text ? "?text=" + encodeURIComponent(text) : ""); }
+
+/* ================= Dashboard (Muse layout) ================= */
+function renderOverview() {
+  const o = cache.overview;
+  if (!o) return;
+  // Banner: unseen new notifications with a deep link.
+  const unseen = cache.notifications.filter(n => !n.seen && (n.kind === "new_driver" || n.kind === "driver_documents" || n.kind === "new_customer" || n.kind === "document_expiry"));
+  const banner = $("#dashBanner");
+  if (banner) {
+    if (!unseen.length) { banner.classList.add("hidden"); banner.innerHTML = ""; }
+    else {
+      banner.classList.remove("hidden");
+      banner.innerHTML = "<h4>إشعارات جديدة: تسجيلات ووثائق وصلت حديثاً</h4><ul>" +
+        unseen.slice(0, 5).map(n => '<li><b>' + esc(n.title || "") + "</b> — " + esc(n.body || "") + ' <button class="view-link" data-kind="' + esc(n.kind) + '" data-driver="' + (n.driver_id || "") + '">عرض</button></li>').join("") + "</ul>" +
+        (unseen.length > 5 ? "<p class=\"muted\">و" + (unseen.length - 5) + " إشعارات أخرى — افتح جرس الإشعارات لعرضها كلها.</p>" : "") +
+        ' <button class="btn-ghost btn-small" id="bannerMarkSeen">تحديد الكل كمقروء</button>';
+      banner.querySelectorAll(".view-link").forEach(b => b.addEventListener("click", () => {
+        showSection(notifTargetSection(b.dataset.kind));
+        if (b.dataset.driver) setTimeout(() => { const el = document.querySelector('[data-driver-card="' + b.dataset.driver + '"]'); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300);
+      }));
+      const ms = $("#bannerMarkSeen");
+      if (ms) ms.addEventListener("click", () => { $("#markAllSeenBtn").click(); });
+    }
+  }
+  const c = o.counts || { new: o.orders_new || 0, assigned: 0, in_progress: 0, delivered: 0, cancelled: 0, total: o.orders_total || 0 };
+  $("#overviewCards").innerHTML =
+    statCard(o.drivers_total, "مجموع السائقين") +
+    statCard(o.drivers_available, "سائقون متاحون", "warn") +
+    statCard(o.drivers_suspended, "سائقون موقوفون مؤقتاً") +
+    statCard(o.docs_pending, "وثائق بانتظار المراجعة", "bad") +
+    statCard(o.notifications_unseen, "إشعارات غير مقروءة", "bad") +
+    statCard(o.alerts_active, "تنبيهات طريق نشطة", "warn") +
+    statCard(c.new, "طلبات جديدة") +
+    statCard(o.orders_total, "مجموع الطلبات") +
+    statCard(fmtNum(o.delivered_revenue_dzd || o.revenue_delivered || 0) + " دج", "إيرادات الطلبات المسلّمة");
+  const pipe = $("#dashPipeline");
+  if (pipe) {
+    pipe.innerHTML = "<span><b>مسار الطلبات:</b></span>" + Object.keys(ORDER_STATUS_META).map(k =>
+      '<span class="step">' + ORDER_STATUS_META[k][0] + " <b>" + (c[k] || 0) + "</b></span>").join("") +
+      '<span class="muted">المجموع: <b>' + c.total + "</b> طلب · إيرادات المسلّمة: <b>" + fmtNum(o.delivered_revenue_dzd || o.revenue_delivered || 0) + " دج</b></span>";
+  }
+  const fl = $("#dashFleetStats");
+  if (fl && o.fleet) {
+    fl.innerHTML = '<div class="stat-card"><div class="num">' + o.fleet.total + '</div><div class="lbl">مركبة في الأسطول</div></div>' +
+      '<div class="stat-card"><div class="num">' + o.drivers_available + '</div><div class="lbl">سائق متاح</div></div>' +
+      '<div class="stat-card"><div class="num">' + o.fleet.maintenance + '</div><div class="lbl">في الصيانة</div></div>';
+  }
+  const wh = $("#dashWorkHours");
+  if (wh) {
+    const data = o.work_hours_7_days || [];
+    const max = Math.max(1, ...data.map(d => d.hours));
+    wh.innerHTML = data.length ? data.map(d =>
+      '<div class="bar-row"><span class="lbl">' + esc(String(d.day).slice(5)) + '</span><div class="bar" style="width:' + Math.round(d.hours / max * 100) + '%"></div><span class="val">' + d.hours + ' ساعة</span></div>').join("")
+      : '<div class="empty">لا توجد ساعات مسجلة بعد</div>';
+  }
+  const routes = $("#dashRoutes");
+  if (routes) {
+    const list = o.active_routes || [];
+    routes.innerHTML = list.length ? list.map(r =>
+      '<div class="notif"><div class="t">طلب #' + r.order_id + " — " + esc(r.from_wilaya) + " ← " + esc(r.to_wilaya) + "</div>" +
+      '<div class="b">' + esc(r.shipment_type) + (r.weight_kg ? " · " + fmtNum(r.weight_kg) + " كغ" : "") + " · " + orderChip(r.status) + (r.driver_name ? " · " + esc(r.driver_name) : "") + "</div></div>").join("")
+      : '<div class="empty">لا توجد مسارات نشطة الآن</div>';
+  }
+  const latest = $("#dashLatestOrders");
+  if (latest) {
+    const list = o.recent_orders || [];
+    latest.innerHTML = list.length ? list.map(or => '<div class="notif"><div class="t">#' + or.id + " — " + esc(or.customer_name) + "</div>" +
+      '<div class="b">' + esc(or.from_wilaya) + " ← " + esc(or.to_wilaya) + " · " + esc(or.shipment_type) + " · " + orderChip(or.status) + (or.driver_name ? " · السائق: " + esc(or.driver_name) : "") + "</div>" +
+      '<div class="time">' + fmtDateTime(or.created_at) + "</div></div>").join("")
+      : '<div class="empty">لا توجد طلبات بعد</div>';
+  }
+}
+function fmtNum(n) { return (Math.round(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+async function loadOverview() {
+  try {
+    const [ov, nt] = await Promise.all([api("/api/admin/overview"), api("/api/admin/notifications")]);
+    cache.overview = ov.overview;
+    cache.notifications = nt.notifications || [];
+    updateBell(nt.unseen_count || 0);
+    renderOverview();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+
+/* ================= Fleet ================= */
+let fleetSearch = "";
+async function loadFleet() {
+  try {
+    const [v, w] = await Promise.all([api("/api/admin/vehicles"), api("/api/admin/worklogs")]);
+    cache.vehicles = v.vehicles || [];
+    cache.worklogs = w.worklogs || [];
+    renderFleet();
+    loadOilReminders();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderFleet() {
+  const q = fleetSearch.trim();
+  const list = cache.vehicles.filter(v => !q || String(v.name || "").includes(q) || String(v.plate || "").includes(q) || String(v.driver_name || "").includes(q));
+  $("#fleetEmpty").classList.toggle("hidden", list.length > 0);
+  $("#vehicleGrid").innerHTML = list.map(v => {
+    const remaining = (v.oil_interval_km != null && v.last_oil_odometer_km != null && v.current_odometer_km != null)
+      ? Math.round(v.oil_interval_km - (v.current_odometer_km - v.last_oil_odometer_km)) : null;
+    return '<div class="driver-card" data-id="' + v.id + '">' +
+      '<div class="driver-head"><div class="photo"><span>🚚</span></div><div><div class="name">' + esc(v.name) + '</div><div class="phone">' + esc(v.plate || "بدون لوحة") + "</div></div></div>" +
+      "<dl>" +
+      "<dt>النوع</dt><dd>" + esc(v.vehicle_type) + "</dd>" +
+      "<dt>السائق</dt><dd>" + esc(v.driver_name || "بدون سائق") + "</dd>" +
+      "<dt>الحمولة القصوى</dt><dd>" + (v.payload_kg != null ? fmtNum(v.payload_kg) + " كغ" : "—") + "</dd>" +
+      "<dt>الموقع الحالي</dt><dd>" + esc(v.current_wilaya || "—") + "</dd>" +
+      "<dt>الوقود</dt><dd>" + esc({ diesel: "مازوت", petrol: "بنزين", lpg: "غاز GPL", electric: "كهرباء" }[v.fuel_type] || v.fuel_type) + (v.fuel_consumption ? " · " + v.fuel_consumption + " / 100 كم" : "") + "</dd>" +
+      "<dt>الحالة</dt><dd>" + esc(VEHICLE_STATUS_META[v.status] || v.status) + "</dd>" +
+      (v.next_oil_change_date ? "<dt>تغيير الزيت القادم</dt><dd>" + fmtDate(v.next_oil_change_date) + (remaining != null ? " · بقي ≈ " + fmtNum(remaining) + " كم" : "") + "</dd>" : "") +
+      (v.notes ? "<dt>ملاحظات</dt><dd>" + esc(v.notes) + "</dd>" : "") +
+      "</dl>" +
+      '<div class="driver-actions">' +
+        '<select class="vehicle-status-select" data-id="' + v.id + '">' + Object.keys(VEHICLE_STATUS_META).map(s => '<option value="' + s + '"' + (v.status === s ? " selected" : "") + ">" + VEHICLE_STATUS_META[s] + "</option>").join("") + "</select>" +
+        '<button class="btn-ghost btn-small vehicle-edit-btn" data-id="' + v.id + '">تعديل</button>' +
+        '<button class="btn-ghost btn-small vehicle-oil-btn" data-id="' + v.id + '">معلومات الزيت</button>' +
+        '<button class="btn-danger btn-small vehicle-delete-btn" data-id="' + v.id + '">حذف</button>' +
+      "</div>" +
+      '<div class="edit-form hidden" id="vedit-' + v.id + '"></div>' +
+    "</div>";
+  }).join("");
+  document.querySelectorAll(".vehicle-status-select").forEach(sel => sel.addEventListener("change", async e => {
+    try { await api("/api/admin/vehicles/" + e.target.dataset.id + "/status", { method: "POST", body: JSON.stringify({ status: e.target.value }) }); toast("تم تحديث حالة المركبة", true); loadFleet(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".vehicle-edit-btn").forEach(b => b.addEventListener("click", () => openVehicleForm(+b.dataset.id)));
+  document.querySelectorAll(".vehicle-oil-btn").forEach(b => b.addEventListener("click", () => openOilForm(+b.dataset.id)));
+  document.querySelectorAll(".vehicle-delete-btn").forEach(b => b.addEventListener("click", async () => {
+    const v = cache.vehicles.find(x => x.id === +b.dataset.id);
+    if (!confirm("هل أنت متأكد من حذف المركبة «" + (v ? v.name : "") + "»؟")) return;
+    try { await api("/api/admin/vehicles/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف المركبة", true); loadFleet(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+function vehicleFormHtml(v) {
+  const drivers = [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+  const id = v ? v.id : "new";
+  return '<div class="form-grid" style="margin-top:12px">' +
+    '<div><label>اسم المركبة *</label><input id="vf-name-' + id + '" value="' + esc(v ? v.name : "") + '" placeholder="مثال: شاحنة سطيف 1"></div>' +
+    '<div><label>نوع المركبة *</label><input id="vf-type-' + id + '" list="vehicleList" value="' + esc(v ? v.vehicle_type : "") + '"></div>' +
+    '<div><label>رقم اللوحة</label><input id="vf-plate-' + id + '" value="' + esc(v ? v.plate : "") + '" dir="ltr" style="text-align:right"></div>' +
+    '<div><label>السائق</label><select id="vf-driver-' + id + '"><option value="">بدون سائق</option>' + drivers.map(d => '<option value="' + d.id + '"' + (v && v.driver_id === d.id ? " selected" : "") + ">" + esc(d.name) + " — " + esc(d.phone) + "</option>").join("") + "</select></div>" +
+    '<div><label>الحالة</label><select id="vf-status-' + id + '">' + Object.keys(VEHICLE_STATUS_META).map(s => '<option value="' + s + '"' + (v && v.status === s ? " selected" : "") + ">" + VEHICLE_STATUS_META[s] + "</option>").join("") + "</select></div>" +
+    '<div><label>نوع الوقود</label><select id="vf-fuel-' + id + '">' + [["diesel", "مازوت"], ["petrol", "بنزين"], ["lpg", "غاز GPL"], ["electric", "كهرباء"]].map(([k, l]) => '<option value="' + k + '"' + (v && v.fuel_type === k ? " selected" : "") + ">" + l + "</option>").join("") + "</select></div>" +
+    '<div><label>الاستهلاك / 100 كم</label><input id="vf-cons-' + id + '" type="number" step="0.1" value="' + esc(v && v.fuel_consumption != null ? v.fuel_consumption : "") + '"></div>' +
+    '<div><label>الحمولة القصوى (كغ)</label><input id="vf-payload-' + id + '" type="number" value="' + esc(v && v.payload_kg != null ? v.payload_kg : "") + '"></div>' +
+    '<div><label>الولاية الحالية</label><input id="vf-wilaya-' + id + '" list="wilayaList" value="' + esc(v ? v.current_wilaya : "") + '"></div>' +
+    '<div><label>ملاحظات</label><input id="vf-notes-' + id + '" value="' + esc(v ? v.notes : "") + '"></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="vf-save-' + id + '">' + (v ? "حفظ التعديلات" : "إضافة المركبة") + '</button>' +
+    '<button class="btn-ghost btn-small" id="vf-cancel-' + id + '">إلغاء</button></div>';
+}
+function openVehicleForm(id) {
+  const v = id ? cache.vehicles.find(x => x.id === id) : null;
+  const box = id ? $("#vedit-" + id) : $("#addVehicleCard");
+  if (!box) return;
+  box.innerHTML = vehicleFormHtml(v);
+  box.classList.remove("hidden");
+  const key = id || "new";
+  $("#vf-cancel-" + key).addEventListener("click", () => box.classList.add("hidden"));
+  $("#vf-save-" + key).addEventListener("click", async () => {
+    const payload = {
+      name: $("#vf-name-" + key).value.trim(),
+      vehicle_type: $("#vf-type-" + key).value.trim(),
+      plate: $("#vf-plate-" + key).value.trim(),
+      driver_id: $("#vf-driver-" + key).value ? +$("#vf-driver-" + key).value : null,
+      status: $("#vf-status-" + key).value,
+      fuel_type: $("#vf-fuel-" + key).value,
+      fuel_consumption: $("#vf-cons-" + key).value === "" ? null : parseFloat($("#vf-cons-" + key).value),
+      payload_kg: $("#vf-payload-" + key).value === "" ? null : parseFloat($("#vf-payload-" + key).value),
+      current_wilaya: $("#vf-wilaya-" + key).value.trim(),
+      notes: $("#vf-notes-" + key).value.trim()
+    };
+    if (!payload.name || !payload.vehicle_type) { toast("اسم المركبة ونوعها إجباريان"); return; }
+    try {
+      if (id) await api("/api/admin/vehicles/" + id, { method: "PATCH", body: JSON.stringify(payload) });
+      else await api("/api/admin/vehicles", { method: "POST", body: JSON.stringify(payload) });
+      toast(id ? "تم حفظ التعديلات" : "تمت إضافة المركبة", true);
+      loadFleet();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+function openOilForm(id) {
+  const v = cache.vehicles.find(x => x.id === id);
+  if (!v) return;
+  const box = $("#vedit-" + id);
+  box.innerHTML = '<div class="form-grid" style="margin-top:12px">' +
+    '<div><label>آخر تغيير زيت</label><input id="vo-last-' + id + '" type="date" value="' + esc(v.last_oil_change_date || "") + '"></div>' +
+    '<div><label>تغيير الزيت القادم</label><input id="vo-next-' + id + '" type="date" value="' + esc(v.next_oil_change_date || "") + '"></div>' +
+    '<div><label>المسافة بين التغييرات (كم)</label><input id="vo-int-' + id + '" type="number" value="' + esc(v.oil_interval_km != null ? v.oil_interval_km : "") + '"></div>' +
+    '<div><label>عدّاد آخر تغيير (كم)</label><input id="vo-lodo-' + id + '" type="number" value="' + esc(v.last_oil_odometer_km != null ? v.last_oil_odometer_km : "") + '"></div>' +
+    '<div><label>العدّاد الحالي (كم)</label><input id="vo-codo-' + id + '" type="number" value="' + esc(v.current_odometer_km != null ? v.current_odometer_km : "") + '"></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="vo-save-' + id + '">حفظ معلومات الزيت</button>' +
+    '<button class="btn-ghost btn-small" id="vo-ask-' + id + '">اسأل السائق على واتساب</button>' +
+    '<button class="btn-ghost btn-small" id="vo-cancel-' + id + '">إلغاء</button></div>' +
+    (v.oil_reply_text ? '<p class="muted" style="margin-top:8px">رد السائق: «' + esc(v.oil_reply_text) + '» — ' + fmtDate(v.oil_reply_at) + "</p>" : "");
+  box.classList.remove("hidden");
+  $("#vo-cancel-" + id).addEventListener("click", () => box.classList.add("hidden"));
+  $("#vo-save-" + id).addEventListener("click", async () => {
+    const payload = {
+      last_oil_change_date: $("#vo-last-" + id).value,
+      next_oil_change_date: $("#vo-next-" + id).value,
+      oil_interval_km: $("#vo-int-" + id).value === "" ? null : parseFloat($("#vo-int-" + id).value),
+      last_oil_odometer_km: $("#vo-lodo-" + id).value === "" ? null : parseFloat($("#vo-lodo-" + id).value),
+      current_odometer_km: $("#vo-codo-" + id).value === "" ? null : parseFloat($("#vo-codo-" + id).value)
+    };
+    try { await api("/api/admin/vehicles/" + id + "/oil-info", { method: "POST", body: JSON.stringify(payload) }); toast("تم حفظ معلومات الزيت", true); loadFleet(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  $("#vo-ask-" + id).addEventListener("click", async () => {
+    try {
+      const r = await api("/api/admin/vehicles/" + id + "/oil-question", { method: "POST", body: "{}" });
+      toast(r.sent ? "تم إرسال السؤال للسائق على واتساب" : "تعذّر الإرسال: " + (r.error || ""), r.sent);
+      loadFleet();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+async function loadOilReminders() {
+  try {
+    const data = await api("/api/admin/oil-reminders");
+    cache.oilReminders = data.reminders || [];
+    renderOilReminders();
+  } catch (e) { /* section may not be visible */ }
+}
+function renderOilReminders() {
+  const el = $("#oilRemindersList");
+  if (!el) return;
+  const list = cache.oilReminders;
+  el.innerHTML = list.length ? list.map(r =>
+    '<div class="notif' + (r.sent_at ? "" : " unseen") + '"><div class="t">' + esc(r.driver_name) + " — " + esc(r.vehicle_name) + " " + chipHtml(r.stage === 2 ? "تذكير أخير" : "المرحلة 1", r.stage === 2 ? "#a02c2c" : "#8a5a00", r.stage === 2 ? "#fbe4e4" : "#fdf3d7") + "</div>" +
+    '<div class="b">' + esc(r.body || "") + "</div>" +
+    '<div class="time">الموعد: ' + fmtDate(r.next_change_date) + " — " + (r.sent_at ? "أُرسل " + fmtDateTime(r.sent_at) + " (" + esc(r.sent_via || "") + ")" : "لم يُرسل بعد" + (r.send_error ? " — خطأ: " + esc(r.send_error) : "")) + "</div>" +
+    (r.sent_at ? "" : '<div class="row" style="margin-top:8px"><button class="btn btn-small oil-send-btn" data-id="' + r.id + '">إرسال الآن</button><button class="btn-ghost btn-small oil-mark-btn" data-id="' + r.id + '">تم الإرسال يدوياً</button></div>') +
+    "</div>").join("") : '<div class="empty">لا توجد تذكيرات زيت بعد — اضغط «فحص تذكيرات الزيت»</div>';
+  el.querySelectorAll(".oil-send-btn").forEach(b => b.addEventListener("click", async () => {
+    try { const r = await api("/api/admin/oil-reminders/" + b.dataset.id + "/send-now", { method: "POST", body: "{}" }); toast(r.sent ? "تم الإرسال" : "تعذّر الإرسال: " + (r.error || ""), r.sent); loadOilReminders(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  el.querySelectorAll(".oil-mark-btn").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/oil-reminders/" + b.dataset.id + "/mark-sent", { method: "POST", body: "{}" }); toast("تم التحديد كمُرسل", true); loadOilReminders(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+
+/* ================= Orders (full CRUD, Muse) ================= */
+let orderStatusFilter = "", orderSearch = "";
+async function loadOrders() {
+  try {
+    const [o, d] = await Promise.all([api("/api/admin/orders"), api("/api/admin/drivers")]);
+    cache.orders = o.orders || [];
+    cache.drivers = d.drivers || [];
+    renderOrders();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderOrders() {
+  const list = cache.orders.filter(o => {
+    if (orderStatusFilter && o.status !== orderStatusFilter) return false;
+    if (orderSearch && !(String(o.customer_name || "").includes(orderSearch) || String(o.customer_phone || "").includes(orderSearch) || String(o.from_wilaya || "").includes(orderSearch) || String(o.to_wilaya || "").includes(orderSearch) || String(o.driver_name || "").includes(orderSearch))) return false;
+    return true;
+  });
+  const host = $("#ordersTable");
+  host.innerHTML =
+    '<div class="toolbar"><input type="search" id="orderSearchInput" placeholder="بحث بالاسم، الهاتف، الولاية…" value="' + esc(orderSearch) + '">' +
+    '<button class="btn" id="addOrderBtn">طلب جديد</button></div>' +
+    '<div class="subtabs">' + '<button class="tab-btn' + (!orderStatusFilter ? " active" : "") + '" data-st="">الكل</button>' +
+    Object.keys(ORDER_STATUS_META).map(k => '<button class="tab-btn' + (orderStatusFilter === k ? " active" : "") + '" data-st="' + k + '">' + ORDER_STATUS_META[k][0] + "</button>").join("") + "</div>" +
+    '<div class="card hidden" id="orderFormCard"></div>' +
+    (list.length ? "<table><thead><tr><th>رقم</th><th>الزبون</th><th>المسار</th><th>نوع الشحنة</th><th>السائق</th><th>السعر</th><th>الحالة</th><th></th></tr></thead><tbody>" +
+      list.map(o => "<tr><td><b>#" + o.id + "</b></td><td>" + esc(o.customer_name) + "<br><span class=\"muted\" dir=\"ltr\">" + esc(o.customer_phone) + "</span></td>" +
+        "<td>" + esc(o.from_wilaya) + " ← " + esc(o.to_wilaya) + "</td><td>" + esc(o.shipment_type) + "</td>" +
+        "<td>" + esc(o.driver_name || "—") + "</td><td>" + (o.price_dzd != null ? fmtNum(o.price_dzd) + " دج" : "—") + "</td>" +
+        "<td>" + orderChip(o.status) + "</td>" +
+        '<td><button class="btn-ghost btn-small order-detail-btn" data-id="' + o.id + '">التفاصيل والتعيين</button></td></tr>').join("") + "</tbody></table>"
+      : '<div class="empty">لا توجد طلبات مطابقة. أضف طلباً جديداً ليظهر هنا وفي لوحة التحكم.</div>');
+  $("#orderSearchInput").addEventListener("input", e => { orderSearch = e.target.value.trim(); renderOrders(); });
+  $("#addOrderBtn").addEventListener("click", () => openOrderForm(null));
+  host.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { orderStatusFilter = b.dataset.st; renderOrders(); }));
+  host.querySelectorAll(".order-detail-btn").forEach(b => b.addEventListener("click", () => openOrderDetail(+b.dataset.id)));
+}
+function orderFormHtml(o) {
+  const id = o ? o.id : "new";
+  return '<h3>' + (o ? "تعديل الطلب #" + o.id : "طلب جديد") + "</h3>" +
+    '<div class="form-grid">' +
+    '<div><label>اسم الزبون *</label><input id="of-name-' + id + '" value="' + esc(o ? o.customer_name : "") + '"></div>' +
+    '<div><label>هاتف الزبون *</label><input id="of-phone-' + id + '" value="' + esc(o ? o.customer_phone : "") + '" dir="ltr" style="text-align:right"></div>' +
+    '<div><label>نوع الشحنة *</label><select id="of-ship-' + id + '">' + SHIPMENT_TYPES.map(s => '<option' + (o && o.shipment_type === s ? " selected" : "") + ' value="' + esc(s) + '">' + esc(s) + "</option>").join("") + "</select></div>" +
+    '<div><label>نوع المركبة</label><input id="of-vehicle-' + id + '" list="vehicleList" value="' + esc(o ? o.vehicle_type : "") + '"></div>' +
+    '<div><label>ولاية الاستلام *</label><select id="of-from-' + id + '">' + wilayaNames().map(w => '<option' + (o && o.from_wilaya === w ? " selected" : "") + ' value="' + esc(w) + '">' + esc(w) + "</option>").join("") + "</select></div>" +
+    '<div><label>بلدية الاستلام</label><input id="of-fromc-' + id + '" value="' + esc(o ? o.from_commune : "") + '"></div>' +
+    '<div><label>ولاية التسليم *</label><select id="of-to-' + id + '">' + wilayaNames().map(w => '<option' + (o && o.to_wilaya === w ? " selected" : "") + ' value="' + esc(w) + '">' + esc(w) + "</option>").join("") + "</select></div>" +
+    '<div><label>بلدية التسليم</label><input id="of-toc-' + id + '" value="' + esc(o ? o.to_commune : "") + '"></div>' +
+    '<div><label>وصف البضاعة</label><input id="of-goods-' + id + '" value="' + esc(o ? o.goods_description : "") + '"></div>' +
+    '<div><label>الوزن (كغ)</label><input id="of-weight-' + id + '" type="number" value="' + esc(o && o.weight_kg != null ? o.weight_kg : "") + '"></div>' +
+    '<div><label>الموعد</label><select id="of-sched-' + id + '"><option value="now"' + (o && o.schedule_type === "now" ? " selected" : "") + '>الآن</option><option value="later"' + (o && o.schedule_type === "later" ? " selected" : "") + '>لاحقاً</option></select></div>' +
+    '<div><label>التاريخ</label><input id="of-date-' + id + '" type="date" value="' + esc(o ? o.scheduled_date : "") + '"></div>' +
+    '<div><label>الفترة الزمنية</label><select id="of-slot-' + id + '"><option value="">—</option>' + TIME_SLOTS.map(s => '<option' + (o && o.time_slot === s ? " selected" : "") + ' value="' + esc(s) + '">' + esc(s) + "</option>").join("") + "</select></div>" +
+    '<div><label>عمال تحميل (عدد)</label><input id="of-helpers-' + id + '" type="number" min="0" value="' + esc(o ? o.helpers_needed : 0) + '"></div>' +
+    '<div><label>السعر (دج)</label><input id="of-price-' + id + '" type="number" value="' + esc(o && o.price_dzd != null ? o.price_dzd : "") + '"></div>' +
+    '<div><label>ملاحظات</label><input id="of-notes-' + id + '" value="' + esc(o ? o.notes : "") + '"></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="of-save-' + id + '">' + (o ? "حفظ التعديلات" : "إنشاء الطلب") + '</button>' +
+    '<button class="btn-ghost btn-small" id="of-cancel-' + id + '">إلغاء</button></div>';
+}
+function openOrderForm(o) {
+  const card = $("#orderFormCard");
+  if (!card) return;
+  card.innerHTML = orderFormHtml(o);
+  card.classList.remove("hidden");
+  const id = o ? o.id : "new";
+  $("#of-cancel-" + id).addEventListener("click", () => card.classList.add("hidden"));
+  $("#of-save-" + id).addEventListener("click", async () => {
+    const payload = {
+      customer_name: $("#of-name-" + id).value.trim(),
+      customer_phone: $("#of-phone-" + id).value.trim(),
+      shipment_type: $("#of-ship-" + id).value,
+      vehicle_type: $("#of-vehicle-" + id).value.trim(),
+      from_wilaya: $("#of-from-" + id).value, from_commune: $("#of-fromc-" + id).value.trim(),
+      to_wilaya: $("#of-to-" + id).value, to_commune: $("#of-toc-" + id).value.trim(),
+      goods_description: $("#of-goods-" + id).value.trim(),
+      weight_kg: $("#of-weight-" + id).value === "" ? null : parseFloat($("#of-weight-" + id).value),
+      schedule_type: $("#of-sched-" + id).value,
+      scheduled_date: $("#of-date-" + id).value,
+      time_slot: $("#of-slot-" + id).value,
+      helpers_needed: parseInt($("#of-helpers-" + id).value, 10) || 0,
+      price_dzd: $("#of-price-" + id).value === "" ? null : parseFloat($("#of-price-" + id).value),
+      notes: $("#of-notes-" + id).value.trim()
+    };
+    if (!payload.customer_name || !payload.customer_phone || !payload.from_wilaya || !payload.to_wilaya) { toast("املأ اسم الزبون وهاتفه وولايتي الاستلام والتسليم"); return; }
+    try {
+      if (o) await api("/api/admin/orders/" + o.id, { method: "PATCH", body: JSON.stringify(payload) });
+      else await api("/api/admin/orders", { method: "POST", body: JSON.stringify(payload) });
+      toast(o ? "تم حفظ التعديلات" : "تم إنشاء الطلب", true);
+      loadOrders();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+async function openOrderDetail(id) {
+  const o = cache.orders.find(x => x.id === id);
+  if (!o) return;
+  const drivers = [...cache.drivers].filter(d => d.status === "available").sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+  const box = document.createElement("div");
+  box.className = "modal-backdrop";
+  box.innerHTML = '<div class="modal"><h3>الطلب #' + o.id + " — " + esc(o.customer_name) + "</h3>" +
+    '<dl class="kv">' +
+    "<dt>الزبون</dt><dd>" + esc(o.customer_name) + ' — <span dir="ltr">' + esc(o.customer_phone) + "</span></dd>" +
+    "<dt>الشحنة</dt><dd>" + esc(o.shipment_type) + (o.goods_description ? " — " + esc(o.goods_description) : "") + "</dd>" +
+    "<dt>المسار</dt><dd>" + esc(o.from_wilaya) + (o.from_commune ? " (" + esc(o.from_commune) + ")" : "") + " ← " + esc(o.to_wilaya) + (o.to_commune ? " (" + esc(o.to_commune) + ")" : "") + "</dd>" +
+    "<dt>الوزن</dt><dd>" + (o.weight_kg != null ? fmtNum(o.weight_kg) + " كغ" : "—") + "</dd>" +
+    "<dt>المركبة</dt><dd>" + esc(o.vehicle_type || "—") + "</dd>" +
+    "<dt>الموعد</dt><dd>" + (o.schedule_type === "later" ? "لاحقاً — " + fmtDate(o.scheduled_date) + " · " + esc(o.time_slot) : "الآن") + "</dd>" +
+    "<dt>السعر</dt><dd>" + (o.price_dzd != null ? fmtNum(o.price_dzd) + " دج" : "—") + "</dd>" +
+    "<dt>رمز التسليم</dt><dd dir=\"ltr\" style=\"text-align:right\">" + esc(o.delivery_code || "—") + "</dd>" +
+    "<dt>الحالة</dt><dd>" + orderChip(o.status) + "</dd>" +
+    "<dt>السائق</dt><dd>" + esc(o.driver_name || "لم يُعيَّن بعد") + "</dd>" +
+    (o.notes ? "<dt>ملاحظات</dt><dd>" + esc(o.notes) + "</dd>" : "") +
+    "</dl>" +
+    '<div class="form-grid" style="margin-top:16px">' +
+    '<div><label>تعيين سائق (متاحون فقط)</label><select id="od-driver"><option value="">— اختر سائقاً —</option>' + drivers.map(d => '<option value="' + d.id + '"' + (o.driver_id === d.id ? " selected" : "") + ">" + esc(d.name) + " — " + esc(d.wilaya) + " — " + esc(d.vehicle_type || "") + "</option>").join("") + "</select></div>" +
+    '<div><label>تغيير الحالة</label><select id="od-status">' + Object.keys(ORDER_STATUS_META).map(s => '<option value="' + s + '"' + (o.status === s ? " selected" : "") + ">" + ORDER_STATUS_META[s][0] + "</option>").join("") + "</select></div>" +
+    '<div><label>المسافة التقديرية (كم) — لحساب صافي ربح السائق</label><input id="od-dist" type="number" placeholder="مثال: 350"></div>' +
+    "</div>" +
+    '<div id="od-earnings" class="result hidden"></div>' +
+    '<div class="form-actions"><button class="btn btn-small" id="od-assign">تعيين السائق</button>' +
+    '<button class="btn-ghost btn-small" id="od-setstatus">تغيير الحالة</button>' +
+    '<button class="btn-ghost btn-small" id="od-calc">حساب صافي الربح</button>' +
+    '<button class="btn-ghost btn-small" id="od-edit">تعديل الطلب</button>' +
+    '<button class="btn-danger btn-small" id="od-delete">حذف الطلب</button>' +
+    '<button class="btn-ghost btn-small" id="od-close">إغلاق</button></div></div>';
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  $("#od-close").addEventListener("click", close);
+  $("#od-edit").addEventListener("click", () => { close(); openOrderForm(o); });
+  $("#od-assign").addEventListener("click", async () => {
+    const did = $("#od-driver").value;
+    if (!did) { toast("اختر سائقاً أولاً"); return; }
+    try { await api("/api/admin/orders/" + o.id + "/assign", { method: "POST", body: JSON.stringify({ driver_id: +did }) }); toast("تم تعيين السائق", true); close(); loadOrders(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  $("#od-setstatus").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/admin/orders/" + o.id + "/status", { method: "POST", body: JSON.stringify({ status: $("#od-status").value }) });
+      toast("تم تغيير الحالة إلى " + ORDER_STATUS_META[r.order.status][0], true);
+      close(); loadOrders();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  $("#od-calc").addEventListener("click", async () => {
+    const dist = parseFloat($("#od-dist").value);
+    if (!dist || !o.price_dzd) { toast("أدخل المسافة وتأكد من وجود سعر للطلب"); return; }
+    try {
+      const r = await api("/api/admin/calc-earnings", { method: "POST", body: JSON.stringify({ price_dzd: o.price_dzd, distance_km: dist, from_wilaya: o.from_wilaya, to_wilaya: o.to_wilaya, driver_id: o.driver_id }) });
+      const e = r.earnings;
+      const el = $("#od-earnings");
+      el.textContent = e.text;
+      el.classList.remove("hidden");
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  $("#od-delete").addEventListener("click", async () => {
+    if (!confirm("هل أنت متأكد من حذف الطلب #" + o.id + "؟")) return;
+    try { await api("/api/admin/orders/" + o.id, { method: "DELETE" }); toast("تم حذف الطلب", true); close(); loadOrders(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+
+/* ================= Customers (full CRUD, Muse) ================= */
+let customerSearch = "";
+async function loadCustomers() {
+  try {
+    const data = await api("/api/admin/customers");
+    cache.customers = data.customers || [];
+    renderCustomers();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderCustomers() {
+  const list = cache.customers.filter(c => !customerSearch || String(c.name || "").includes(customerSearch) || String(c.phone || "").includes(customerSearch));
+  const host = $("#customersTable");
+  host.innerHTML =
+    '<div class="toolbar"><input type="search" id="customerSearchInput" placeholder="بحث بالاسم أو الهاتف…" value="' + esc(customerSearch) + '">' +
+    '<button class="btn" id="addCustomerBtn">إضافة زبون</button></div>' +
+    '<div class="card hidden" id="customerFormCard"></div>' +
+    (list.length ? '<div class="driver-grid">' + list.map(c =>
+      '<div class="driver-card"><div class="driver-head"><div class="photo"><span>👤</span></div><div><div class="name">' + esc(c.name) + (c.is_blocked ? " " + chipHtml("محظور", "#a02c2c", "#fbe4e4") : "") + '</div><div class="phone">' + esc(c.phone) + "</div></div></div>" +
+      "<dl><dt>الولاية</dt><dd>" + esc(c.wilaya || "—") + "</dd><dt>الطلبات</dt><dd>" + (c.orders_count || 0) + " طلب</dd>" +
+      (c.notes ? "<dt>ملاحظات</dt><dd>" + esc(c.notes) + "</dd>" : "") +
+      "<dt>تاريخ التسجيل</dt><dd>" + fmtDate(c.created_at) + "</dd></dl>" +
+      '<div class="driver-actions">' +
+      '<a class="btn-ghost btn-small" href="tel:' + esc(c.phone) + '" style="text-decoration:none">📞 اتصال</a>' +
+      '<button class="btn-ghost btn-small customer-edit-btn" data-id="' + c.id + '">تعديل</button>' +
+      '<button class="btn-ghost btn-small customer-block-btn" data-id="' + c.id + '">' + (c.is_blocked ? "إلغاء الحظر" : "حظر") + "</button>" +
+      '<button class="btn-danger btn-small customer-delete-btn" data-id="' + c.id + '">حذف</button>' +
+      "</div></div>").join("") + "</div>"
+      : '<div class="empty">لا توجد بيانات بعد — أضف أول زبون.</div>');
+  $("#customerSearchInput").addEventListener("input", e => { customerSearch = e.target.value.trim(); renderCustomers(); });
+  $("#addCustomerBtn").addEventListener("click", () => openCustomerForm(null));
+  host.querySelectorAll(".customer-edit-btn").forEach(b => b.addEventListener("click", () => openCustomerForm(cache.customers.find(x => x.id === +b.dataset.id))));
+  host.querySelectorAll(".customer-block-btn").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/customers/" + b.dataset.id + "/block", { method: "POST", body: "{}" }); toast("تم التحديث", true); loadCustomers(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".customer-delete-btn").forEach(b => b.addEventListener("click", async () => {
+    const c = cache.customers.find(x => x.id === +b.dataset.id);
+    if (!confirm("هل أنت متأكد من حذف الزبون «" + (c ? c.name : "") + "»؟")) return;
+    try { await api("/api/admin/customers/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف الزبون", true); loadCustomers(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+function openCustomerForm(c) {
+  const card = $("#customerFormCard");
+  const id = c ? c.id : "new";
+  card.innerHTML = "<h3>" + (c ? "تعديل الزبون" : "زبون جديد") + "</h3>" +
+    '<div class="form-grid">' +
+    '<div><label>الاسم الكامل *</label><input id="cf-name-' + id + '" value="' + esc(c ? c.name : "") + '"></div>' +
+    '<div><label>رقم الهاتف *</label><input id="cf-phone-' + id + '" value="' + esc(c ? c.phone : "") + '" dir="ltr" style="text-align:right"></div>' +
+    '<div><label>الولاية</label><select id="cf-wilaya-' + id + '">' + wilayaNames().map(w => '<option' + (c && c.wilaya === w ? " selected" : "") + ' value="' + esc(w) + '">' + esc(w) + "</option>").join("") + "</select></div>" +
+    '<div><label>ملاحظات</label><input id="cf-notes-' + id + '" value="' + esc(c ? c.notes : "") + '"></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="cf-save-' + id + '">' + (c ? "حفظ التعديلات" : "إضافة الزبون") + '</button>' +
+    '<button class="btn-ghost btn-small" id="cf-cancel-' + id + '">إلغاء</button></div>';
+  card.classList.remove("hidden");
+  $("#cf-cancel-" + id).addEventListener("click", () => card.classList.add("hidden"));
+  $("#cf-save-" + id).addEventListener("click", async () => {
+    const payload = { name: $("#cf-name-" + id).value.trim(), phone: $("#cf-phone-" + id).value.trim(), wilaya: $("#cf-wilaya-" + id).value, notes: $("#cf-notes-" + id).value.trim() };
+    if (!payload.name || !payload.phone) { toast("الاسم ورقم الهاتف إجباريان"); return; }
+    try {
+      const r = c ? await api("/api/admin/customers/" + c.id, { method: "PATCH", body: JSON.stringify(payload) })
+        : await api("/api/admin/customers", { method: "POST", body: JSON.stringify(payload) });
+      if (!c && r.welcome_sent) toast("سُجّل الزبون وأُرسلت له رسالة الترحيب على واتساب", true);
+      else if (!c && r.welcome_error) toast("سُجّل الزبون، لكن تعذّر إرسال رسالة الترحيب: " + r.welcome_error);
+      else toast(c ? "تم حفظ التعديلات" : "تمت إضافة الزبون", true);
+      loadCustomers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+
+
+/* ================= Drivers (extended, Muse) ================= */
+function renderDrivers() {
+  const q = ($("#driverSearch").value || "").trim();
+  const wf = $("#driverWilayaFilter").value;
+  const list = cache.drivers.filter(d => {
+    if (wf && d.wilaya !== wf) return false;
+    if (q && !(String(d.name || "").includes(q) || String(d.phone || "").includes(q))) return false;
+    return true;
+  });
+  renderLastImportCard();
+  $("#driversEmpty").classList.toggle("hidden", list.length > 0);
+  $("#driverGrid").innerHTML = list.map(d => {
+    const isNew = isNewDriver(d);
+    return '<div class="driver-card' + (isNew ? " is-new" : "") + '" data-id="' + d.id + '" data-driver-card="' + d.id + '">' +
+      (isNew ? '<span class="new-badge">جديد — يحتاج مراجعة</span>' : "") +
+      '<div class="driver-head">' + photoHtml(d) +
+        '<div><div class="name">' + esc(d.name) + '</div><div class="phone">' + esc(d.phone) + "</div></div></div>" +
+      "<dl>" +
+      "<dt>الولاية</dt><dd>" + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</dd>" +
+      "<dt>المركبة</dt><dd>" + esc(d.vehicle_type || "—") + "</dd>" +
+      "<dt>رمز الإحالة</dt><dd dir=\"ltr\" style=\"text-align:right\">" + esc(d.referral_code || "—") + "</dd>" +
+      (d.referred_by_name ? "<dt>سجّل بدعوة</dt><dd>" + esc(d.referred_by_name) + "</dd>" : "") +
+      ((d.referrals_count || 0) > 0 ? "<dt>دعا</dt><dd>" + d.referrals_count + " سائق</dd>" : "") +
+      ((d.free_months_total || 0) > 0 ? "<dt>أشهر مجانية</dt><dd>🎁 " + d.free_months_total + (d.free_months_until ? " — بدون عمولة حتى " + esc(d.free_months_until) : "") + "</dd>" : "") +
+      "<dt>الطلبات المعيّنة</dt><dd>" + (d.orders_count || 0) + " طلب</dd>" +
+      "<dt>الحالة</dt><dd>" + statusChip(d.status) + "</dd>" +
+      (d.notes ? "<dt>ملاحظات</dt><dd>" + esc(d.notes) + "</dd>" : "") +
+      "<dt>تاريخ التسجيل</dt><dd>" + fmtDate(d.created_at) + "</dd>" +
+      "</dl>" +
+      '<div class="driver-actions">' +
+        '<select class="status-select" data-id="' + d.id + '">' +
+          Object.keys(STATUS_LABELS).map(s => '<option value="' + s + '"' + (d.status === s ? " selected" : "") + ">" + STATUS_LABELS[s] + "</option>").join("") +
+        "</select>" +
+        '<a class="btn-ghost btn-small" href="tel:' + esc(d.phone) + '" style="text-decoration:none">📞</a>' +
+        '<button class="btn-ghost btn-small edit-btn" data-id="' + d.id + '">تعديل</button>' +
+        '<button class="btn-danger btn-small delete-btn" data-id="' + d.id + '">حذف</button>' +
+      "</div>" +
+      '<div class="edit-form hidden" id="edit-' + d.id + '"></div>' +
+    "</div>";
+  }).join("");
+  list.forEach(d => loadPhoto(d.id));
+  document.querySelectorAll(".status-select").forEach(sel => sel.addEventListener("change", async e => {
+    const id = e.target.dataset.id, status = e.target.value;
+    try {
+      await api("/api/admin/drivers/" + id, { method: "PATCH", body: JSON.stringify({ status }) });
+      const d = cache.drivers.find(x => String(x.id) === String(id));
+      if (d) d.status = status;
+      toast("تم تحديث الحالة", true);
+      renderDrivers();
+    } catch (err) { if (err.message !== "unauthorized") { toast(err.message); renderDrivers(); } }
+  }));
+  document.querySelectorAll(".edit-btn").forEach(b => b.addEventListener("click", () => openEditForm(+b.dataset.id)));
+  document.querySelectorAll(".delete-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.id;
+    const d = cache.drivers.find(x => x.id === id);
+    if (!confirm("هل أنت متأكد من حذف السائق «" + (d ? d.name : id) + "» وجميع وثائقه؟")) return;
+    try {
+      await api("/api/admin/drivers/" + id, { method: "DELETE" });
+      cache.drivers = cache.drivers.filter(x => x.id !== id);
+      toast("تم حذف السائق", true);
+      renderDrivers(); fillDriverSelects();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  renderWorklogs();
+  loadWorklogs();
+}
+function renderLastImportCard() {
+  const el = $("#lastImportCard");
+  if (!el) return;
+  const s = cache.lastImport;
+  if (!s) { el.innerHTML = '<p class="muted">يعمل الاستيراد تلقائياً كل ساعة تقريباً: كل تسجيل جديد من الموقع يدخل هنا سائقاً موقوفاً مؤقتاً بوثائقه بانتظار المراجعة، ومن سجّل من قبل لا يتكرر — تُرفق وثائقه فقط إن لم تكن لديه وثائق بعد.</p>'; return; }
+  el.innerHTML = "<h3>آخر استيراد لتسجيلات الموقع</h3>" +
+    '<div class="muted">تشغيل ' + (s.auto ? "تلقائي (كل ساعة)" : "يدوي") + " — " + fmtDateTime(s.at) + "</div>" +
+    '<p style="margin-top:8px">سائقون جدد مستوردون: <b>' + (s.new_count || 0) + "</b> · تُخطّي لأنه مسجل أصلاً: <b>" + (s.skipped_existing || 0) + "</b> · وثائق أُرفقت للمراجعة: <b>" + (s.docs_attached || 0) + "</b> · رسائل شكر أُرسلت للجدد: <b>" + (s.welcome_sent || 0) + "</b></p>" +
+    (s.error ? '<p style="color:#d64545">تعذّر الاستيراد: ' + esc(s.error) + "</p>" : "");
+}
+async function loadLastImport() {
+  try { const r = await api("/api/admin/last-import"); cache.lastImport = r.last_import || null; }
+  catch (e) { cache.lastImport = null; }
+}
+/* Work-hours log (سجل ساعات العمل) */
+async function loadWorklogs() {
+  try { const r = await api("/api/admin/worklogs"); cache.worklogs = r.worklogs || []; renderWorklogs(); }
+  catch (e) { /* ignore */ }
+}
+function renderWorklogs() {
+  const sel = $("#wl-driver");
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">اختر سائقاً…</option>' + [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar")).map(d => '<option value="' + d.id + '">' + esc(d.name) + "</option>").join("");
+    if (cur) sel.value = cur;
+  }
+  const listEl = $("#worklogList");
+  if (!listEl) return;
+  const logs = (cache.worklogs || []).slice(0, 30);
+  listEl.innerHTML = logs.length ? "<ul style=\"list-style:none\">" + logs.map(l =>
+    '<li style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef1f4"><span><b>' + esc(l.driver_name) + "</b> — " + fmtDate(l.day) + ' — <b>' + l.hours + "</b> ساعة</span>" +
+    '<button class="btn-ghost btn-small worklog-del" data-id="' + l.id + '">حذف</button></li>').join("") + "</ul>"
+    : '<p class="muted">لا توجد سجلات ساعات بعد.</p>';
+  listEl.querySelectorAll(".worklog-del").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/worklogs/" + b.dataset.id, { method: "DELETE" }); loadWorklogs(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+
+/* ================= Documents (extended, Muse) ================= */
+const ARABIC_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+DOC_LABELS.vehicle_photo = "صورة المركبة";
+function expiry3Html(prefix) {
+  return '<div class="expiry3">' +
+    '<div><label>اليوم</label><input id="' + prefix + '-d" type="number" min="1" max="31" placeholder="يوم"></div>' +
+    '<div><label>الشهر</label><select id="' + prefix + '-m"><option value="">—</option>' + ARABIC_MONTHS.map((m, i) => '<option value="' + (i + 1) + '">' + m + "</option>").join("") + "</select></div>" +
+    '<div><label>السنة</label><input id="' + prefix + '-y" type="number" min="2000" max="2100" placeholder="سنة"></div></div>';
+}
+function composeExpiry3(prefix) {
+  const d = $("#" + prefix + "-d").value.trim(), m = $("#" + prefix + "-m").value, y = $("#" + prefix + "-y").value.trim();
+  if (!d && !m && !y) return { value: "", invalid: false };
+  const dn = Number(d), mn = Number(m), yn = Number(y);
+  if (!dn || !mn || !yn || yn < 2000 || yn > 2100) return { value: "", invalid: true };
+  const dt = new Date(Date.UTC(yn, mn - 1, dn));
+  if (dt.getUTCFullYear() !== yn || dt.getUTCMonth() !== mn - 1 || dt.getUTCDate() !== dn) return { value: "", invalid: true };
+  const p = n => String(n).padStart(2, "0");
+  return { value: yn + "-" + p(mn) + "-" + p(dn), invalid: false };
+}
+function fillExpiry3(prefix, ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || "");
+  if (!m) return;
+  $("#" + prefix + "-d").value = String(Number(m[3]));
+  $("#" + prefix + "-m").value = String(Number(m[2]));
+  $("#" + prefix + "-y").value = m[1];
+}
+async function loadDocs() {
+  try {
+    const [docsRes, driversRes, remRes] = await Promise.all([api("/api/admin/documents"), api("/api/admin/drivers"), api("/api/admin/document-reminders")]);
+    cache.documents = docsRes.documents || [];
+    cache.drivers = driversRes.drivers || [];
+    cache.docReminders = remRes.reminders || [];
+    fillDocDriverPicker("");
+    renderDocs();
+    renderDocReminders();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function fillDocDriverPicker(q) {
+  const sel = $("#du-driver");
+  if (!sel) return;
+  const list = [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"))
+    .filter(d => !q || String(d.name || "").includes(q) || String(d.phone || "").includes(q));
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">اختر سائقاً…</option>' + list.map(d => '<option value="' + d.id + '">' + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
+  if (cur && list.some(d => String(d.id) === String(cur))) sel.value = cur;
+  const hint = $("#du-driver-hint");
+  if (hint) hint.textContent = q && !list.length ? "لا يوجد سائق يطابق «" + q + "» — جرّب الاسم أو رقم الهاتف." : "";
+}
+function renderDocs() {
+  const docs = cache.documents;
+  $("#docsEmpty").classList.toggle("hidden", docs.length > 0);
+  // Expiring-soon banner.
+  const exp = $("#docsExpiring");
+  if (exp) {
+    const today = new Date().toISOString().slice(0, 10);
+    const soon = docs.filter(d => d.expires_at && d.status !== "rejected" && d.expires_at <= today);
+    const week = docs.filter(d => {
+      if (!d.expires_at || d.status === "rejected") return false;
+      const diff = Math.round((new Date(d.expires_at) - new Date(today)) / 86400000);
+      return diff > 0 && diff <= 7;
+    });
+    exp.innerHTML = (soon.length || week.length) ? '<div class="warn-line">⚠️ وثائق تحتاج إلى تجديد: ' +
+      (soon.length ? soon.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " (" + esc(d.driver_name || "") + ") — انتهت في " + esc(d.expires_at)).join("، ") : "") +
+      (soon.length && week.length ? " — " : "") +
+      (week.length ? week.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " (" + esc(d.driver_name || "") + ") — تنتهي في " + esc(d.expires_at)).join("، ") : "") + "</div>" : "";
+  }
+  if (!docs.length) { $("#docsContainer").innerHTML = ""; return; }
+  const byDriver = {};
+  docs.forEach(doc => { (byDriver[doc.driver_id] = byDriver[doc.driver_id] || []).push(doc); });
+  const groups = Object.keys(byDriver).map(driverId => {
+    const gdocs = byDriver[driverId];
+    const driver = cache.drivers.find(d => String(d.id) === String(driverId));
+    const hasPending = gdocs.some(d => d.status === "pending");
+    const newest = Math.max(...gdocs.map(d => new Date(d.created_at || 0).getTime()));
+    return { driverId, driver, docs: gdocs, hasPending, newest };
+  }).sort((a, b) => (b.hasPending - a.hasPending) || (b.newest - a.newest));
+  // Verification status list shows only drivers awaiting review first; all
+  // drivers with documents appear below (Muse: pending first).
+  $("#docsContainer").innerHTML = groups.map(g => {
+    const name = (g.driver && g.driver.name) || g.docs[0].driver_name || ("سائق #" + g.driverId);
+    const phone = g.driver ? g.driver.phone : "";
+    const licence = g.docs.find(d => d.doc_type === "licence" && d.holder_name);
+    const licenceName = licence ? licence.holder_name.trim() : "";
+    const mismatch = licenceName ? g.docs.filter(d => d.doc_type !== "licence" && d.holder_name && d.holder_name.trim() && d.holder_name.trim() !== licenceName) : [];
+    return '<div class="doc-driver card">' +
+      "<h4>" + esc(name) + (phone ? " — <span dir=\"ltr\">" + esc(phone) + "</span>" : "") + "</h4>" +
+      '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>" +
+      (mismatch.length ? '<div class="warn-line">⚠️ يحتاج توكيلاً — اسم صاحب الوثيقة يختلف عن اسم صاحب رخصة القيادة («' + esc(licenceName) + '»). الوثائق المختلفة: ' + mismatch.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " («" + esc(d.holder_name) + "»)").join("، ") + "</div>" : "") +
+      '<div class="doc-grid">' + g.docs.map(docCardHtml).join("") + "</div>" +
+      '<div class="row" style="margin-top:14px"><select id="up-type-' + g.driverId + '" style="width:auto">' +
+        Object.keys(DOC_LABELS).map(k => '<option value="' + k + '">' + DOC_LABELS[k] + "</option>").join("") +
+      '</select><input type="file" id="up-file-' + g.driverId + '" style="width:auto" accept="image/*,.pdf">' +
+      '<button class="btn btn-small upload-btn" data-driver="' + g.driverId + '">رفع وثيقة</button></div>' +
+    "</div>";
+  }).join("");
+  document.querySelectorAll(".upload-btn").forEach(b => b.addEventListener("click", () => uploadDoc(+b.dataset.driver)));
+  document.querySelectorAll(".doc-card").forEach(card => {
+    const id = +card.dataset.doc;
+    const doc = cache.documents.find(d => d.id === id);
+    if (doc) loadDocFile(doc, card);
+  });
+  bindDocButtons();
+}
+function renderDocReminders() {
+  const el = $("#docRemindersList");
+  if (!el) return;
+  const list = cache.docReminders || [];
+  el.innerHTML = list.length ? list.map(r =>
+    '<div class="notif' + (r.sent_at ? "" : " unseen") + '"><div class="t">' + esc(r.driver_name) + " " + chipHtml(r.stage === 2 ? "تذكير أخير" : "المرحلة 1", r.stage === 2 ? "#a02c2c" : "#8a5a00", r.stage === 2 ? "#fbe4e4" : "#fdf3d7") + "</div>" +
+    '<div class="b">' + esc(r.body || "") + "</div>" +
+    '<div class="time">' + fmtDateTime(r.created_at) + " — " + (r.sent_at ? "أُرسل " + fmtDateTime(r.sent_at) + " (" + esc(r.sent_via || "") + ")" : "لم يُرسل بعد" + (r.send_error ? " — خطأ: " + esc(r.send_error) : "")) + "</div>" +
+    (r.sent_at ? "" : '<div class="row" style="margin-top:8px"><button class="btn btn-small docrem-send-btn" data-id="' + r.id + '">إرسال الآن</button><button class="btn-ghost btn-small docrem-mark-btn" data-id="' + r.id + '">تم الإرسال يدوياً</button></div>') +
+    "</div>").join("") : '<div class="empty">لا توجد تذكيرات بعد — اضغط «فحص تذكيرات الانتهاء»</div>';
+  el.querySelectorAll(".docrem-send-btn").forEach(b => b.addEventListener("click", async () => {
+    try { const r = await api("/api/admin/document-reminders/" + b.dataset.id + "/send-now", { method: "POST", body: "{}" }); toast(r.sent ? "تم الإرسال" : "تعذّر الإرسال: " + (r.error || ""), r.sent); loadDocs(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  el.querySelectorAll(".docrem-mark-btn").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/document-reminders/" + b.dataset.id + "/mark-sent", { method: "POST", body: "{}" }); toast("تم التحديد كمُرسل", true); loadDocs(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+/* Reject dialog: reason dropdown (+ free text for «أخرى») — the driver is
+   notified on WhatsApp with the document name + reason (Muse v28+). */
+const REJECT_REASONS = ["الصورة غير واضحة", "الوثيقة منتهية الصلاحية", "الوثيقة غير كاملة أو مقصوصة", "الاسم غير مطابق", "الوثيقة غير صحيحة", "الصورة الشخصية غير واضحة", "أخرى"];
+let rejectDocId = null;
+function openRejectDialog(docId) {
+  const doc = cache.documents.find(d => d.id === docId);
+  if (!doc) return;
+  rejectDocId = docId;
+  $("#rejectDocLabel").textContent = "الوثيقة: " + (DOC_LABELS[doc.doc_type] || doc.doc_type) + " — السائق: " + (doc.driver_name || "");
+  const sel = $("#rejectReason");
+  sel.innerHTML = REJECT_REASONS.map(r => '<option value="' + esc(r) + '">' + esc(r) + "</option>").join("");
+  $("#rejectOtherWrap").classList.add("hidden");
+  $("#rejectOther").value = "";
+  $("#rejectModal").classList.remove("hidden");
+}
+function bindDocButtons() {
+  document.querySelectorAll(".zoom-in").forEach(b => b.addEventListener("click", () => {
+    const id = +b.dataset.doc;
+    zoomState[id] = Math.min(400, (zoomState[id] || 100) + 25);
+    applyZoom(id);
+  }));
+  document.querySelectorAll(".zoom-out").forEach(b => b.addEventListener("click", () => {
+    const id = +b.dataset.doc;
+    zoomState[id] = Math.max(50, (zoomState[id] || 100) - 25);
+    applyZoom(id);
+  }));
+  document.querySelectorAll(".zoom-reset").forEach(b => b.addEventListener("click", () => {
+    zoomState[+b.dataset.doc] = 100;
+    applyZoom(+b.dataset.doc);
+  }));
+  document.querySelectorAll(".expiry-save").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    const input = document.querySelector('.expiry-input[data-doc="' + id + '"]');
+    try {
+      await api("/api/admin/documents/" + id + "/expiry", { method: "POST", body: JSON.stringify({ expires_at: input.value || "" }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) doc.expires_at = input.value || "";
+      toast("تم حفظ تاريخ الانتهاء", true);
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    try {
+      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved" }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) doc.status = "approved";
+      toast("تم اعتماد الوثيقة", true);
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", () => openRejectDialog(+b.dataset.doc)));
+  document.querySelectorAll(".doc-delete-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    if (!confirm("هل أنت متأكد من حذف هذه الوثيقة؟")) return;
+    try {
+      await api("/api/admin/documents/" + id, { method: "DELETE" });
+      cache.documents = cache.documents.filter(d => d.id !== id);
+      toast("تم حذف الوثيقة", true);
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+
+/* ================= Road Assistant (extended, Muse) ================= */
+function renderRoad() {
+  const list = cache.alerts;
+  const warn = $("#roadWaWarn");
+  if (warn) {
+    if (cache.waLink && !cache.waLink.whatsapp_configured) {
+      warn.classList.remove("hidden");
+      warn.innerHTML = "⚠️ خادم واتساب غير مربوط بعد: التنبيهات تُسجَّل والسائقون القريبون يُحدَّدون، لكن الإرسال التلقائي ينتظر ربط الخادم من بطاقة «ربط خادم واتساب» في الإعدادات — أو أرسل كل تحذير يدوياً من رابطه.";
+    } else warn.classList.add("hidden");
+  }
+  $("#alertsEmpty").classList.toggle("hidden", list.length > 0);
+  $("#alertsList").innerHTML = list.map(a => {
+    const active = a.status === "active";
+    const recs = a.recipients || [];
+    return '<div class="alert-card">' +
+      '<div class="head"><div><b style="color:#0d2137">' + esc(KIND_LABELS[a.kind] || a.kind) + "</b> — " + esc(a.wilaya || "—") +
+      (a.location_detail ? " — " + esc(a.location_detail) : "") + "</div>" +
+      '<span class="chip ' + (active ? "active" : "resolved") + '">' + (active ? "نشط" : "تم حله") + "</span></div>" +
+      '<div class="muted" style="margin-top:8px">' + esc(a.description || "") + "</div>" +
+      '<div class="muted" style="margin-top:6px">أُنشئ: ' + fmtDateTime(a.created_at) +
+      " — أُرسل إلى: " + (a.recipients_sent || 0) + " من " + (a.recipients_total || 0) + " سائق" +
+      (a.source ? " — المصدر: " + esc(a.source === "weather_auto" ? "طقس تلقائي" : a.source === "manual" ? "يدوي" : a.source === "driver_report" ? "بلاغ سائق" : a.source) : "") +
+      (a.reported_by_name ? " — بلّغ عنه: " + esc(a.reported_by_name) : "") +
+      (a.resolution_note ? " — ملاحظة الحل: " + esc(a.resolution_note) : "") + "</div>" +
+      (recs.length ? '<div style="margin-top:10px">' + recs.map(r =>
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #eef1f4;font-size:13px"><span>' + esc(r.driver_name) + " — " + esc(r.match_reason || "") + (r.distance_km != null ? " · ≈ " + r.distance_km + " كم" : "") +
+        " — " + (r.sent_at ? "✅ وصل " + fmtDateTime(r.sent_at) : "⏳ لم يصل بعد" + (r.send_error ? " — " + esc(r.send_error) : "")) + "</span>" +
+        (r.sent_at ? "" : '<span><button class="btn-ghost btn-small road-send-btn" data-alert="' + a.id + '" data-rec="' + r.id + '">إرسال الآن</button> <button class="btn-ghost btn-small road-mark-btn" data-alert="' + a.id + '" data-rec="' + r.id + '">تم الإرسال يدوياً</button></span>') +
+        "</div>").join("") + "</div>" : "") +
+      '<div class="row" style="margin-top:12px">' +
+      (active ? '<button class="btn-green btn-small resolve-btn" data-id="' + a.id + '">حلّ التنبيه</button>' : "") +
+      '<button class="btn-danger btn-small delete-alert-btn" data-id="' + a.id + '">حذف</button>' +
+      "</div></div>";
+  }).join("");
+  document.querySelectorAll(".resolve-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.id;
+    const note = prompt("ملاحظة الحل (اختياري):") || "";
+    try {
+      await api("/api/admin/road-alerts/" + id + "/resolve", { method: "POST", body: JSON.stringify({ note }) });
+      const a = cache.alerts.find(x => x.id === id);
+      if (a) { a.status = "resolved"; a.resolution_note = note; }
+      toast("تم حل التنبيه", true);
+      renderRoad();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".delete-alert-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.id;
+    if (!confirm("هل أنت متأكد من حذف هذا التنبيه؟")) return;
+    try {
+      await api("/api/admin/road-alerts/" + id, { method: "DELETE" });
+      cache.alerts = cache.alerts.filter(x => x.id !== id);
+      toast("تم حذف التنبيه", true);
+      renderRoad();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".road-send-btn").forEach(b => b.addEventListener("click", async () => {
+    try {
+      const r = await api("/api/admin/road-alerts/" + b.dataset.alert + "/recipients/" + b.dataset.rec + "/send-now", { method: "POST", body: "{}" });
+      toast(r.sent ? "تم إرسال التحذير" : "تعذّر الإرسال: " + (r.error || ""), r.sent);
+      loadRoad();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".road-mark-btn").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/road-alerts/" + b.dataset.alert + "/recipients/" + b.dataset.rec + "/mark-sent", { method: "POST", body: "{}" }); toast("تم التحديد كمُرسل", true); loadRoad(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+
+
+/* ---- doc card: same as original + delete button (redefinition wins) ---- */
+function docCardHtml(doc) {
+  const z = zoomState[doc.id] || 100;
+  const exp = doc.expires_at ? String(doc.expires_at).slice(0, 10) : "";
+  return '<div class="doc-card st-' + esc(doc.status) + '" data-doc="' + doc.id + '">' +
+    "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
+    '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
+    '<div class="meta">اسم صاحب الوثيقة: <b>' + esc(doc.holder_name || "—") + "</b></div>" +
+    '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
+    '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>' +
+    (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
+    '<div class="meta">أُضيفت: ' + fmtDate(doc.created_at) + "</div>" +
+    '<div class="doc-viewer" id="viewer-' + doc.id + '"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
+    '<div class="zoom-row"><button class="zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="zoom-in" data-doc="' + doc.id + '">+</button><button class="zoom-reset" data-doc="' + doc.id + '">إعادة الضبط</button></div>' +
+    '<div class="row">' +
+      (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '">اعتماد</button>' : "") +
+      (doc.status !== "rejected" ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
+      '<button class="btn-ghost btn-small doc-delete-btn" data-doc="' + doc.id + '">حذف الوثيقة</button>' +
+    "</div></div>";
+}
+
+/* ================= Offers & broadcasts ================= */
+let offersTab = "offers";
+async function loadOffers() {
+  try {
+    const [o, b] = await Promise.all([api("/api/admin/offers"), api("/api/admin/broadcasts")]);
+    cache.offers = o.offers || [];
+    cache.broadcasts = b.broadcasts || [];
+    renderOffers();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderOffers() {
+  document.querySelectorAll("#offersTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === offersTab));
+  ["offers", "message", "history", "calc"].forEach(t => {
+    const el = $("#offersTab-" + t);
+    if (el) el.classList.toggle("hidden", offersTab !== t);
+  });
+  if (offersTab === "offers") {
+    const host = $("#offersList");
+    host.innerHTML = cache.offers.length ? "<ul style=\"list-style:none\">" + cache.offers.map(o =>
+      '<li class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="color:#0d2137">' + esc(o.title) + "</b>" + chipHtml(o.is_active ? "مفعّل" : "موقوف", o.is_active ? "#0f7a4d" : "#64748b", o.is_active ? "#e0f4e9" : "#eef1f4") + "</div>" +
+      '<p style="margin:8px 0;white-space:pre-wrap">' + esc(o.body) + "</p>" +
+      (o.has_image && o.image_url ? '<img src="' + o.image_url + '" alt="الصورة الإعلانية" style="max-width:280px;border-radius:12px;border:1px solid #dde3e8">' : "") +
+      '<div class="row" style="margin-top:10px"><button class="btn btn-small offer-send-btn" data-id="' + o.id + '">إرسال عبر واتساب</button>' +
+      '<button class="btn-ghost btn-small offer-edit-btn" data-id="' + o.id + '">تعديل</button>' +
+      '<button class="btn-danger btn-small offer-del-btn" data-id="' + o.id + '">حذف</button></div></li>').join("") + "</ul>"
+      : '<div class="empty">لا توجد عروض بعد. أنشئ أول عرض (مثال: عرض عمولة للسائقين الجدد) ثم أرسله عبر واتساب.</div>';
+    host.querySelectorAll(".offer-send-btn").forEach(b => b.addEventListener("click", () => openSendPanel({ offerId: +b.dataset.id })));
+    host.querySelectorAll(".offer-edit-btn").forEach(b => b.addEventListener("click", () => openOfferForm(cache.offers.find(x => x.id === +b.dataset.id))));
+    host.querySelectorAll(".offer-del-btn").forEach(b => b.addEventListener("click", async () => {
+      const o = cache.offers.find(x => x.id === +b.dataset.id);
+      if (!confirm("هل أنت متأكد من حذف العرض «" + (o ? o.title : "") + "»؟")) return;
+      try { await api("/api/admin/offers/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف العرض", true); loadOffers(); }
+      catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    }));
+  }
+  if (offersTab === "history") {
+    const host = $("#broadcastHistory");
+    host.innerHTML = cache.broadcasts.length ? cache.broadcasts.map(b => {
+      const sent = (b.recipients || []).filter(r => r.sent_at).length;
+      return '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="color:#0d2137">' + esc(b.title || b.body.slice(0, 40)) + "</b>" +
+        chipHtml(b.kind === "offer" ? "عرض" : "رسالة", "#1d5fa8", "#e3eefb") + "</div>" +
+        '<p class="muted" style="margin:6px 0">' + fmtDateTime(b.created_at) + " — أُرسل إلى " + sent + " من " + (b.recipients || []).length + " سائق</p>" +
+        '<p style="white-space:pre-wrap">' + esc(b.body) + "</p>" +
+        (b.recipients || []).map(r => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #eef1f4;font-size:13px"><span>' + esc(r.driver_name) + "</span><span>" + (r.sent_at ? "✅ وصل " + fmtDateTime(r.sent_at) : "⏳ لم يصل بعد" + (r.send_error ? " — " + esc(r.send_error) : "")) + "</span>" +
+          (r.sent_at ? "" : ' <button class="btn-ghost btn-small bc-send-btn" data-b="' + b.id + '" data-r="' + r.id + '">إرسال الآن</button> <button class="btn-ghost btn-small bc-mark-btn" data-b="' + b.id + '" data-r="' + r.id + '">تم يدوياً</button>') + "</div>").join("") +
+        "</div>";
+    }).join("") : '<div class="empty">لا توجد رسائل مرسلة بعد.</div>';
+    host.querySelectorAll(".bc-send-btn").forEach(x => x.addEventListener("click", async () => {
+      try { const r = await api("/api/admin/broadcasts/" + x.dataset.b + "/recipients/" + x.dataset.r + "/send-now", { method: "POST", body: "{}" }); toast(r.sent ? "تم الإرسال" : "تعذّر الإرسال: " + (r.error || ""), r.sent); loadOffers(); }
+      catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    }));
+    host.querySelectorAll(".bc-mark-btn").forEach(x => x.addEventListener("click", async () => {
+      try { await api("/api/admin/broadcasts/" + x.dataset.b + "/recipients/" + x.dataset.r + "/mark-sent", { method: "POST", body: "{}" }); toast("تم التحديد كمُرسل", true); loadOffers(); }
+      catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    }));
+  }
+}
+function openOfferForm(o) {
+  const box = document.createElement("div");
+  box.className = "modal-backdrop";
+  box.innerHTML = '<div class="modal"><h3>' + (o ? "تعديل العرض" : "عرض جديد") + "</h3>" +
+    '<div class="form-grid"><div><label>عنوان العرض *</label><input id="ofr-title" value="' + esc(o ? o.title : "") + '"></div>' +
+    '<div><label>الصورة الإعلانية (اختياري)</label><input id="ofr-image" type="file" accept="image/*"></div>' +
+    '<div><label>مفعّل</label><select id="ofr-active"><option value="1"' + (!o || o.is_active ? " selected" : "") + '>مفعّل</option><option value="0"' + (o && !o.is_active ? " selected" : "") + '>موقوف</option></select></div></div>' +
+    '<div style="margin-top:12px"><label style="font-size:13px;font-weight:700;color:#374151">نص العرض *</label><textarea id="ofr-body" style="min-height:120px">' + esc(o ? o.body : "") + "</textarea></div>" +
+    '<div class="form-actions"><button class="btn" id="ofr-save">حفظ العرض</button><button class="btn-ghost" id="ofr-close">إلغاء</button></div></div>';
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  $("#ofr-close").addEventListener("click", close);
+  $("#ofr-save").addEventListener("click", async () => {
+    const fd = new FormData();
+    fd.append("title", $("#ofr-title").value.trim());
+    fd.append("body", $("#ofr-body").value.trim());
+    fd.append("is_active", $("#ofr-active").value === "1" ? "true" : "false");
+    const f = $("#ofr-image").files[0];
+    if (f) fd.append("image", f);
+    if (!$("#ofr-title").value.trim() && !$("#ofr-body").value.trim()) { toast("أدخل عنواناً أو نصاً للعرض"); return; }
+    try {
+      if (o) await api("/api/admin/offers/" + o.id, { method: "PATCH", body: fd });
+      else await api("/api/admin/offers", { method: "POST", body: fd });
+      toast(o ? "تم حفظ العرض" : "تم إنشاء العرض", true);
+      close(); loadOffers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+function openSendPanel(opts) {
+  const offer = opts.offerId ? cache.offers.find(x => x.id === opts.offerId) : null;
+  const box = document.createElement("div");
+  box.className = "modal-backdrop";
+  const drivers = [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+  box.innerHTML = '<div class="modal"><h3>اختيار المستلمين والإرسال عبر واتساب</h3>' +
+    (offer ? "<p><b>" + esc(offer.title) + "</b></p><p class=\"muted\" style=\"white-space:pre-wrap\">" + esc(offer.body) + "</p>" : '<p class="muted" style="white-space:pre-wrap">' + esc(opts.body || "") + "</p>") +
+    '<div style="margin:12px 0"><label style="font-size:13px;font-weight:700"><input type="checkbox" id="sp-shipment" style="width:auto"> إرفاق شحنة مع العرض (يحصل كل سائق على حساب صافي ربحه الخاص)</label>' +
+    '<div id="sp-ship-fields" class="form-grid hidden" style="margin-top:10px">' +
+    '<div><label>من ولاية</label><select id="sp-from">' + wilayaNames().map(w => "<option>" + esc(w) + "</option>").join("") + "</select></div>" +
+    '<div><label>إلى ولاية</label><select id="sp-to">' + wilayaNames().map(w => "<option>" + esc(w) + "</option>").join("") + "</select></div>" +
+    '<div><label>المسافة (كم)</label><input id="sp-dist" type="number"></div>' +
+    '<div><label>السعر (دج)</label><input id="sp-price" type="number"></div></div></div>' +
+    '<input type="search" id="sp-search" placeholder="بحث عن سائق…">' +
+    '<div id="sp-list" style="max-height:280px;overflow:auto;margin:10px 0"></div>' +
+    '<div class="form-actions"><button class="btn" id="sp-send">إرسال للسائقين المحددين</button><button class="btn-ghost" id="sp-close">إلغاء</button></div>' +
+    '<p class="muted">الرسالة تُعلم السائق فقط — لا تسأله أبداً إن كان يقبل العرض أو أن يرد بنعم/لا؛ القبول يتم مع الزبون عبر المنصة.</p></div>';
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  $("#sp-close").addEventListener("click", close);
+  $("#sp-shipment").addEventListener("change", e => $("#sp-ship-fields").classList.toggle("hidden", !e.target.checked));
+  const renderList = q => {
+    const list = drivers.filter(d => !q || String(d.name || "").includes(q) || String(d.phone || "").includes(q));
+    $("#sp-list").innerHTML = list.map(d => '<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eef1f4;font-size:14px"><input type="checkbox" class="sp-driver" value="' + d.id + '" checked style="width:auto"> ' + esc(d.name) + " — " + esc(d.phone) + " — " + esc(d.wilaya || "") + "</label>").join("") || '<div class="empty">لا يوجد سائق مطابق</div>';
+  };
+  renderList("");
+  $("#sp-search").addEventListener("input", e => renderList(e.target.value.trim()));
+  $("#sp-send").addEventListener("click", async () => {
+    const ids = [...document.querySelectorAll(".sp-driver:checked")].map(x => +x.value);
+    if (!ids.length) { toast("اختر سائقاً واحداً على الأقل"); return; }
+    const payload = { driver_ids: ids };
+    if (offer) payload.offer_id = offer.id;
+    else { payload.title = opts.title || ""; payload.body = opts.body || ""; }
+    if ($("#sp-shipment").checked) {
+      payload.from_wilaya = $("#sp-from").value; payload.to_wilaya = $("#sp-to").value;
+      payload.distance_km = parseFloat($("#sp-dist").value) || null; payload.price_dzd = parseFloat($("#sp-price").value) || null;
+      if (!payload.distance_km || !payload.price_dzd) { toast("أدخل المسافة والسعر لإرفاق الشحنة"); return; }
+    }
+    try {
+      const r = await api("/api/admin/broadcasts", { method: "POST", body: JSON.stringify(payload) });
+      toast("تم إنشاء البث لـ " + r.broadcast.recipients.length + " سائق — جارٍ الإرسال عبر واتساب", true);
+      close(); loadOffers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+
+/* ================= Payments ================= */
+async function loadPayments() {
+  try {
+    const [p, d] = await Promise.all([api("/api/admin/payments"), api("/api/admin/drivers")]);
+    cache.payments = p.payments || [];
+    cache.paymentTotals = p.totals || {};
+    cache.driverDues = p.driver_dues || [];
+    cache.drivers = d.drivers || [];
+    renderPayments();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+const PAYMENT_KINDS = { customer_payment: "دفعة زبون", platform_commission: "عمولة المنصة", driver_payout: "مستحقات سائق" };
+function renderPayments() {
+  const t = cache.paymentTotals || {};
+  $("#paymentTotals").innerHTML =
+    statCard(fmtNum(t.customer_payments || 0) + " دج", "دفعات الزبائن") +
+    statCard(fmtNum(t.platform_commissions || 0) + " دج", "عمولات المنصة") +
+    statCard(fmtNum(t.driver_payouts_pending || 0) + " دج", "مستحقات السائقين — مستحقة", "warn") +
+    statCard(fmtNum(t.driver_payouts_paid || 0) + " دج", "مستحقات السائقين المدفوعة");
+  const dues = $("#driverDues");
+  dues.innerHTML = (cache.driverDues || []).length ? "<h3>مستحقات السائقين</h3><ul style=\"list-style:none\">" + cache.driverDues.map(x =>
+    '<li style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef1f4"><span><b>' + esc(x.driver_name) + "</b></span><span>مستحق الآن: <b>" + fmtNum(x.due) + " دج</b> · مدفوع: <b>" + fmtNum(x.paid) + " دج</b></span></li>").join("") + "</ul>" : "";
+  const host = $("#paymentsList");
+  host.innerHTML = cache.payments.length ? "<table><thead><tr><th>النوع</th><th>المبلغ</th><th>الطلب</th><th>السائق</th><th>الحالة</th><th>ملاحظة</th><th>التاريخ</th><th></th></tr></thead><tbody>" +
+    cache.payments.map(p => {
+      const d = p.driver_id ? cache.drivers.find(x => x.id === p.driver_id) : null;
+      return "<tr><td>" + esc(PAYMENT_KINDS[p.kind] || p.kind) + "</td><td><b>" + fmtNum(p.amount_dzd) + " دج</b></td><td>" + (p.order_id ? "#" + p.order_id : "—") + "</td><td>" + esc(d ? d.name : "—") + "</td>" +
+        "<td>" + chipHtml(p.status === "paid" ? "مدفوعة" : "معلّقة", p.status === "paid" ? "#0f7a4d" : "#8a5a00", p.status === "paid" ? "#e0f4e9" : "#fdf3d7") + "</td>" +
+        "<td>" + esc(p.note || "—") + "</td><td>" + fmtDate(p.created_at) + "</td>" +
+        '<td><button class="btn-ghost btn-small pay-status-btn" data-id="' + p.id + '" data-st="' + (p.status === "paid" ? "pending" : "paid") + '">' + (p.status === "paid" ? "إرجاع معلّقة" : "تحديد مدفوعة") + '</button> ' +
+        '<button class="btn-ghost btn-small pay-invoice-btn" data-id="' + p.id + '">فاتورة</button> ' +
+        '<button class="btn-danger btn-small pay-del-btn" data-id="' + p.id + '">حذف</button></td></tr>';
+    }).join("") + "</tbody></table>" : '<div class="empty">لا توجد دفعات مسجلة بعد. سجّل دفعات الزبائن وعمولات المنصة ومستحقات السائقين لتتبعها وإصدار الفواتير.</div>';
+  host.querySelectorAll(".pay-status-btn").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/payments/" + b.dataset.id + "/status", { method: "POST", body: JSON.stringify({ status: b.dataset.st }) }); toast("تم تحديث الحالة", true); loadPayments(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".pay-del-btn").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("هل أنت متأكد من حذف هذه الدفعة؟")) return;
+    try { await api("/api/admin/payments/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف الدفعة", true); loadPayments(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".pay-invoice-btn").forEach(b => b.addEventListener("click", () => openInvoice(+b.dataset.id)));
+}
+function openInvoice(id) {
+  const p = cache.payments.find(x => x.id === id);
+  if (!p) return;
+  const d = p.driver_id ? cache.drivers.find(x => x.id === p.driver_id) : null;
+  const box = document.createElement("div");
+  box.className = "modal-backdrop";
+  box.innerHTML = '<div class="modal"><h3>فاتورة — كاميوني</h3>' +
+    '<dl class="kv"><dt>رقم الفاتورة</dt><dd dir="ltr" style="text-align:right">INV-' + p.id + '</dd>' +
+    "<dt>النوع</dt><dd>" + esc(PAYMENT_KINDS[p.kind] || p.kind) + "</dd>" +
+    "<dt>المبلغ</dt><dd><b>" + fmtNum(p.amount_dzd) + " دج</b></dd>" +
+    "<dt>الحالة</dt><dd>" + (p.status === "paid" ? "مدفوعة" : "معلّقة") + "</dd>" +
+    (p.order_id ? "<dt>الطلب</dt><dd>#" + p.order_id + "</dd>" : "") +
+    (d ? "<dt>السائق</dt><dd>" + esc(d.name) + "</dd>" : "") +
+    (p.note ? "<dt>ملاحظة</dt><dd>" + esc(p.note) + "</dd>" : "") +
+    "<dt>التاريخ</dt><dd>" + fmtDateTime(p.created_at) + "</dd></dl>" +
+    '<div class="form-actions"><button class="btn" onclick="window.print()">طباعة</button><button class="btn-ghost" id="inv-close">إغلاق</button></div></div>';
+  document.body.appendChild(box);
+  box.addEventListener("click", e => { if (e.target === box) box.remove(); });
+  $("#inv-close").addEventListener("click", () => box.remove());
+}
+
+/* ================= Ratings ================= */
+let ratingStars = 5, ratingTarget = "driver";
+async function loadRatings() {
+  try {
+    const [r, req, d, c] = await Promise.all([api("/api/admin/ratings"), api("/api/admin/rating-requests"), api("/api/admin/drivers"), api("/api/admin/customers")]);
+    cache.ratings = r.ratings || [];
+    cache.ratingAverages = { drivers: r.driver_averages || [], customers: r.customer_averages || [] };
+    cache.ratingRequests = req.requests || [];
+    cache.drivers = d.drivers || [];
+    cache.customers = c.customers || [];
+    renderRatings();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderRatings() {
+  const reqHost = $("#ratingRequestsList");
+  reqHost.innerHTML = (cache.ratingRequests || []).length ? cache.ratingRequests.map(r =>
+    '<div class="notif' + (r.sent_at ? "" : " unseen") + '"><div class="t">' + (r.side === "customer" ? "تقييم زبون لسائقه" : "تقييم سائق لزبونه") + " — " + esc(r.name) + ' <span dir="ltr">' + esc(r.phone) + "</span></div>" +
+    '<div class="b">' + esc(r.body || "") + "</div>" +
+    '<div class="time">الطلب #' + r.order_id + " — " + (r.sent_at ? "أُرسل " + fmtDateTime(r.sent_at) : "لم يُرسل بعد" + (r.send_error ? " — " + esc(r.send_error) : "")) + "</div>" +
+    (r.sent_at ? "" : '<div class="row" style="margin-top:8px"><button class="btn btn-small rr-send-btn" data-id="' + r.id + '">إرسال الآن</button><button class="btn-ghost btn-small rr-mark-btn" data-id="' + r.id + '">تم الإرسال يدوياً</button></div>') +
+    "</div>").join("") : '<div class="empty">لا توجد طلبات تقييم بعد — تُنشأ تلقائياً عند تسليم طلب.</div>';
+  reqHost.querySelectorAll(".rr-send-btn").forEach(b => b.addEventListener("click", async () => {
+    try { const r = await api("/api/admin/rating-requests/" + b.dataset.id + "/send-now", { method: "POST", body: "{}" }); toast(r.sent ? "تم الإرسال" : "تعذّر الإرسال: " + (r.error || ""), r.sent); loadRatings(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  reqHost.querySelectorAll(".rr-mark-btn").forEach(b => b.addEventListener("click", async () => {
+    try { await api("/api/admin/rating-requests/" + b.dataset.id + "/mark-sent", { method: "POST", body: "{}" }); toast("تم التحديد كمُرسل", true); loadRatings(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  const avg = $("#ratingAverages");
+  const av = cache.ratingAverages || { drivers: [], customers: [] };
+  avg.innerHTML = '<div class="card"><h3>متوسط تقييمات السائقين</h3>' + (av.drivers.length ? "<ul style=\"list-style:none\">" + av.drivers.map(x => '<li style="padding:6px 0;border-bottom:1px solid #eef1f4"><b>' + esc(x.name) + "</b> — " + "★".repeat(Math.round(x.avg)) + "☆".repeat(Math.max(0, 5 - Math.round(x.avg))) + " " + x.avg + " (" + x.count + " تقييم)</li>").join("") + "</ul>" : '<p class="muted">لا توجد تقييمات سائقين بعد.</p>') + "</div>" +
+    '<div class="card"><h3>متوسط تقييمات الزبائن</h3>' + (av.customers.length ? "<ul style=\"list-style:none\">" + av.customers.map(x => '<li style="padding:6px 0;border-bottom:1px solid #eef1f4"><b>' + esc(x.name) + "</b> — " + "★".repeat(Math.round(x.avg)) + "☆".repeat(Math.max(0, 5 - Math.round(x.avg))) + " " + x.avg + " (" + x.count + " تقييم)</li>").join("") + "</ul>" : '<p class="muted">لا توجد تقييمات زبائن بعد.</p>') + "</div>";
+  const host = $("#ratingsList");
+  host.innerHTML = (cache.ratings || []).length ? "<ul style=\"list-style:none\">" + cache.ratings.map(r =>
+    '<li class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px"><span><b>' + (r.target === "driver" ? "تقييم سائق" : "تقييم زبون") + "</b> — " + esc(r.target === "driver" ? r.driver_name : r.customer_name) + ' <span style="color:#e8a13a">' + "★".repeat(r.stars) + "☆".repeat(5 - r.stars) + "</span></span>" +
+    '<button class="btn-danger btn-small rating-del-btn" data-id="' + r.id + '">حذف</button></div>' +
+    (r.comment ? '<p style="margin-top:6px">' + esc(r.comment) + "</p>" : "") +
+    '<div class="time">' + fmtDateTime(r.created_at) + "</div></li>").join("") + "</ul>" : "";
+  host.querySelectorAll(".rating-del-btn").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("هل أنت متأكد من حذف هذا التقييم؟")) return;
+    try { await api("/api/admin/ratings/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف التقييم", true); loadRatings(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  renderRatingForm();
+}
+function renderRatingForm() {
+  const stars = $("#ratingStars");
+  if (!stars) return;
+  stars.innerHTML = [1, 2, 3, 4, 5].map(n => '<button type="button" class="star-btn' + (n <= ratingStars ? " on" : "") + '" data-n="' + n + '">★</button>').join("");
+  stars.querySelectorAll(".star-btn").forEach(b => b.addEventListener("click", () => { ratingStars = +b.dataset.n; renderRatingForm(); }));
+  const target = $("#ratingTarget");
+  const person = $("#ratingPerson");
+  const list = ratingTarget === "driver" ? cache.drivers : cache.customers;
+  person.innerHTML = '<option value="">اختر ' + (ratingTarget === "driver" ? "سائقاً" : "زبوناً") + "…</option>" + list.map(x => '<option value="' + x.id + '">' + esc(x.name) + "</option>").join("");
+  target.value = ratingTarget;
+}
+
+/* ================= Support & disputes ================= */
+let ticketStatusFilter = "", ticketSourceFilter = "", ticketSearch = "";
+async function loadSupport() {
+  try {
+    const data = await api("/api/admin/tickets");
+    cache.tickets = data.tickets || [];
+    renderSupport();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+const TICKET_STATUS = { open: ["مفتوحة", "#a02c2c", "#fbe4e4"], in_progress: ["قيد المعالجة", "#8a5a00", "#fdf3d7"], resolved: ["تم الحل", "#0f7a4d", "#e0f4e9"], closed: ["مغلقة", "#64748b", "#eef1f4"] };
+const TICKET_PRIORITY = { normal: ["عادية", "#64748b", "#eef1f4"], high: ["عالية", "#8a5a00", "#fdf3d7"], urgent: ["عاجلة", "#a02c2c", "#fbe4e4"] };
+const TICKET_CATEGORY = { delay: "تأخير", goods_damage: "تلف البضاعة", price_dispute: "نزاع على السعر", driver_conduct: "سلوك السائق", payment: "الدفع", app_issue: "مشكلة في التطبيق", other: "أخرى" };
+const TICKET_REPLIES = [
+  { label: "تأكيد الاستلام", text: t => `مرحباً ${t.name}، معك دعم كاميوني. استلمنا شكوتك بخصوص «${t.subject}» وهي قيد المعالجة الآن، وسنوافيك بالمستجدات في أقرب وقت.` },
+  { label: "طلب معلومات إضافية", text: t => `مرحباً ${t.name}، معك دعم كاميوني بخصوص شكوتك «${t.subject}». نحتاج منك بعض المعلومات الإضافية لمواصلة المعالجة، هل يمكنك تزويدنا بالتفاصيل؟` },
+  { label: "إبلاغ بالحل", text: t => `مرحباً ${t.name}، معك دعم كاميوني. تم حل شكوتك بخصوص «${t.subject}» — شكراً لصبرك وثقتك بنا.` },
+];
+function renderSupport() {
+  const open = cache.tickets.filter(t => t.status === "open").length;
+  const urgent = cache.tickets.filter(t => t.priority === "urgent" && t.status !== "resolved" && t.status !== "closed").length;
+  const done = cache.tickets.filter(t => t.status === "resolved" || t.status === "closed").length;
+  $("#supportStats").innerHTML = statCard(open, "تذاكر مفتوحة", "bad") + statCard(urgent, "عاجلة تنتظر الرد", "warn") + statCard(done, "تم حلّها أو إغلاقها");
+  const list = cache.tickets.filter(t => {
+    if (ticketStatusFilter && t.status !== ticketStatusFilter) return false;
+    if (ticketSourceFilter && t.source !== ticketSourceFilter) return false;
+    if (ticketSearch && !(String(t.name || "").includes(ticketSearch) || String(t.phone || "").includes(ticketSearch) || String(t.subject || "").includes(ticketSearch))) return false;
+    return true;
+  });
+  const host = $("#ticketsList");
+  host.innerHTML = list.length ? list.map(t =>
+    '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="color:#0d2137">' + esc(t.subject) + "</b><span>" + chipHtml(TICKET_STATUS[t.status][0], TICKET_STATUS[t.status][1], TICKET_STATUS[t.status][2]) + " " + chipHtml(TICKET_PRIORITY[t.priority][0], TICKET_PRIORITY[t.priority][1], TICKET_PRIORITY[t.priority][2]) + " " + chipHtml(TICKET_CATEGORY[t.category] || t.category, "#1d5fa8", "#e3eefb") + "</span></div>" +
+    '<div class="muted" style="margin-top:6px">' + (t.source === "customer" ? "شكوى زبون" : "شكوى سائق") + " — " + esc(t.name) + ' — <span dir="ltr">' + esc(t.phone) + "</span>" + (t.order_id ? " — طلب #" + t.order_id : "") + " — " + fmtDateTime(t.created_at) + "</div>" +
+    (t.message ? '<p style="margin:8px 0;white-space:pre-wrap">' + esc(t.message) + "</p>" : "") +
+    (t.resolution_note ? '<p style="margin:8px 0"><b>ملاحظة الحل:</b> ' + esc(t.resolution_note) + "</p>" : "") +
+    '<div class="row" style="margin-top:10px"><select class="ticket-status-select" data-id="' + t.id + '" style="width:auto">' + Object.keys(TICKET_STATUS).map(s => '<option value="' + s + '"' + (t.status === s ? " selected" : "") + ">" + TICKET_STATUS[s][0] + "</option>").join("") + "</select>" +
+    '<button class="btn-ghost btn-small ticket-note-btn" data-id="' + t.id + '">ملاحظة الحل</button>' +
+    '<button class="btn-danger btn-small ticket-del-btn" data-id="' + t.id + '">حذف</button></div>' +
+    '<div class="row" style="margin-top:10px"><span class="muted">ردود جاهزة عبر واتساب:</span>' + TICKET_REPLIES.map((r, i) => '<button class="btn-ghost btn-small ticket-reply-btn" data-id="' + t.id + '" data-i="' + i + '">' + esc(r.label) + "</button>").join("") + "</div>" +
+    "</div>").join("")
+    : '<div class="empty">' + (cache.tickets.length ? "لا توجد تذاكر مطابقة للتصفية الحالية. جرّب تغيير الحالة أو كلمة البحث." : "لا توجد شكاوى أو نزاعات مسجلة. سجّل شكاوى الزبائن والسائقين هنا وتابع معالجتها حتى الحل.") + "</div>";
+  host.querySelectorAll(".ticket-status-select").forEach(sel => sel.addEventListener("change", async e => {
+    try { await api("/api/admin/tickets/" + e.target.dataset.id, { method: "PATCH", body: JSON.stringify({ status: e.target.value }) }); toast("تم تحديث حالة التذكرة", true); loadSupport(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".ticket-note-btn").forEach(b => b.addEventListener("click", async () => {
+    const note = prompt("ملاحظة الحل:") || "";
+    try { await api("/api/admin/tickets/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ resolution_note: note }) }); toast("تم حفظ ملاحظة الحل", true); loadSupport(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".ticket-del-btn").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("هل أنت متأكد من حذف هذه التذكرة؟")) return;
+    try { await api("/api/admin/tickets/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف التذكرة", true); loadSupport(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".ticket-reply-btn").forEach(b => b.addEventListener("click", async () => {
+    const t = cache.tickets.find(x => x.id === +b.dataset.id);
+    if (!t || !t.phone) { toast("لا يوجد رقم هاتف لهذه التذكرة"); return; }
+    const text = TICKET_REPLIES[+b.dataset.i].text(t);
+    try {
+      await api("/api/send-message", { method: "POST", body: JSON.stringify({ phone: "213" + t.phone.slice(1), text }) });
+      toast("تم إرسال الرد على واتساب", true);
+    } catch (err) { window.open(waLink(t.phone, text), "_blank"); toast("تعذّر الإرسال التلقائي — فُتح واتساب يدوياً"); }
+  }));
+}
+
+/* ================= Wilayas (extended) ================= */
+let wilayaSearch = "";
+function renderWilayas() {
+  const q = wilayaSearch.trim();
+  const list = cache.wilayas.filter(w => !q || String(w.wilaya || "").includes(q));
+  const closed = cache.wilayas.filter(w => !w.requests_open).length;
+  const sum = $("#wilayaSummary");
+  if (sum) sum.innerHTML = "ولايات مغلقة لطلبات العملاء: <b>" + closed + "</b> · تسجيل السائقين: <b>مفتوح في كل الولايات</b>";
+  $("#wilayaRows").innerHTML = list.map(w =>
+    "<tr><td><b>" + esc(w.wilaya) + "</b></td>" +
+    '<td><label class="switch"><input type="checkbox" class="w-toggle" data-wilaya="' + esc(w.wilaya) + '" data-field="requests_open"' + (w.requests_open ? " checked" : "") + '><span class="slider"></span></label></td>' +
+    '<td><label class="switch"><input type="checkbox" class="w-toggle" data-wilaya="' + esc(w.wilaya) + '" data-field="registration_open"' + (w.registration_open ? " checked" : "") + '><span class="slider"></span></label></td></tr>'
+  ).join("");
+  document.querySelectorAll(".w-toggle").forEach(t => t.addEventListener("change", async e => {
+    const wilaya = e.target.dataset.wilaya, field = e.target.dataset.field;
+    const payload = { wilaya };
+    payload[field] = e.target.checked;
+    try {
+      await api("/api/admin/wilayas", { method: "POST", body: JSON.stringify(payload) });
+      const row = cache.wilayas.find(x => x.wilaya === wilaya);
+      if (row) row[field] = e.target.checked;
+      toast("تم تحديث " + wilaya, true);
+      renderWilayas();
+    } catch (err) {
+      if (err.message !== "unauthorized") toast(err.message);
+      e.target.checked = !e.target.checked;
+    }
+  }));
+}
+
+/* ================= Reports (API, Muse getReports) ================= */
+async function renderReports() {
+  try {
+    const data = await api("/api/admin/reports");
+    cache.reports = data;
+    const r = data;
+    $("#reportCards").innerHTML =
+      statCard(fmtNum(r.revenue_dzd) + " دج", "إيرادات الطلبات المسلّمة") +
+      statCard(r.shipments_total, "إجمالي الشحنات") +
+      statCard(r.shipments_delivered, "شحنات مسلّمة") +
+      statCard(r.shipments_active, "شحنات نشطة") +
+      statCard(r.shipments_cancelled, "شحنات ملغاة");
+    $("#driversByWilaya").innerHTML = r.top_wilayas.length
+      ? "<table><thead><tr><th>الولاية</th><th>عدد الشحنات</th></tr></thead><tbody>" +
+        r.top_wilayas.map(x => "<tr><td>" + esc(x.wilaya) + "</td><td><b>" + x.count + "</b></td></tr>").join("") + "</tbody></table>"
+      : '<div class="empty">لا توجد بيانات بعد.</div>';
+    $("#alertsByKind").innerHTML = r.top_drivers.length
+      ? "<table><thead><tr><th>السائق</th><th>الطلبات</th><th>مسلّمة</th></tr></thead><tbody>" +
+        r.top_drivers.map(x => "<tr><td>" + esc(x.driver_name) + "</td><td><b>" + x.orders + "</b></td><td><b>" + x.delivered + "</b></td></tr>").join("") + "</tbody></table>"
+      : '<div class="empty">لا توجد بيانات بعد — تظهر هنا إحصائيات السائقين المعيّنين للطلبات.</div>';
+    const chart = $("#reportsChart");
+    if (chart) {
+      const days = r.orders_30_days || [];
+      const max = Math.max(1, ...days.map(d => d.count));
+      chart.innerHTML = days.length ? days.map(d =>
+        '<div class="bar-row"><span class="lbl">' + esc(String(d.day).slice(5)) + '</span><div class="bar" style="width:' + Math.round(d.count / max * 100) + '%"></div><span class="val">' + d.count + "</span></div>").join("")
+        : '<div class="empty">لا توجد بيانات بعد — تُبنى التقارير من الطلبات المسجلة.</div>';
+    }
+    const rev = $("#reportsRevenue");
+    if (rev) {
+      const days = r.revenue_30_days || [];
+      rev.innerHTML = days.filter(d => d.revenue > 0).length
+        ? "<ul style=\"list-style:none\">" + days.filter(d => d.revenue > 0).map(d => '<li style="padding:5px 0;border-bottom:1px solid #eef1f4">' + esc(d.day) + " — <b>" + fmtNum(d.revenue) + " دج</b></li>").join("") + "</ul>"
+        : '<div class="empty">لا توجد إيرادات في آخر 30 يوماً بعد.</div>';
+    }
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+
+/* ================= Settings (WhatsApp link + Gemini, Muse v22+) ================= */
+async function loadSettings() {
+  loadCalc();
+  try {
+    const data = await api("/api/admin/whatsapp-link-settings");
+    cache.waLink = data;
+    $("#waServerUrl").value = data.server_url || "";
+    const chip = (ok, yes, no) => chipHtml(ok ? yes : no, ok ? "#0f7a4d" : "#a02c2c", ok ? "#e0f4e9" : "#fbe4e4");
+    $("#waStatusChips").innerHTML = chip(data.whatsapp_configured, "الخادم مربوط", "الخادم غير مربوط") + " " +
+      chip(data.admin_key_set, "المفتاح مُدخل", "المفتاح غير مُدخل بعد") + " " +
+      chip(data.gemini_key_set, "مفتاح Gemini مُدخل", "مفتاح Gemini غير مُدخل بعد");
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+async function loadAll() {
+  try {
+    const [d, n, a, w] = await Promise.all([
+      api("/api/admin/drivers"), api("/api/admin/notifications"),
+      api("/api/admin/road-alerts"), api("/api/admin/wilayas")
+    ]);
+    cache.drivers = d.drivers || [];
+    cache.notifications = n.notifications || [];
+    cache.alerts = a.alerts || [];
+    cache.wilayas = w.settings || [];
+    updateBell(n.unseen_count || 0);
+    fillWilayaSelects();
+    fillDriverSelects();
+    loadLastImport();
+    try { const wl = await api("/api/admin/whatsapp-link-settings"); cache.waLink = wl; } catch (e) { /* ignore */ }
+    try { await api("/api/admin/notifications/backfill", { method: "POST", body: "{}" }); const nt = await api("/api/admin/notifications"); cache.notifications = nt.notifications || []; updateBell(nt.unseen_count || 0); } catch (e) { /* ignore */ }
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+
+
+/* ================= Static bindings (once) ================= */
+function fillOffersCalc() {
+  const s = cache.calc || {};
+  const map = [["#ocDiesel", "price_diesel_dzd"], ["#ocPetrol", "price_petrol_dzd"], ["#ocLpg", "price_lpg_dzd"], ["#ocConsDiesel", "consumption_diesel"], ["#ocConsPetrol", "consumption_petrol"], ["#ocConsLpg", "consumption_lpg"], ["#ocWage", "daily_wage_dzd"]];
+  map.forEach(([sel, k]) => { const el = $(sel); if (el) el.value = s[k] ?? ""; });
+}
+function bindOnce() {
+  const dno = $("#dashNewOrdersBtn");
+  if (dno) dno.addEventListener("click", () => { orderStatusFilter = "new"; showSection("orders"); });
+  const fs = $("#fleetSearch");
+  if (fs) fs.addEventListener("input", e => { fleetSearch = e.target.value; renderFleet(); });
+  const avb = $("#addVehicleBtn");
+  if (avb) avb.addEventListener("click", () => openVehicleForm(null));
+  const wl = $("#wilayaList");
+  if (wl) wl.innerHTML = WILAYA_FALLBACK.map(w => "<option value=\"" + esc(w) + "\">").join("");
+  const sob = $("#scanOilBtn");
+  if (sob) sob.addEventListener("click", async e => {
+    e.target.disabled = true;
+    try { const r = await api("/api/admin/scan-oil-reminders", { method: "POST", body: "{}" }); toast("فحص الزيت: تذكيرات جديدة " + r.reminders_created + " — أُرسلت تلقائياً " + r.sent_auto, true); loadOilReminders(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    finally { e.target.disabled = false; }
+  });
+  const ifb = $("#importFileBtn");
+  if (ifb) ifb.addEventListener("click", () => {
+    const box = document.createElement("div");
+    box.className = "modal-backdrop";
+    box.innerHTML = '<div class="modal"><h3>استيراد سائقين من ملف</h3>' +
+      '<p class="muted" style="margin-bottom:10px">الصق قائمة الأسماء والأرقام — سطر لكل سائق (الاسم + رقم الهاتف). الأرقام المقبولة: 05 / 06 / 07 أو +213 أو 00213.</p>' +
+      '<textarea id="importText" style="min-height:160px" placeholder="مثال:\nأحمد بن يوسف 0550123456\nفاطمة زروقي +213 661234567"></textarea>' +
+      '<div class="form-actions"><button class="btn" id="importTextSave">استيراد</button><button class="btn-ghost" id="importTextClose">إلغاء</button></div></div>';
+    document.body.appendChild(box);
+    const close = () => box.remove();
+    box.addEventListener("click", e => { if (e.target === box) close(); });
+    $("#importTextClose").addEventListener("click", close);
+    $("#importTextSave").addEventListener("click", async () => {
+      const text = $("#importText").value;
+      if (!text.trim()) { toast("الصق قائمة الأسماء والأرقام أولاً"); return; }
+      try {
+        const r = await api("/api/admin/import-drivers", { method: "POST", body: JSON.stringify({ text }) });
+        toast("تم الاستيراد: " + r.imported + " جديد · تُخطّي " + r.skipped_existing + " · غير صالح " + r.invalid, true);
+        close(); await loadAll(); renderDrivers();
+      } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    });
+  });
+  const wls = $("#wl-save");
+  if (wls) wls.addEventListener("click", async () => {
+    const driverId = $("#wl-driver").value, day = $("#wl-day").value, hours = parseFloat($("#wl-hours").value);
+    if (!driverId || !day || !(hours >= 0 && hours <= 24)) { toast("اختر السائق واليوم وعدد ساعات صحيحاً بين 0 و 24"); return; }
+    try { await api("/api/admin/worklogs", { method: "POST", body: JSON.stringify({ driver_id: +driverId, day, hours }) }); toast("تم تسجيل الساعات", true); loadWorklogs(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  const duExp = $("#du-expiry");
+  if (duExp) duExp.innerHTML = expiry3Html("du-exp");
+  const dus = $("#du-search");
+  if (dus) dus.addEventListener("input", e => fillDocDriverPicker(e.target.value.trim()));
+  const duf = $("#du-file");
+  if (duf) duf.addEventListener("change", async () => {
+    const f = duf.files[0];
+    const note = $("#du-ai-note");
+    if (!f || !(f.type === "image/jpeg" || f.type === "image/png")) { if (note) note.textContent = ""; return; }
+    if (note) note.textContent = "جارٍ قراءة تاريخ انتهاء الصلاحية من الوثيقة بالذكاء الاصطناعي…";
+    try {
+      const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+      const r = await api("/api/admin/read-expiry", { method: "POST", body: JSON.stringify({ doc_type: $("#du-type").value, mime_type: f.type, data_base64: b64 }) });
+      if (r.found) { fillExpiry3("du-exp", r.expires_at); if (note) note.textContent = "قرأ الذكاء الاصطناعي تاريخ انتهاء الصلاحية من الوثيقة: " + r.expires_at + " — راجعه وصحّحه إن لزم قبل الرفع."; }
+      else if (note) note.textContent = "تعذّرت قراءة التاريخ تلقائياً — أدخله يدوياً إن وُجد.";
+    } catch (err) { if (note) note.textContent = ""; }
+  });
+  const duu = $("#du-upload");
+  if (duu) duu.addEventListener("click", async () => {
+    const driverId = $("#du-driver").value, type = $("#du-type").value, f = $("#du-file").files[0];
+    if (!driverId) { toast("اختر السائق أولاً"); return; }
+    if (!f) { toast("اختر ملف الوثيقة (صورة أو PDF)"); return; }
+    const ex = composeExpiry3("du-exp");
+    if (ex.invalid) { toast("أكمل تاريخ انتهاء الصلاحية كاملاً (اليوم والشهر والسنة) أو اتركه فارغاً"); return; }
+    const fd = new FormData();
+    fd.append("driver_id", driverId); fd.append("doc_type", type); fd.append("file", f);
+    if (ex.value) fd.append("expires_at", ex.value);
+    try {
+      const r = await api("/api/admin/documents", { method: "POST", body: fd });
+      toast(r.expiry_from_ai ? "تم رفع الوثيقة للمراجعة — قرأ الذكاء الاصطناعي تاريخ انتهاء صلاحيتها من الصورة: " + (r.document.expires_at || "") + "." : "تم رفع الوثيقة للمراجعة", true);
+      $("#du-file").value = ""; $("#du-ai-note").textContent = "";
+      loadDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  const sdr = $("#scanDocRemindersBtn");
+  if (sdr) sdr.addEventListener("click", async e => {
+    e.target.disabled = true;
+    try { const r = await api("/api/admin/scan-document-reminders", { method: "POST", body: "{}" }); toast("فحص الانتهاء: سائقون " + r.expiring_drivers + " — تذكيرات جديدة " + r.reminders_created + " — أُرسلت تلقائياً " + r.sent_auto, true); loadDocs(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    finally { e.target.disabled = false; }
+  });
+  const rr = $("#rejectReason");
+  if (rr) rr.addEventListener("change", () => $("#rejectOtherWrap").classList.toggle("hidden", rr.value !== "أخرى"));
+  const rc = $("#rejectCancel");
+  if (rc) rc.addEventListener("click", () => $("#rejectModal").classList.add("hidden"));
+  const rm = $("#rejectModal");
+  if (rm) rm.addEventListener("click", e => { if (e.target === rm) rm.classList.add("hidden"); });
+  const rcf = $("#rejectConfirm");
+  if (rcf) rcf.addEventListener("click", async () => {
+    if (rejectDocId == null) return;
+    const reason = $("#rejectReason").value === "أخرى" ? $("#rejectOther").value.trim() : $("#rejectReason").value;
+    if (!reason) { toast("اختر سبب الرفض"); return; }
+    try {
+      const r = await api("/api/admin/documents/" + rejectDocId + "/status", { method: "POST", body: JSON.stringify({ status: "rejected", reason }) });
+      const doc = cache.documents.find(d => d.id === rejectDocId);
+      if (doc) { doc.status = "rejected"; doc.note = reason; }
+      $("#rejectModal").classList.add("hidden");
+      if (r.whatsapp_sent === false) toast("تم رفض الوثيقة، لكن تعذّر إرسال واتساب للسائق" + (r.whatsapp_error ? ": " + r.whatsapp_error : ""));
+      else toast("تم رفض الوثيقة وإشعار السائق على واتساب", true);
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  const rac = $("#raCreate");
+  if (rac) {
+    const clone = rac.cloneNode(true);
+    rac.replaceWith(clone);
+    clone.addEventListener("click", async e => {
+      const btn = e.target; btn.disabled = true;
+      const payload = {
+        kind: $("#raKind").value, wilaya: $("#raWilaya").value,
+        location_detail: $("#raLocation").value.trim(),
+        description: ($("#raDescription") ? $("#raDescription").value.trim() : ""),
+        radius_km: parseInt($("#raRadius").value, 10) || 75,
+        severity: $("#raSeverity").value,
+        duration_hours: parseInt($("#raDuration") ? $("#raDuration").value : "3", 10) || 3
+      };
+      const srcSel = $("#raSource");
+      if (srcSel && srcSel.value === "driver_report" && $("#raDriver").value) payload.driver_id = +$("#raDriver").value;
+      if (!payload.kind || !payload.wilaya) { toast("اختر الولاية ونوع التبليغ"); btn.disabled = false; return; }
+      try {
+        const r = await api("/api/admin/road-alerts", { method: "POST", body: JSON.stringify(payload) });
+        cache.alerts.unshift(r.alert);
+        $("#raLocation").value = "";
+        if ($("#raDescription")) $("#raDescription").value = "";
+        toast(r.alert.recipients_total ? "تم إرسال التنبيه للسائقين" : "أُنشئ التنبيه، لكن لا يوجد سائق قريب من هذه النقطة ضمن نطاق التحذير حالياً — سيُحذَّر أي سائق يقترب منها ما دام التنبيه نشطاً.", true);
+        renderRoad();
+      } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+      finally { btn.disabled = false; }
+    });
+  }
+  const srb = $("#scanRoadBtn");
+  if (srb) srb.addEventListener("click", async e => {
+    e.target.disabled = true;
+    try { const r = await api("/api/admin/scan-road-alerts", { method: "POST", body: "{}" }); toast("تم فحص الطرق — سائقون حُذّروا الآن: " + r.warned, true); loadRoad(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    finally { e.target.disabled = false; }
+  });
+  document.querySelectorAll("#offersTabs .tab-btn").forEach(b => b.addEventListener("click", () => {
+    offersTab = b.dataset.tab;
+    if (offersTab === "calc") fillOffersCalc();
+    renderOffers();
+  }));
+  const aob = $("#addOfferBtn");
+  if (aob) aob.addEventListener("click", () => openOfferForm(null));
+  const msb = $("#msgSendBtn");
+  if (msb) msb.addEventListener("click", () => {
+    const body = $("#msgBody").value.trim();
+    if (!body) { toast("اكتب نص الرسالة أولاً"); return; }
+    openSendPanel({ title: $("#msgTitle").value.trim(), body });
+  });
+  const ocs = $("#ocSave");
+  if (ocs) ocs.addEventListener("click", async e => {
+    e.target.disabled = true;
+    const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? undefined : v; };
+    const payload = { price_diesel_dzd: num("#ocDiesel"), price_petrol_dzd: num("#ocPetrol"), price_lpg_dzd: num("#ocLpg"), consumption_diesel: num("#ocConsDiesel"), consumption_petrol: num("#ocConsPetrol"), consumption_lpg: num("#ocConsLpg"), daily_wage_dzd: num("#ocWage") };
+    Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+    try { const r = await api("/api/admin/calc-settings", { method: "POST", body: JSON.stringify(payload) }); cache.calc = r.settings || payload; toast("تم حفظ الإعدادات", true); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    finally { e.target.disabled = false; }
+  });
+  const apb = $("#addPaymentBtn");
+  if (apb) apb.addEventListener("click", () => {
+    const card = $("#paymentFormCard");
+    card.innerHTML = "<h3>تسجيل دفعة</h3>" +
+      '<div class="form-grid">' +
+      '<div><label>النوع *</label><select id="pf-kind"><option value="customer_payment">دفعة زبون</option><option value="platform_commission">عمولة المنصة</option><option value="driver_payout">مستحقات سائق</option></select></div>' +
+      '<div><label>المبلغ (دج) *</label><input id="pf-amount" type="number" min="1"></div>' +
+      '<div><label>الطلب</label><select id="pf-order"><option value="">—</option>' + (cache.orders || []).map(o => '<option value="' + o.id + '">#' + o.id + " — " + esc(o.customer_name) + "</option>").join("") + "</select></div>" +
+      '<div><label>السائق</label><select id="pf-driver"><option value="">—</option>' + [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar")).map(d => '<option value="' + d.id + '">' + esc(d.name) + "</option>").join("") + "</select></div>" +
+      '<div><label>الحالة</label><select id="pf-status"><option value="pending">معلّقة</option><option value="paid">مدفوعة</option></select></div>' +
+      '<div><label>ملاحظة</label><input id="pf-note"></div>' +
+      '</div><div class="form-actions"><button class="btn btn-small" id="pf-save">حفظ الدفعة</button><button class="btn-ghost btn-small" id="pf-cancel">إلغاء</button></div>';
+    card.classList.remove("hidden");
+    $("#pf-cancel").addEventListener("click", () => card.classList.add("hidden"));
+    $("#pf-save").addEventListener("click", async () => {
+      const payload = { kind: $("#pf-kind").value, amount_dzd: parseFloat($("#pf-amount").value), order_id: $("#pf-order").value ? +$("#pf-order").value : null, driver_id: $("#pf-driver").value ? +$("#pf-driver").value : null, status: $("#pf-status").value, note: $("#pf-note").value.trim() };
+      if (!(payload.amount_dzd > 0)) { toast("أدخل مبلغاً صحيحاً"); return; }
+      try { await api("/api/admin/payments", { method: "POST", body: JSON.stringify(payload) }); toast("تم تسجيل الدفعة", true); loadPayments(); }
+      catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    });
+  });
+  const rt = $("#ratingTarget");
+  if (rt) rt.addEventListener("change", e => { ratingTarget = e.target.value; renderRatingForm(); });
+  const rs = $("#ratingSave");
+  if (rs) rs.addEventListener("click", async () => {
+    const person = $("#ratingPerson").value;
+    if (!person) { toast(ratingTarget === "driver" ? "اختر السائق" : "اختر الزبون"); return; }
+    const payload = { target: ratingTarget, stars: ratingStars, comment: $("#ratingComment").value.trim() };
+    if (ratingTarget === "driver") payload.driver_id = +person; else payload.customer_id = +person;
+    try { await api("/api/admin/ratings", { method: "POST", body: JSON.stringify(payload) }); toast("تم حفظ التقييم", true); $("#ratingComment").value = ""; loadRatings(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  const tsf = $("#ticketStatusFilter");
+  if (tsf) tsf.addEventListener("change", e => { ticketStatusFilter = e.target.value; renderSupport(); });
+  const tsof = $("#ticketSourceFilter");
+  if (tsof) tsof.addEventListener("change", e => { ticketSourceFilter = e.target.value; renderSupport(); });
+  const tss = $("#ticketSearch");
+  if (tss) tss.addEventListener("input", e => { ticketSearch = e.target.value.trim(); renderSupport(); });
+  const atb = $("#addTicketBtn");
+  if (atb) atb.addEventListener("click", () => {
+    const card = $("#ticketFormCard");
+    card.innerHTML = "<h3>فتح تذكرة</h3>" +
+      '<div class="form-grid">' +
+      '<div><label>صاحب الشكوى *</label><select id="tf-source"><option value="customer">زبون</option><option value="driver">سائق</option></select></div>' +
+      '<div><label>الاسم *</label><input id="tf-name"></div>' +
+      '<div><label>الهاتف</label><input id="tf-phone" dir="ltr" style="text-align:right"></div>' +
+      '<div><label>رقم الطلب</label><input id="tf-order" type="number"></div>' +
+      '<div><label>الموضوع *</label><input id="tf-subject"></div>' +
+      '<div><label>الأولوية</label><select id="tf-priority"><option value="normal">عادية</option><option value="high">عالية</option><option value="urgent">عاجلة</option></select></div>' +
+      '<div><label>التصنيف</label><select id="tf-category">' + Object.keys(TICKET_CATEGORY).map(k => '<option value="' + k + '">' + TICKET_CATEGORY[k] + "</option>").join("") + "</select></div>" +
+      '</div><div style="margin-top:12px"><label style="font-size:13px;font-weight:700">تفاصيل الشكوى</label><textarea id="tf-message"></textarea></div>' +
+      '<div class="form-actions"><button class="btn btn-small" id="tf-save">فتح التذكرة</button><button class="btn-ghost btn-small" id="tf-cancel">إلغاء</button></div>';
+    card.classList.remove("hidden");
+    $("#tf-cancel").addEventListener("click", () => card.classList.add("hidden"));
+    $("#tf-save").addEventListener("click", async () => {
+      const payload = { source: $("#tf-source").value, name: $("#tf-name").value.trim(), phone: $("#tf-phone").value.trim(), order_id: $("#tf-order").value ? +$("#tf-order").value : null, subject: $("#tf-subject").value.trim(), message: $("#tf-message").value.trim(), priority: $("#tf-priority").value, category: $("#tf-category").value };
+      if (!payload.name || !payload.subject) { toast("املأ الاسم والموضوع"); return; }
+      try { await api("/api/admin/tickets", { method: "POST", body: JSON.stringify(payload) }); toast("تم فتح التذكرة", true); loadSupport(); }
+      catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    });
+  });
+  const ws = $("#wilayaSearch");
+  if (ws) ws.addEventListener("input", e => { wilayaSearch = e.target.value; renderWilayas(); });
+  const wab = $("#wilayaAddBtn");
+  if (wab) wab.addEventListener("click", async () => {
+    const name = $("#wilayaAddName").value.trim();
+    if (!name) { toast("اكتب اسم الولاية أولاً قبل إضافتها"); return; }
+    try { await api("/api/admin/wilayas/add", { method: "POST", body: JSON.stringify({ wilaya: name }) }); $("#wilayaAddName").value = ""; toast("تمت إضافة الولاية", true); loadWilayas(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  const was = $("#waSave");
+  if (was) was.addEventListener("click", async e => {
+    e.target.disabled = true;
+    const payload = { server_url: $("#waServerUrl").value.trim() };
+    if ($("#waAdminKey").value.trim()) payload.admin_key = $("#waAdminKey").value.trim();
+    if ($("#waGeminiKey").value.trim()) payload.gemini_api_key = $("#waGeminiKey").value.trim();
+    try {
+      const r = await api("/api/admin/whatsapp-link-settings", { method: "POST", body: JSON.stringify(payload) });
+      cache.waLink = r;
+      $("#waAdminKey").value = ""; $("#waGeminiKey").value = "";
+      loadSettings();
+      toast("تم حفظ الربط", true);
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    finally { e.target.disabled = false; }
+  });
+  const wat = $("#waTest");
+  if (wat) wat.addEventListener("click", async e => {
+    e.target.disabled = true;
+    const box = $("#waTestResult");
+    box.textContent = "جارٍ اختبار الاتصال…";
+    box.classList.remove("hidden");
+    try {
+      const r = await api("/api/admin/test-whatsapp-link", { method: "POST", body: "{}" });
+      box.textContent = r.ok ? "الاتصال يعمل ✓ — الخادم يستجيب" + (r.key_ok ? " والمفتاح صحيح ✓" : " — لكن المفتاح غير صحيح أو غير مُدخل") : "تعذّر الاتصال بالخادم: " + (r.detail || r.error || "");
+    } catch (err) { box.textContent = "تعذّر الاختبار: " + err.message; }
+    finally { e.target.disabled = false; }
+  });
+}
+bindOnce();
+
 
 /* ================= Init ================= */
 (async function init() {
