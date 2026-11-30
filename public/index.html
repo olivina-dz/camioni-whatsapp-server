@@ -2006,7 +2006,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
               <div class="phone-wrap">
                 <input type="tel" id="oPhone" placeholder="05 50 12 34 56" autocomplete="tel" inputmode="tel" />
               </div>
-              <span class="err">أدخل رقماً جزائرياً صحيحاً — كل الصيغ مقبولة: 05… أو +213… أو 00213… أو 213…</span>
+              <span class="err">أدخل رقم هاتفك العادي كاملاً كما هو — 10 أرقام تبدأ بـ 0 (05 أو 06 أو 07)، بدون رمز الدولة.</span>
               <span class="verify-err" id="sendCodeErr" role="alert"></span>
             </div>
             <button type="submit" class="btn btn-orange" id="orderSubmitBtn" style="width:100%;font-size:1.08rem">إرسال الطلب</button>
@@ -2361,7 +2361,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
       </div>
       <div class="field" id="df-phone">
         <label for="dPhone">رقم الهاتف (واتساب) <span class="req">*</span></label>
-        <input type="tel" id="dPhone" inputmode="tel" autocomplete="tel" placeholder="05 / 06 / 07 … أو +213" />
+        <input type="tel" id="dPhone" inputmode="tel" autocomplete="tel" placeholder="05 / 06 / 07 …" />
         <span class="err">أدخل رقم هاتف صحيحاً — سيصلك عليه رمز التحقق.</span>
       </div>
       <div class="form-2col">
@@ -2752,7 +2752,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
   /* ---------- التحقق من النماذج ---------- */
   function validPhone(v){
     var d = v.replace(/[\s-]/g, "");
-    return /^(\+213|00213|0)?[567]\d{8}$/.test(d);
+    return /^0[567]\d{8}$/.test(d);
   }
   function check(fieldId, ok){
     var f = document.getElementById(fieldId);
@@ -2780,12 +2780,12 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
     var MSG_SEND_FAIL = "تعذّر إرسال رمز التأكيد الآن. تحقق من الاتصال وحاول مرة أخرى.";
     var MSG_CODE_BAD = "الرمز غير صحيح أو انتهت صلاحيته. تحقق من الرمز وحاول مرة أخرى، أو اطلب رمزاً جديداً.";
     var MSG_WAIT = "انتظر 60 ثانية قبل طلب رمز جديد.";
-    /* تنظيف الرقم للخادم: بلا مسافات، وتُوحَّد كل الصيغ المقبولة إلى 213XXXXXXXXX
-       (المحلية 0…، و+213…، و00213…، و213… — كلها تصل إلى الخادم بنفس الشكل) */
+    /* العميل يكتب رقمه العادي فقط، يبدأ بـ 0 دائماً وبدون أي رمز دولة.
+       التحويل إلى الصيغة الدولية 213XXXXXXXXX يحدث هنا داخلياً عند الإرسال
+       إلى الخادم فقط، ولا يراه العميل ولا يُطلب منه أبداً. */
     function intlPhone(raw){
       var d = otpNorm(String(raw == null ? "" : raw));
-      if (d.indexOf("00213") === 0) d = "213" + d.slice(5);
-      else if (d.charAt(0) === "0") d = "213" + d.slice(1);
+      if (d.charAt(0) === "0") d = "213" + d.slice(1);
       return d;
     }
     function apiPost(path, body){
@@ -2946,7 +2946,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
         ok = check("f-date", val("oDate") !== "") && ok;
         ok = check("f-period", val("oPeriod") !== "") && ok;
       }
-      ok = check("f-phone", /^(\+213|00213|213|0)[567]\d{8}$/.test(val("oPhone").replace(/[\s()-]/g, ""))) && ok;
+      ok = check("f-phone", /^0[567]\d{8}$/.test(val("oPhone").replace(/[\s()-]/g, ""))) && ok;
       if (!ok) {
         var badField = orderForm.querySelector(".field.invalid");
         if (badField) {
@@ -3265,7 +3265,7 @@ var FR={
 "الاسم الكامل":"Nom complet",
 "من فضلك أدخل الاسم الكامل.":"Veuillez saisir le nom complet.",
 "رقم هاتفك":"Votre numéro de téléphone",
-"أدخل رقم هاتف جزائري صحيح (كل الصيغ مقبولة: 05… أو +213… أو 00213… أو 213…).":"Saisissez un numéro algérien valide (tous les formats acceptés : 05…, +213…, 00213… ou 213…).",
+"أدخل رقم هاتفك العادي كاملاً كما هو — 10 أرقام تبدأ بـ 0 (05 أو 06 أو 07)، بدون رمز الدولة.":"Entrez votre numéro habituel en entier, tel quel — 10 chiffres commençant par 0 (05, 06 ou 07), sans indicatif de pays.",
 "نوع البضاعة":"Type de marchandise",
 "اذكر نوع البضاعة المراد نقلها.":"Indiquez le type de marchandise à transporter.",
 "الوزن التقريبي (اختياري)":"Poids approximatif (optionnel)",
@@ -3860,7 +3860,7 @@ window.CAMIONI_I18N.en={
 "الاسم الكامل":"Full name",
 "من فضلك أدخل الاسم الكامل.":"Please enter your full name.",
 "رقم هاتفك":"Your phone number",
-"أدخل رقم هاتف جزائري صحيح (كل الصيغ مقبولة: 05… أو +213… أو 00213… أو 213…).":"Enter a valid Algerian number (all formats accepted: 05…, +213…, 00213… or 213…).",
+"أدخل رقم هاتفك العادي كاملاً كما هو — 10 أرقام تبدأ بـ 0 (05 أو 06 أو 07)، بدون رمز الدولة.":"Enter your usual number in full, exactly as it is — 10 digits starting with 0 (05, 06 or 07), no country code.",
 "نوع البضاعة":"Type of goods",
 "اذكر نوع البضاعة المراد نقلها.":"State the type of goods to be transported.",
 "الوزن التقريبي (اختياري)":"Approximate weight (optional)",
@@ -4018,7 +4018,7 @@ var cur=1, maxReached=1;
    المركبة» — ما دامت هي قيمة حقل المركبة يبقى الطلب في وضع الطلب المباشر */
 var directVehVal="";
 function val(id){var e=document.getElementById(id);return e?e.value.trim():"";}
-function phoneOk(v){var d=v.replace(/[\s-]/g,"");return /^(\+213|00213|0)?[567]\d{8}$/.test(d);}
+function phoneOk(v){var d=v.replace(/[\s-]/g,"");return /^0[567]\d{8}$/.test(d);}
 function setInv(fid,bad){var f=document.getElementById(fid);if(f)f.classList.toggle("invalid",bad);return !bad;}
 /* وصف البضاعة لا يُقبل بأقل من كلمتين: كلمة واحدة أو فراغ لا يكفي للانتقال ولا للإرسال */
 function goodsTwoWords(){var t=val("oGoods"); if(!t)return false; return t.split(/\s+/).filter(function(w){return w.length>0;}).length>=2;}
@@ -4153,7 +4153,7 @@ if(catGrid){catGrid.addEventListener("click",function(e){
   /* لا انتقال تلقائي: يبقى العميل في هذه الخطوة، وينتقل بنفسه بالضغط على «التالي» */
 });}
 /* ----- أدوات خطوات الطلب الجديدة ----- */
-function phone9(v){var d=v.replace(/[\s()-]/g,"");return /^(\+213|00213|213|0)[567]\d{8}$/.test(d);}
+function phone9(v){var d=v.replace(/[\s()-]/g,"");return /^0[567]\d{8}$/.test(d);}
 function parseTonnesToKg(txt){
   var t=(""+(txt||"")).replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);}).replace(/,/g,".");
   var m=t.match(/\d+(?:\.\d+)?/); if(!m)return null;
@@ -5157,7 +5157,7 @@ goTo(1,false);
   I.fr["طوال اليوم"]="Toute la journée"; I.en["طوال اليوم"]="All day";
   I.fr["معلومات"]="Informations"; I.en["معلومات"]="Information";
   I.fr["اكتب رقم هاتفك ليتمكن الناقل من التواصل معك بخصوص طلبك"]="Écrivez votre numéro de téléphone pour que le transporteur puisse vous contacter au sujet de votre demande"; I.en["اكتب رقم هاتفك ليتمكن الناقل من التواصل معك بخصوص طلبك"]="Enter your phone number so the carrier can contact you about your order";
-  I.fr["أدخل رقماً جزائرياً صحيحاً — كل الصيغ مقبولة: 05… أو +213… أو 00213… أو 213…"]="Entrez un numéro algérien valide — tous les formats sont acceptés : 05…, +213…, 00213… ou 213…"; I.en["أدخل رقماً جزائرياً صحيحاً — كل الصيغ مقبولة: 05… أو +213… أو 00213… أو 213…"]="Enter a valid Algerian number — all formats accepted: 05…, +213…, 00213… or 213…";
+  I.fr["أدخل رقم هاتفك العادي كاملاً كما هو — 10 أرقام تبدأ بـ 0 (05 أو 06 أو 07)، بدون رمز الدولة."]="Entrez votre numéro habituel en entier, tel quel — 10 chiffres commençant par 0 (05, 06 ou 07), sans indicatif de pays."; I.en["أدخل رقم هاتفك العادي كاملاً كما هو — 10 أرقام تبدأ بـ 0 (05 أو 06 أو 07)، بدون رمز الدولة."]="Enter your usual number in full, exactly as it is — 10 digits starting with 0 (05, 06 or 07), no country code.";
   I.fr["إرسال الطلب"]="Envoyer la demande"; I.en["إرسال الطلب"]="Send the order";
   I.fr["أكّد أنك أنت"]="Confirmez que c'est vous"; I.en["أكّد أنك أنت"]="Confirm that it's you";
   I.fr["أدخل الرمز المكوّن من 4 أرقام الذي أرسلناه عبر واتساب."]="Entrez le code à 4 chiffres que nous vous avons envoyé via WhatsApp."; I.en["أدخل الرمز المكوّن من 4 أرقام الذي أرسلناه عبر واتساب."]="Enter the 4-digit code we sent you via WhatsApp.";
@@ -5418,11 +5418,11 @@ goTo(1,false);
   function normDigits(s){
     return String(s == null ? "" : s).replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "");
   }
-  /* توحيد الرقم للخادم: كل الصيغ المقبولة تصبح 213XXXXXXXXX */
+  /* السائق يكتب رقمه العادي فقط، يبدأ بـ 0 دائماً وبدون أي رمز دولة.
+     التحويل إلى 213XXXXXXXXX يحدث داخلياً عند الإرسال إلى الخادم فقط. */
   function intlPhone(raw){
     var d = normDigits(raw);
-    if (d.indexOf("00213") === 0) d = "213" + d.slice(5);
-    else if (d.charAt(0) === "0") d = "213" + d.slice(1);
+    if (d.charAt(0) === "0") d = "213" + d.slice(1);
     return d;
   }
   /* الخادم يشترط الصيغة المحلية 0XXXXXXXXX في حقل هاتف التسجيل */
@@ -5590,7 +5590,7 @@ goTo(1,false);
     /* التحقق بعد التوحيد بـ normDigits: الأرقام العربية المشرقية (٠-٩) من لوحات
        الهاتف تتحول إلى لاتينية، وتُحذف المسافات والرموز وعلامات الاتجاه الخفية
        عند اللصق من جهات الاتصال — فلا يُرفض أي رقم صحيح بسبب طريقة كتابته. */
-    chk("df-phone", $("dPhone"), /^(00213|213|0)?[567]\d{8}$/.test(normDigits($("dPhone").value)));
+    chk("df-phone", $("dPhone"), /^0[567]\d{8}$/.test(normDigits($("dPhone").value)));
     chk("df-wilaya", $("dWilaya"), !!$("dWilaya").value);
     chk("df-commune", $("dCommune"), !!$("dCommune").value);
     chk("df-vehicle", $("dVehicle"), !!$("dVehicle").value);
