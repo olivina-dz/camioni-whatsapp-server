@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم كاميوني</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:#f3f4f6;color:#1f2937;font-size:15px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #f97316;outline-offset:0;border-color:#f97316}
+.btn{background:#f97316;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700}
+.btn:hover{background:#ea580c}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-ghost{background:#fff;color:#0b2a4a;border:1px solid #d1d5db;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700}
+.btn-ghost:hover{background:#f3f4f6}
+.btn-danger{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
+.btn-small{padding:6px 12px;font-size:13px}
+.btn-green{background:#16a34a;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
+.hidden{display:none!important}
+/* ===== Login ===== */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.1);padding:36px 32px;width:100%;max-width:380px;text-align:center}
+.login-card h1{color:#0b2a4a;font-size:26px;margin-bottom:6px}
+.login-card p{color:#6b7280;margin-bottom:24px;font-size:14px}
+.login-card input{text-align:center;letter-spacing:1px;margin-bottom:14px}
+.login-error{color:#dc2626;font-size:14px;min-height:20px;margin-bottom:8px}
+/* ===== App layout ===== */
+#app{display:flex;min-height:100vh}
+.sidebar{width:250px;background:#0b2a4a;color:#fff;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column}
+.sidebar .brand{padding:20px 18px;font-size:22px;font-weight:800;border-bottom:1px solid rgba(255,255,255,.12)}
+.sidebar .brand small{display:block;font-size:12px;font-weight:400;color:#93c5fd;margin-top:2px}
+.sidebar nav{flex:1;padding:12px 10px;overflow-y:auto}
+.sidebar nav button{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;border:none;color:#dbeafe;text-align:right;padding:11px 12px;border-radius:8px;font-size:15px;margin-bottom:2px}
+.sidebar nav button:hover{background:rgba(255,255,255,.08)}
+.sidebar nav button.active{background:#f97316;color:#fff}
+.badge{background:#dc2626;color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:2px 8px;min-width:22px;text-align:center}
+.sidebar nav button.active .badge{background:#fff;color:#dc2626}
+.sidebar .logout{padding:14px}
+.sidebar .logout button{width:100%;background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:9px;font-size:14px}
+.sidebar .logout button:hover{background:rgba(255,255,255,.1)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{background:#0b2a4a;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.topbar h2{font-size:20px}
+.bell{position:relative;background:transparent;border:none;color:#fff;font-size:22px;padding:4px 8px}
+.bell .badge{position:absolute;top:-2px;left:-2px}
+.content{padding:24px;max-width:1200px;width:100%;margin:0 auto}
+.section{display:none}
+.section.active{display:block}
+.section h3{color:#0b2a4a;margin-bottom:16px;font-size:19px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px;margin-bottom:20px}
+.muted{color:#6b7280;font-size:13px}
+.empty{text-align:center;color:#6b7280;padding:32px 16px}
+/* ===== Overview cards ===== */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px}
+.stat-card .num{font-size:30px;font-weight:800;color:#0b2a4a}
+.stat-card .lbl{color:#6b7280;font-size:13px;margin-top:4px}
+.stat-card.warn .num{color:#ea580c}
+.stat-card.bad .num{color:#dc2626}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.result{margin-top:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;font-size:14px;white-space:pre-wrap}
+/* ===== Drivers ===== */
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.toolbar input,.toolbar select{max-width:280px}
+.driver-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.driver-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;border:2px solid transparent}
+.driver-card.is-new{border-color:#dc2626}
+.driver-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.photo{width:64px;height:64px;border-radius:50%;background:#e5e7eb;color:#6b7280;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden;border:2px solid #d1d5db}
+.photo img{width:100%;height:100%;object-fit:cover}
+.driver-head .name{font-weight:800;font-size:16px;color:#0b2a4a}
+.driver-head .phone{color:#6b7280;font-size:13px;direction:ltr;text-align:right}
+.new-badge{background:#dc2626;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:8px}
+.driver-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;margin-bottom:12px}
+.driver-card dt{color:#6b7280}
+.driver-card dd{font-weight:600}
+.driver-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.driver-actions select{width:auto;flex:1;min-width:130px;padding:6px 8px}
+.status-available{color:#16a34a;font-weight:700}
+.status-suspended{color:#ea580c;font-weight:700}
+.status-blocked{color:#dc2626;font-weight:700}
+/* ===== Forms ===== */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.form-grid label{display:block;font-size:13px;color:#374151;margin-bottom:4px;font-weight:700}
+.form-grid>div{margin-bottom:4px}
+.form-actions{margin-top:16px;display:flex;gap:10px}
+/* ===== Docs ===== */
+.doc-driver{margin-bottom:24px}
+.doc-driver>h4{color:#0b2a4a;font-size:17px;margin-bottom:4px}
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:12px}
+.doc-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px;border:2px solid transparent}
+.doc-card.st-pending{border-color:#f59e0b}
+.doc-card.st-approved{border-color:#16a34a}
+.doc-card.st-rejected{border-color:#dc2626}
+.doc-card h5{color:#0b2a4a;font-size:15px;margin-bottom:6px}
+.doc-card .meta{font-size:13px;color:#4b5563;margin-bottom:6px}
+.doc-card .meta b{color:#111827}
+.doc-viewer{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;overflow:auto;max-height:420px;text-align:center;margin:10px 0}
+.doc-viewer img{max-width:none;display:block;margin:0 auto}
+.doc-viewer embed,.doc-viewer iframe{width:100%;height:400px;border:none}
+.zoom-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.zoom-row button{background:#e5e7eb;border:none;border-radius:6px;padding:5px 10px;font-size:13px;font-weight:700}
+.zoom-row span{font-size:13px;color:#374151;min-width:44px;text-align:center}
+.warn-line{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
+.doc-status{font-size:13px;font-weight:700}
+.doc-status.pending{color:#b45309}.doc-status.approved{color:#16a34a}.doc-status.rejected{color:#dc2626}
+.expiry-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.expiry-row input{width:auto}
+.expiry-row label{font-size:13px;color:#374151;white-space:nowrap}
+/* ===== Notifications ===== */
+.notif{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 18px;margin-bottom:10px;border-right:4px solid #e5e7eb}
+.notif.unseen{border-right-color:#f97316;background:#fff7ed}
+.notif .t{font-weight:800;color:#0b2a4a}
+.notif .b{font-size:14px;color:#374151;margin-top:4px}
+.notif .time{font-size:12px;color:#9ca3af;margin-top:6px}
+/* ===== Alerts ===== */
+.alert-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;margin-bottom:12px}
+.alert-card .head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{font-size:12px;font-weight:700;border-radius:20px;padding:4px 12px}
+.chip.active{background:#dcfce7;color:#166534}
+.chip.resolved{background:#fee2e2;color:#991b1b}
+/* ===== Tables ===== */
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+th,td{padding:12px 14px;text-align:right;border-bottom:1px solid #e5e7eb;font-size:14px}
+th{background:#0b2a4a;color:#fff}
+tr:last-child td{border-bottom:none}
+.switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;top:0;right:0;left:0;bottom:0;background:#d1d5db;transition:.2s;border-radius:26px}
+.slider:before{position:absolute;content:"";height:20px;width:20px;right:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%}
+.switch input:checked+.slider{background:#16a34a}
+.switch input:checked+.slider:before{transform:translateX(-20px)}
+/* ===== Toast ===== */
+#toast{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:#dc2626;color:#fff;padding:12px 22px;border-radius:10px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:100;display:none;max-width:90vw;text-align:center}
+#toast.ok{background:#16a34a}
+@media(max-width:768px){
+  .sidebar{width:200px}
+  .content{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Login ===== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>كاميوني</h1>
+    <p>لوحة تحكم الإدارة — أدخل مفتاح الإدارة للدخول</p>
+    <form id="loginForm">
+      <input type="password" id="adminKeyInput" placeholder="مفتاح الإدارة" autocomplete="current-password" required>
+      <div class="login-error" id="loginError"></div>
+      <button type="submit" class="btn" style="width:100%">دخول</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== App ===== -->
+<div id="app" class="hidden">
+  <aside class="sidebar">
+    <div class="brand">كاميوني<small>لوحة تحكم الإدارة</small></div>
+    <nav id="sideNav">
+      <button data-section="dashboard" class="active">لوحة التحكم</button>
+      <button data-section="drivers">السائقون</button>
+      <button data-section="docs">توثيق السائقين</button>
+      <button data-section="notifications">الإشعارات <span class="badge hidden" id="navNotifBadge">0</span></button>
+      <button data-section="road">مساعد الطريق</button>
+      <button data-section="orders">الطلبات</button>
+      <button data-section="customers">الزبائن</button>
+      <button data-section="wilayas">الولايات</button>
+      <button data-section="reports">التقارير</button>
+      <button data-section="settings">الإعدادات</button>
+    </nav>
+    <div class="logout"><button id="logoutBtn">تسجيل الخروج</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h2 id="sectionTitle">لوحة التحكم</h2>
+      <button class="bell" id="bellBtn" title="الإشعارات">🔔<span class="badge hidden" id="bellBadge">0</span></button>
+    </header>
+    <div class="content">
+
+      <section id="sec-dashboard" class="section active">
+        <div class="cards" id="overviewCards"></div>
+        <div class="card">
+          <h3>عمليات</h3>
+          <div class="row">
+            <button class="btn" id="importBtn">استيراد تسجيلات الموقع</button>
+            <button class="btn-ghost" id="scanWeatherBtn">فحص الطقس الآن</button>
+          </div>
+          <div id="opResult" class="result hidden"></div>
+        </div>
+      </section>
+
+      <section id="sec-drivers" class="section">
+        <div class="toolbar">
+          <input type="search" id="driverSearch" placeholder="بحث بالاسم أو رقم الهاتف...">
+          <select id="driverWilayaFilter"><option value="">كل الولايات</option></select>
+          <button class="btn" id="addDriverBtn">إضافة سائق</button>
+        </div>
+        <div class="card hidden" id="addDriverCard">
+          <h3>سائق جديد</h3>
+          <div class="form-grid">
+            <div><label>الاسم الكامل *</label><input id="ndName" placeholder="اسم السائق"></div>
+            <div><label>رقم الهاتف *</label><input id="ndPhone" placeholder="05 / 06 / 07 ........" dir="ltr" style="text-align:right"></div>
+            <div><label>الولاية *</label><select id="ndWilaya"></select></div>
+            <div><label>البلدية</label><input id="ndCommune" placeholder="البلدية"></div>
+            <div><label>نوع المركبة</label><input id="ndVehicle" list="vehicleList" placeholder="نوع المركبة"></div>
+            <div><label>ملاحظات</label><input id="ndNotes" placeholder="ملاحظات"></div>
+          </div>
+          <datalist id="vehicleList"></datalist>
+          <div class="form-actions">
+            <button class="btn" id="ndSave">حفظ السائق</button>
+            <button class="btn-ghost" id="ndCancel">إلغاء</button>
+          </div>
+        </div>
+        <div class="driver-grid" id="driverGrid"></div>
+        <div class="empty hidden" id="driversEmpty">لا توجد نتائج مطابقة</div>
+      </section>
+
+      <section id="sec-docs" class="section">
+        <div id="docsContainer"></div>
+        <div class="empty hidden" id="docsEmpty">لا توجد وثائق بعد</div>
+      </section>
+
+      <section id="sec-notifications" class="section">
+        <div class="row" style="margin-bottom:16px">
+          <button class="btn" id="markAllSeenBtn">تحديد الكل كمقروء</button>
+        </div>
+        <div id="notifList"></div>
+        <div class="empty hidden" id="notifEmpty">لا توجد إشعارات بعد</div>
+      </section>
+
+      <section id="sec-road" class="section">
+        <div class="card">
+          <h3>تنبيه يدوي جديد</h3>
+          <div class="form-grid">
+            <div><label>السائق</label><select id="raDriver"><option value="">بدون سائق — رصدته الإدارة</option></select></div>
+            <div><label>الولاية *</label><select id="raWilaya"></select></div>
+            <div><label>نوع التبليغ *</label><select id="raKind"></select></div>
+            <div><label>نصف القطر (كم)</label><input id="raRadius" type="number" min="1" max="200" value="75"></div>
+            <div><label>الخطورة</label><select id="raSeverity"><option value="warning">تحذير</option><option value="info">معلومة</option><option value="danger">خطر</option></select></div>
+            <div><label>تفاصيل الموقع</label><input id="raLocation" placeholder="تفاصيل الموقع (اختياري)"></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="raCreate">إرسال التنبيه</button></div>
+        </div>
+        <div id="alertsList"></div>
+        <div class="empty hidden" id="alertsEmpty">لا توجد تنبيهات بعد</div>
+      </section>
+
+      <section id="sec-orders" class="section">
+        <div class="card"><div id="ordersTable"></div></div>
+      </section>
+
+      <section id="sec-customers" class="section">
+        <div class="card"><div id="customersTable"></div></div>
+      </section>
+
+      <section id="sec-wilayas" class="section">
+        <div class="card">
+          <p class="muted" style="margin-bottom:14px">تحكم في فتح طلبات الزبائن وتسجيل السائقين لكل ولاية.</p>
+          <table>
+            <thead><tr><th>الولاية</th><th>طلبات الزبائن</th><th>تسجيل السائقين</th></tr></thead>
+            <tbody id="wilayaRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-reports" class="section">
+        <div class="cards" id="reportCards"></div>
+        <div class="card"><h3>السائقون حسب الولاية (أعلى 10)</h3><div id="driversByWilaya"></div></div>
+        <div class="card"><h3>التنبيهات حسب النوع</h3><div id="alertsByKind"></div></div>
+      </section>
+
+      <section id="sec-settings" class="section">
+        <div class="card">
+          <h3>إعدادات حساب التكلفة</h3>
+          <div class="form-grid">
+            <div><label>سعر الديزل (دج/لتر)</label><input id="csDiesel" type="number" step="0.01"></div>
+            <div><label>سعر البنزين (دج/لتر)</label><input id="csPetrol" type="number" step="0.01"></div>
+            <div><label>سعر الغاز GPL (دج/لتر)</label><input id="csLpg" type="number" step="0.01"></div>
+            <div><label>سعر الكهرباء (دج)</label><input id="csElectric" type="number" step="0.01"></div>
+            <div><label>استهلاك الديزل (لتر/100كم)</label><input id="csConsDiesel" type="number" step="0.1"></div>
+            <div><label>استهلاك البنزين (لتر/100كم)</label><input id="csConsPetrol" type="number" step="0.1"></div>
+            <div><label>استهلاك الغاز GPL (لتر/100كم)</label><input id="csConsLpg" type="number" step="0.1"></div>
+            <div><label>استهلاك الكهرباء</label><input id="csConsElectric" type="number" step="0.1"></div>
+            <div><label>الأجر اليومي المعتاد (دج)</label><input id="csWage" type="number" step="1"></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="csSave">حفظ الإعدادات</button></div>
+        </div>
+        <div class="card">
+          <h3>نسخة احتياطية</h3>
+          <p class="muted" style="margin-bottom:12px">تنزيل نسخة كاملة من بيانات لوحة التحكم بصيغة JSON.</p>
+          <button class="btn-ghost" id="exportBtn">تنزيل نسخة احتياطية</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+const KEY = "camioni_admin_key";
+let adminKey = sessionStorage.getItem(KEY) || "";
+let cache = { drivers: [], documents: [], notifications: [], alerts: [], wilayas: [], overview: null, calc: null, orders: [], customers: [] };
+let toastTimer = null;
+
+function toast(msg, ok) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = ok ? "ok" : "";
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, 4500);
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fmtDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return esc(String(iso).slice(0, 10));
+  return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
+}
+function fmtDateTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return "—";
+  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+  return fmtDate(iso) + " " + hh + ":" + mm;
+}
+function isNewDriver(d) {
+  if (!d || d.status !== "suspended" || !d.created_at) return false;
+  return (Date.now() - new Date(d.created_at).getTime()) < 7 * 24 * 3600 * 1000;
+}
+
+/* ================= API ================= */
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = { "x-admin-key": adminKey };
+  if (opts.body && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  let res;
+  try {
+    res = await fetch(path, { method: opts.method || "GET", headers, body: opts.body });
+  } catch (e) {
+    throw new Error("تعذر الاتصال بالخادم — تحقق من الاتصال بالإنترنت");
+  }
+  if (res.status === 401) { logout(); throw new Error("unauthorized"); }
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* non-JSON (file bytes handled elsewhere) */ }
+  if (!res.ok || (data && data.ok === false)) {
+    const code = (data && data.error) || ("خطأ " + res.status);
+    throw new Error(apiErrorMessage(code));
+  }
+  return data;
+}
+function apiErrorMessage(code) {
+  const map = {
+    duplicate_phone: "رقم الهاتف مسجل من قبل",
+    invalid_phone: "رقم الهاتف غير صحيح (يجب أن يبدأ بـ 05 أو 06 أو 07 ويتكون من 10 أرقام)",
+    not_found: "العنصر غير موجود",
+    already_seeded: "البيانات موجودة مسبقاً",
+    invalid_file_type: "نوع الملف غير مقبول",
+    file_too_large: "حجم الملف كبير جداً (الحد 10 ميغابايت)",
+    missing_admin_key: "مفتاح الإدارة غير مضبوط على الخادم",
+    invalid_admin_key: "المفتاح غير صحيح"
+  };
+  return map[code] || ("حدث خطأ: " + code);
+}
+async function apiBlob(path) {
+  const res = await fetch(path, { headers: { "x-admin-key": adminKey } });
+  if (res.status === 401) { logout(); throw new Error("unauthorized"); }
+  if (!res.ok) throw new Error("تعذر تحميل الملف");
+  return res.blob();
+}
+
+/* ================= Auth / nav ================= */
+function showLogin() {
+  $("#loginScreen").classList.remove("hidden");
+  $("#app").classList.add("hidden");
+}
+function showApp() {
+  $("#loginScreen").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+}
+function logout() {
+  adminKey = "";
+  sessionStorage.removeItem(KEY);
+  showLogin();
+  $("#loginError").textContent = "";
+}
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const key = $("#adminKeyInput").value.trim();
+  if (!key) return;
+  const btn = e.target.querySelector("button");
+  btn.disabled = true;
+  $("#loginError").textContent = "";
+  adminKey = key;
+  try {
+    const data = await api("/api/admin/overview");
+    cache.overview = data.overview;
+    sessionStorage.setItem(KEY, key);
+    showApp();
+    await loadAll();
+    renderOverview();
+  } catch (err) {
+    adminKey = "";
+    if (err.message === "unauthorized") $("#loginError").textContent = "المفتاح غير صحيح";
+    else $("#loginError").textContent = err.message;
+  } finally { btn.disabled = false; }
+});
+$("#logoutBtn").addEventListener("click", logout);
+$("#bellBtn").addEventListener("click", () => showSection("notifications"));
+
+const SECTION_TITLES = {
+  dashboard: "لوحة التحكم", drivers: "السائقون", docs: "توثيق السائقين",
+  notifications: "الإشعارات", road: "مساعد الطريق", orders: "الطلبات",
+  customers: "الزبائن", wilayas: "الولايات", reports: "التقارير", settings: "الإعدادات"
+};
+function showSection(name) {
+  document.querySelectorAll("#sideNav button").forEach(b => b.classList.toggle("active", b.dataset.section === name));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  $("#sec-" + name).classList.add("active");
+  $("#sectionTitle").textContent = SECTION_TITLES[name] || "";
+  const loaders = { dashboard: loadOverview, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, road: loadRoad, orders: loadOrders, customers: loadCustomers, wilayas: loadWilayas, reports: renderReports, settings: loadCalc };
+  if (loaders[name]) loaders[name]();
+}
+document.querySelectorAll("#sideNav button").forEach(b => b.addEventListener("click", () => showSection(b.dataset.section)));
+
+/* ================= Shared loads ================= */
+async function loadAll() {
+  try {
+    const [d, n, a, w] = await Promise.all([
+      api("/api/admin/drivers"), api("/api/admin/notifications"),
+      api("/api/admin/road-alerts"), api("/api/admin/wilayas")
+    ]);
+    cache.drivers = d.drivers || [];
+    cache.notifications = n.notifications || [];
+    cache.alerts = a.alerts || [];
+    cache.wilayas = w.settings || [];
+    updateBell(n.unseen_count || 0);
+    fillWilayaSelects();
+    fillDriverSelects();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function updateBell(count) {
+  [["#bellBadge", count], ["#navNotifBadge", count]].forEach(([sel, c]) => {
+    const el = $(sel);
+    el.textContent = c;
+    el.classList.toggle("hidden", !c);
+  });
+}
+const WILAYA_FALLBACK = ["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة"];
+const VEHICLES = ["هاربين مكشوفة","هاربين مغطاة","هاربين كابينة مزدوجة","فورقون عادي","فورقون طويل","شاحنة جانبية (حتى 5 طن)","شاحنة مسطحة (حتى 16 طن)","شاحنة حاوية","شاحنة مبردة صغيرة","شاحنة مبردة متوسطة","شاحنة مبردة كبيرة","صهريج ماء","صهريج وقود","شاحنة شفط مياه الصرف","شاحنة قلابة","رافعة شوكية","مركبة ثلاثية العجلات","شانغي","سطحية لنقل السيارات","رافعة سحب"];
+const DOC_LABELS = { licence: "رخصة القيادة", grey_card: "البطاقة الرمادية", insurance: "التأمين", technical_inspection: "الفحص التقني", personal_photo: "صورة شخصية", power_of_attorney: "توكيل" };
+const KIND_LABELS = { traffic_jam: "ازدحام مروري", accident: "حادث", checkpoint: "نقطة تفتيش أمنية", landslide: "انزلاق أرضي", snow: "ثلج", rain: "مطر", fog: "ضباب", ice: "جليد", flood: "فيضان", strong_wind: "رياح قوية", road_closed: "طريق مغلقة" };
+function wilayaNames() {
+  return cache.wilayas.length ? cache.wilayas.map(w => w.wilaya) : WILAYA_FALLBACK;
+}
+function fillWilayaSelects() {
+  const names = wilayaNames();
+  const opts = names.map(w => '<option value="' + esc(w) + '">' + esc(w) + "</option>").join("");
+  $("#driverWilayaFilter").innerHTML = '<option value="">كل الولايات</option>' + opts;
+  $("#ndWilaya").innerHTML = opts;
+  $("#raWilaya").innerHTML = opts;
+  $("#vehicleList").innerHTML = VEHICLES.map(v => "<option value=\"" + esc(v) + "\">").join("");
+}
+function fillDriverSelects() {
+  const sorted = [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+  $("#raDriver").innerHTML = '<option value="">بدون سائق — رصدته الإدارة</option>' +
+    sorted.map(d => '<option value="' + d.id + '">' + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
+  $("#raKind").innerHTML = Object.keys(KIND_LABELS).map(k => '<option value="' + k + '">' + KIND_LABELS[k] + "</option>").join("");
+}
+
+/* ================= Dashboard ================= */
+function statCard(num, lbl, cls) {
+  return '<div class="stat-card ' + (cls || "") + '"><div class="num">' + num + '</div><div class="lbl">' + lbl + "</div></div>";
+}
+function renderOverview() {
+  const o = cache.overview;
+  if (!o) return;
+  $("#overviewCards").innerHTML =
+    statCard(o.drivers_total, "مجموع السائقين") +
+    statCard(o.drivers_available, "سائقون متاحون", "warn") +
+    statCard(o.drivers_suspended, "سائقون موقوفون مؤقتاً") +
+    statCard(o.docs_pending, "وثائق بانتظار المراجعة", "bad") +
+    statCard(o.notifications_unseen, "إشعارات غير مقروءة", "bad") +
+    statCard(o.alerts_active, "تنبيهات طريق نشطة", "warn") +
+    statCard(o.orders_new, "طلبات جديدة") +
+    statCard(o.orders_total, "مجموع الطلبات");
+}
+async function loadOverview() {
+  try {
+    const data = await api("/api/admin/overview");
+    cache.overview = data.overview;
+    renderOverview();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+$("#importBtn").addEventListener("click", async e => {
+  const btn = e.target; btn.disabled = true;
+  try {
+    const r = await api("/api/admin/import-registrations", { method: "POST", body: "{}" });
+    const lines = ["تم الاستيراد: " + r.imported + " سائق", "تم تخطيهم (موجودون): " + (r.skipped_existing || 0), "وثائق مرفقة: " + (r.docs_attached || 0)];
+    if (r.details && r.details.length) lines.push("", ...r.details.map(d => (typeof d === "string" ? d : JSON.stringify(d))));
+    const box = $("#opResult");
+    box.textContent = lines.join("\n");
+    box.classList.remove("hidden");
+    toast("تم الاستيراد بنجاح", true);
+    await loadAll(); renderOverview();
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  finally { btn.disabled = false; }
+});
+$("#scanWeatherBtn").addEventListener("click", async e => {
+  const btn = e.target; btn.disabled = true;
+  try {
+    const r = await api("/api/admin/scan-weather", { method: "POST", body: "{}" });
+    const box = $("#opResult");
+    box.textContent = "فحص الطقس: تنبيهات جديدة " + (r.created || 0) + " — محدَّثة " + (r.refreshed || 0) + " — تم حلها " + (r.resolved || 0) + " — سائقون تم تحذيرهم " + (r.warned || 0);
+    box.classList.remove("hidden");
+    toast("تم فحص الطقس", true);
+    await loadAll();
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  finally { btn.disabled = false; }
+});
+
+/* ================= Drivers ================= */
+const STATUS_LABELS = { available: "متاح", suspended: "موقوف مؤقتاً", blocked: "موقوف نهائياً" };
+function photoHtml(driver) {
+  return '<div class="photo" id="photo-' + driver.id + '"><span>👤</span></div>';
+}
+async function loadPhoto(driverId) {
+  try {
+    const blob = await apiBlob("/api/admin/photo/" + driverId);
+    const url = URL.createObjectURL(blob);
+    const el = document.getElementById("photo-" + driverId);
+    if (el) el.innerHTML = '<img src="' + url + '" alt="صورة السائق">';
+  } catch (e) { /* 404 → keep placeholder */ }
+}
+function renderDrivers() {
+  const q = ($("#driverSearch").value || "").trim();
+  const wf = $("#driverWilayaFilter").value;
+  const list = cache.drivers.filter(d => {
+    if (wf && d.wilaya !== wf) return false;
+    if (q && !(String(d.name || "").includes(q) || String(d.phone || "").includes(q))) return false;
+    return true;
+  });
+  $("#driversEmpty").classList.toggle("hidden", list.length > 0);
+  $("#driverGrid").innerHTML = list.map(d => {
+    const isNew = isNewDriver(d);
+    return '<div class="driver-card' + (isNew ? " is-new" : "") + '" data-id="' + d.id + '">' +
+      (isNew ? '<span class="new-badge">جديد — يحتاج مراجعة</span>' : "") +
+      '<div class="driver-head">' + photoHtml(d) +
+        '<div><div class="name">' + esc(d.name) + '</div><div class="phone">' + esc(d.phone) + "</div></div></div>" +
+      "<dl>" +
+      "<dt>الولاية</dt><dd>" + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</dd>" +
+      "<dt>المركبة</dt><dd>" + esc(d.vehicle_type || "—") + "</dd>" +
+      "<dt>رمز الإحالة</dt><dd dir=\"ltr\" style=\"text-align:right\">" + esc(d.referral_code || "—") + "</dd>" +
+      "<dt>الحالة</dt><dd class=\"status-" + esc(d.status) + "\">" + (STATUS_LABELS[d.status] || esc(d.status)) + "</dd>" +
+      (d.notes ? "<dt>ملاحظات</dt><dd>" + esc(d.notes) + "</dd>" : "") +
+      "<dt>تاريخ التسجيل</dt><dd>" + fmtDate(d.created_at) + "</dd>" +
+      "</dl>" +
+      '<div class="driver-actions">' +
+        '<select class="status-select" data-id="' + d.id + '">' +
+          Object.keys(STATUS_LABELS).map(s => '<option value="' + s + '"' + (d.status === s ? " selected" : "") + ">" + STATUS_LABELS[s] + "</option>").join("") +
+        "</select>" +
+        '<button class="btn-ghost btn-small edit-btn" data-id="' + d.id + '">تعديل</button>' +
+        '<button class="btn-danger btn-small delete-btn" data-id="' + d.id + '">حذف</button>' +
+      "</div>" +
+      '<div class="edit-form hidden" id="edit-' + d.id + '"></div>' +
+    "</div>";
+  }).join("");
+  list.forEach(d => loadPhoto(d.id));
+  document.querySelectorAll(".status-select").forEach(sel => sel.addEventListener("change", async e => {
+    const id = e.target.dataset.id, status = e.target.value;
+    try {
+      await api("/api/admin/drivers/" + id, { method: "PATCH", body: JSON.stringify({ status }) });
+      const d = cache.drivers.find(x => String(x.id) === String(id));
+      if (d) d.status = status;
+      toast("تم تحديث الحالة", true);
+      renderDrivers();
+    } catch (err) { if (err.message !== "unauthorized") { toast(err.message); renderDrivers(); } }
+  }));
+  document.querySelectorAll(".edit-btn").forEach(b => b.addEventListener("click", () => openEditForm(+b.dataset.id)));
+  document.querySelectorAll(".delete-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.id;
+    const d = cache.drivers.find(x => x.id === id);
+    if (!confirm("هل أنت متأكد من حذف السائق «" + (d ? d.name : id) + "» وجميع وثائقه؟")) return;
+    try {
+      await api("/api/admin/drivers/" + id, { method: "DELETE" });
+      cache.drivers = cache.drivers.filter(x => x.id !== id);
+      toast("تم حذف السائق", true);
+      renderDrivers(); fillDriverSelects();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+function openEditForm(id) {
+  const d = cache.drivers.find(x => x.id === id);
+  if (!d) return;
+  const box = $("#edit-" + id);
+  const names = wilayaNames();
+  box.innerHTML =
+    '<div class="form-grid" style="margin-top:12px">' +
+    '<div><label>الاسم الكامل</label><input id="e-name-' + id + '" value="' + esc(d.name || "") + '"></div>' +
+    '<div><label>رقم الهاتف</label><input id="e-phone-' + id + '" value="' + esc(d.phone || "") + '" dir="ltr" style="text-align:right"></div>' +
+    '<div><label>الولاية</label><select id="e-wilaya-' + id + '">' + names.map(w => '<option' + (d.wilaya === w ? " selected" : "") + ' value="' + esc(w) + '">' + esc(w) + "</option>").join("") + "</select></div>" +
+    '<div><label>البلدية</label><input id="e-commune-' + id + '" value="' + esc(d.commune || "") + '"></div>' +
+    '<div><label>نوع المركبة</label><input id="e-vehicle-' + id + '" list="vehicleList" value="' + esc(d.vehicle_type || "") + '"></div>' +
+    '<div><label>ملاحظات</label><input id="e-notes-' + id + '" value="' + esc(d.notes || "") + '"></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="e-save-' + id + '">حفظ التعديلات</button>' +
+    '<button class="btn-ghost btn-small" id="e-cancel-' + id + '">إلغاء</button></div>';
+  box.classList.remove("hidden");
+  $("#e-cancel-" + id).addEventListener("click", () => box.classList.add("hidden"));
+  $("#e-save-" + id).addEventListener("click", async () => {
+    const payload = {
+      name: $("#e-name-" + id).value.trim(),
+      phone: $("#e-phone-" + id).value.trim(),
+      wilaya: $("#e-wilaya-" + id).value,
+      commune: $("#e-commune-" + id).value.trim(),
+      vehicle_type: $("#e-vehicle-" + id).value.trim(),
+      notes: $("#e-notes-" + id).value.trim()
+    };
+    if (!payload.name || !payload.phone) { toast("الاسم ورقم الهاتف إجباريان"); return; }
+    try {
+      const r = await api("/api/admin/drivers/" + id, { method: "PATCH", body: JSON.stringify(payload) });
+      Object.assign(d, r.driver || payload);
+      toast("تم حفظ التعديلات", true);
+      renderDrivers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+$("#driverSearch").addEventListener("input", renderDrivers);
+$("#driverWilayaFilter").addEventListener("change", renderDrivers);
+$("#addDriverBtn").addEventListener("click", () => {
+  $("#addDriverCard").classList.toggle("hidden");
+  if (!$("#addDriverCard").classList.contains("hidden")) fillWilayaSelects();
+});
+$("#ndCancel").addEventListener("click", () => $("#addDriverCard").classList.add("hidden"));
+$("#ndSave").addEventListener("click", async () => {
+  const payload = {
+    name: $("#ndName").value.trim(),
+    phone: $("#ndPhone").value.trim(),
+    wilaya: $("#ndWilaya").value,
+    commune: $("#ndCommune").value.trim(),
+    vehicle_type: $("#ndVehicle").value.trim(),
+    notes: $("#ndNotes").value.trim()
+  };
+  if (!payload.name || !payload.phone || !payload.wilaya) { toast("املأ الاسم ورقم الهاتف والولاية"); return; }
+  try {
+    const r = await api("/api/admin/drivers", { method: "POST", body: JSON.stringify(payload) });
+    cache.drivers.unshift(r.driver);
+    ["#ndName", "#ndPhone", "#ndCommune", "#ndVehicle", "#ndNotes"].forEach(s => $(s).value = "");
+    $("#addDriverCard").classList.add("hidden");
+    toast("تمت إضافة السائق", true);
+    renderDrivers(); fillDriverSelects();
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+});
+
+/* ================= Documents ================= */
+const DOC_STATUS_LABELS = { pending: "بانتظار المراجعة", approved: "معتمدة", rejected: "مرفوضة" };
+const zoomState = {};
+async function loadDocs() {
+  try {
+    const [docsRes, driversRes] = await Promise.all([api("/api/admin/documents"), api("/api/admin/drivers")]);
+    cache.documents = docsRes.documents || [];
+    cache.drivers = driversRes.drivers || [];
+    renderDocs();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderDocs() {
+  const docs = cache.documents;
+  $("#docsEmpty").classList.toggle("hidden", docs.length > 0);
+  if (!docs.length) { $("#docsContainer").innerHTML = ""; return; }
+  const byDriver = {};
+  docs.forEach(doc => { (byDriver[doc.driver_id] = byDriver[doc.driver_id] || []).push(doc); });
+  const groups = Object.keys(byDriver).map(driverId => {
+    const gdocs = byDriver[driverId];
+    const driver = cache.drivers.find(d => String(d.id) === String(driverId));
+    const hasPending = gdocs.some(d => d.status === "pending");
+    const newest = Math.max(...gdocs.map(d => new Date(d.created_at || 0).getTime()));
+    return { driverId, driver, docs: gdocs, hasPending, newest };
+  }).sort((a, b) => (b.hasPending - a.hasPending) || (b.newest - a.newest));
+  $("#docsContainer").innerHTML = groups.map(g => {
+    const name = (g.driver && g.driver.name) || g.docs[0].driver_name || ("سائق #" + g.driverId);
+    const phone = g.driver ? g.driver.phone : "";
+    const licence = g.docs.find(d => d.doc_type === "licence" && d.holder_name);
+    const licenceName = licence ? licence.holder_name.trim() : "";
+    const mismatch = licenceName ? g.docs.filter(d => d.doc_type !== "licence" && d.holder_name && d.holder_name.trim() && d.holder_name.trim() !== licenceName) : [];
+    return '<div class="doc-driver card">' +
+      "<h4>" + esc(name) + (phone ? " — <span dir=\"ltr\">" + esc(phone) + "</span>" : "") + "</h4>" +
+      '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>" +
+      (mismatch.length ? '<div class="warn-line">⚠️ يحتاج توكيلاً — اسم صاحب الوثيقة يختلف عن اسم صاحب رخصة القيادة («' + esc(licenceName) + '»). الوثائق المختلفة: ' + mismatch.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " («" + esc(d.holder_name) + "»)").join("، ") + "</div>" : "") +
+      '<div class="doc-grid">' + g.docs.map(docCardHtml).join("") + "</div>" +
+      '<div class="row" style="margin-top:14px"><select id="up-type-' + g.driverId + '" style="width:auto">' +
+        Object.keys(DOC_LABELS).map(k => '<option value="' + k + '">' + DOC_LABELS[k] + "</option>").join("") +
+      '</select><input type="file" id="up-file-' + g.driverId + '" style="width:auto" accept="image/*,.pdf">' +
+      '<button class="btn btn-small upload-btn" data-driver="' + g.driverId + '">رفع وثيقة</button></div>' +
+    "</div>";
+  }).join("");
+  document.querySelectorAll(".upload-btn").forEach(b => b.addEventListener("click", () => uploadDoc(+b.dataset.driver)));
+  document.querySelectorAll(".doc-card").forEach(card => {
+    const id = +card.dataset.doc;
+    const doc = cache.documents.find(d => d.id === id);
+    if (doc) loadDocFile(doc, card);
+  });
+  bindDocButtons();
+}
+function docCardHtml(doc) {
+  const z = zoomState[doc.id] || 100;
+  const exp = doc.expires_at ? String(doc.expires_at).slice(0, 10) : "";
+  return '<div class="doc-card st-' + esc(doc.status) + '" data-doc="' + doc.id + '">' +
+    "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
+    '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
+    '<div class="meta">اسم صاحب الوثيقة: <b>' + esc(doc.holder_name || "—") + "</b></div>" +
+    '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
+    '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>' +
+    (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
+    '<div class="meta">أُضيفت: ' + fmtDate(doc.created_at) + "</div>" +
+    '<div class="doc-viewer" id="viewer-' + doc.id + '"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
+    '<div class="zoom-row"><button class="zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="zoom-in" data-doc="' + doc.id + '">+</button><button class="zoom-reset" data-doc="' + doc.id + '">إعادة الضبط</button></div>' +
+    '<div class="row">' +
+      (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '">اعتماد</button>' : "") +
+      (doc.status !== "rejected" ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
+    "</div></div>";
+}
+async function loadDocFile(doc, card) {
+  const viewer = card ? card.querySelector("#viewer-" + doc.id) : document.getElementById("viewer-" + doc.id);
+  if (!viewer) return;
+  try {
+    const blob = await apiBlob("/api/admin/doc-file/" + doc.id);
+    const url = URL.createObjectURL(blob);
+    const mime = blob.type || doc.mime_type || "";
+    if (mime === "application/pdf" || (doc.file_name || "").toLowerCase().endsWith(".pdf")) {
+      viewer.innerHTML = '<embed src="' + url + '" type="application/pdf">';
+    } else if (mime.indexOf("image/") === 0) {
+      const z = zoomState[doc.id] || 100;
+      viewer.innerHTML = '<img src="' + url + '" style="width:' + z + '%" alt="الوثيقة">';
+    } else {
+      viewer.innerHTML = '<div class="muted" style="padding:24px">لا يمكن عرض هذا النوع من الملفات — <a href="' + url + '" download="' + esc(doc.file_name || "file") + '">تنزيل الملف</a></div>';
+    }
+  } catch (e) {
+    viewer.innerHTML = '<div class="muted" style="padding:24px">تعذر تحميل الملف</div>';
+  }
+}
+function applyZoom(docId) {
+  const z = zoomState[docId] || 100;
+  const card = document.querySelector('.doc-card[data-doc="' + docId + '"]');
+  if (!card) return;
+  const span = card.querySelector(".zoom-row span");
+  if (span) span.textContent = z + "%";
+  const img = card.querySelector(".doc-viewer img");
+  if (img) img.style.width = z + "%";
+}
+function bindDocButtons() {
+  document.querySelectorAll(".zoom-in").forEach(b => b.addEventListener("click", () => {
+    const id = +b.dataset.doc;
+    zoomState[id] = Math.min(400, (zoomState[id] || 100) + 25);
+    applyZoom(id);
+  }));
+  document.querySelectorAll(".zoom-out").forEach(b => b.addEventListener("click", () => {
+    const id = +b.dataset.doc;
+    zoomState[id] = Math.max(50, (zoomState[id] || 100) - 25);
+    applyZoom(id);
+  }));
+  document.querySelectorAll(".zoom-reset").forEach(b => b.addEventListener("click", () => {
+    zoomState[+b.dataset.doc] = 100;
+    applyZoom(+b.dataset.doc);
+  }));
+  document.querySelectorAll(".expiry-save").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    const input = document.querySelector('.expiry-input[data-doc="' + id + '"]');
+    try {
+      await api("/api/admin/documents/" + id + "/expiry", { method: "POST", body: JSON.stringify({ expires_at: input.value || "" }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) doc.expires_at = input.value || "";
+      toast("تم حفظ تاريخ الانتهاء", true);
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    try {
+      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved" }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) doc.status = "approved";
+      toast("تم اعتماد الوثيقة", true);
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    const note = prompt("سبب الرفض (اختياري):") || "";
+    try {
+      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "rejected", note }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) { doc.status = "rejected"; doc.note = note; }
+      toast("تم رفض الوثيقة", true);
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+async function uploadDoc(driverId) {
+  const fileInput = $("#up-file-" + driverId);
+  const type = $("#up-type-" + driverId).value;
+  if (!fileInput.files || !fileInput.files[0]) { toast("اختر ملفاً أولاً"); return; }
+  const fd = new FormData();
+  fd.append("driver_id", String(driverId));
+  fd.append("doc_type", type);
+  fd.append("file", fileInput.files[0]);
+  try {
+    const r = await api("/api/admin/documents", { method: "POST", body: fd });
+    cache.documents.unshift(r.document);
+    toast("تم رفع الوثيقة", true);
+    renderDocs();
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+}
+
+/* ================= Notifications ================= */
+async function loadNotifications() {
+  try {
+    const data = await api("/api/admin/notifications");
+    cache.notifications = data.notifications || [];
+    updateBell(data.unseen_count || 0);
+    renderNotifications();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderNotifications() {
+  const list = cache.notifications;
+  $("#notifEmpty").classList.toggle("hidden", list.length > 0);
+  $("#notifList").innerHTML = list.map(n =>
+    '<div class="notif' + (n.seen ? "" : " unseen") + '">' +
+    '<div class="t">' + esc(n.title || "") + "</div>" +
+    '<div class="b">' + esc(n.body || "") + "</div>" +
+    '<div class="time">' + fmtDateTime(n.created_at) + "</div></div>"
+  ).join("");
+}
+$("#markAllSeenBtn").addEventListener("click", async () => {
+  try {
+    await api("/api/admin/notifications/seen", { method: "POST", body: "{}" });
+    cache.notifications.forEach(n => n.seen = true);
+    updateBell(0);
+    renderNotifications();
+    toast("تم تحديد الكل كمقروء", true);
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+});
+
+/* ================= Road Assistant ================= */
+async function loadRoad() {
+  try {
+    const [a, d] = await Promise.all([api("/api/admin/road-alerts"), api("/api/admin/drivers")]);
+    cache.alerts = a.alerts || [];
+    cache.drivers = d.drivers || [];
+    fillDriverSelects();
+    renderRoad();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderRoad() {
+  const list = cache.alerts;
+  $("#alertsEmpty").classList.toggle("hidden", list.length > 0);
+  $("#alertsList").innerHTML = list.map(a => {
+    const active = a.status === "active";
+    return '<div class="alert-card">' +
+      '<div class="head"><div><b style="color:#0b2a4a">' + esc(KIND_LABELS[a.kind] || a.kind) + "</b> — " + esc(a.wilaya || "—") +
+      (a.location_detail ? " — " + esc(a.location_detail) : "") + "</div>" +
+      '<span class="chip ' + (active ? "active" : "resolved") + '">' + (active ? "نشط" : "تم حله") + "</span></div>" +
+      '<div class="muted" style="margin-top:8px">' + esc(a.description || "") + "</div>" +
+      '<div class="muted" style="margin-top:6px">أُنشئ: ' + fmtDateTime(a.created_at) +
+      " — أُرسل إلى: " + (a.recipients_sent || 0) + " من " + (a.recipients_total || 0) + " سائق" +
+      (a.source ? " — المصدر: " + esc(a.source === "weather_auto" ? "طقس تلقائي" : a.source === "manual" ? "يدوي" : a.source) : "") +
+      (a.resolution_note ? " — ملاحظة الحل: " + esc(a.resolution_note) : "") + "</div>" +
+      '<div class="row" style="margin-top:12px">' +
+      (active ? '<button class="btn-green btn-small resolve-btn" data-id="' + a.id + '">حلّ التنبيه</button>' : "") +
+      '<button class="btn-danger btn-small delete-alert-btn" data-id="' + a.id + '">حذف</button>' +
+      "</div></div>";
+  }).join("");
+  document.querySelectorAll(".resolve-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.id;
+    const note = prompt("ملاحظة الحل (اختياري):") || "";
+    try {
+      await api("/api/admin/road-alerts/" + id + "/resolve", { method: "POST", body: JSON.stringify({ note }) });
+      const a = cache.alerts.find(x => x.id === id);
+      if (a) { a.status = "resolved"; a.resolution_note = note; }
+      toast("تم حل التنبيه", true);
+      renderRoad();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".delete-alert-btn").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.id;
+    if (!confirm("هل أنت متأكد من حذف هذا التنبيه؟")) return;
+    try {
+      await api("/api/admin/road-alerts/" + id, { method: "DELETE" });
+      cache.alerts = cache.alerts.filter(x => x.id !== id);
+      toast("تم حذف التنبيه", true);
+      renderRoad();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+$("#raCreate").addEventListener("click", async e => {
+  const btn = e.target; btn.disabled = true;
+  const payload = {
+    kind: $("#raKind").value,
+    wilaya: $("#raWilaya").value,
+    location_detail: $("#raLocation").value.trim(),
+    radius_km: parseInt($("#raRadius").value, 10) || 75,
+    severity: $("#raSeverity").value
+  };
+  const drv = $("#raDriver").value;
+  if (drv) payload.driver_id = +drv;
+  if (!payload.kind || !payload.wilaya) { toast("اختر الولاية ونوع التبليغ"); btn.disabled = false; return; }
+  try {
+    const r = await api("/api/admin/road-alerts", { method: "POST", body: JSON.stringify(payload) });
+    cache.alerts.unshift(r.alert);
+    $("#raLocation").value = "";
+    toast("تم إرسال التنبيه للسائقين", true);
+    renderRoad();
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  finally { btn.disabled = false; }
+});
+
+/* ================= Orders / Customers ================= */
+function simpleTable(container, rows, cols, emptyMsg) {
+  const el = $(container);
+  if (!rows.length) { el.innerHTML = '<div class="empty">' + emptyMsg + "</div>"; return; }
+  el.innerHTML = "<table><thead><tr>" + cols.map(c => "<th>" + c[1] + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + cols.map(c => "<td>" + esc(c[0] === "created_at" ? fmtDate(r[c[0]]) : (r[c[0]] == null ? "—" : r[c[0]])) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+}
+async function loadOrders() {
+  try {
+    const data = await api("/api/admin/orders");
+    cache.orders = data.orders || [];
+    simpleTable("#ordersTable", cache.orders,
+      [["id", "رقم"], ["customer_name", "الزبون"], ["pickup_wilaya", "ولاية الاستلام"], ["delivery_wilaya", "ولاية التسليم"], ["status", "الحالة"], ["created_at", "التاريخ"]],
+      "لا توجد بيانات بعد");
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+async function loadCustomers() {
+  try {
+    const data = await api("/api/admin/customers");
+    cache.customers = data.customers || [];
+    simpleTable("#customersTable", cache.customers,
+      [["id", "رقم"], ["name", "الاسم"], ["phone", "الهاتف"], ["wilaya", "الولاية"], ["created_at", "التاريخ"]],
+      "لا توجد بيانات بعد");
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+
+/* ================= Wilayas ================= */
+async function loadWilayas() {
+  try {
+    const data = await api("/api/admin/wilayas");
+    cache.wilayas = data.settings || [];
+    renderWilayas();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function renderWilayas() {
+  $("#wilayaRows").innerHTML = cache.wilayas.map(w =>
+    "<tr><td><b>" + esc(w.wilaya) + "</b></td>" +
+    '<td><label class="switch"><input type="checkbox" class="w-toggle" data-wilaya="' + esc(w.wilaya) + '" data-field="requests_open"' + (w.requests_open ? " checked" : "") + '><span class="slider"></span></label></td>' +
+    '<td><label class="switch"><input type="checkbox" class="w-toggle" data-wilaya="' + esc(w.wilaya) + '" data-field="registration_open"' + (w.registration_open ? " checked" : "") + '><span class="slider"></span></label></td></tr>'
+  ).join("");
+  document.querySelectorAll(".w-toggle").forEach(t => t.addEventListener("change", async e => {
+    const wilaya = e.target.dataset.wilaya, field = e.target.dataset.field;
+    const payload = { wilaya };
+    payload[field] = e.target.checked;
+    try {
+      await api("/api/admin/wilayas", { method: "POST", body: JSON.stringify(payload) });
+      const row = cache.wilayas.find(x => x.wilaya === wilaya);
+      if (row) row[field] = e.target.checked;
+      toast("تم تحديث " + wilaya, true);
+    } catch (err) {
+      if (err.message !== "unauthorized") toast(err.message);
+      e.target.checked = !e.target.checked;
+    }
+  }));
+}
+
+/* ================= Reports ================= */
+function renderReports() {
+  const o = cache.overview;
+  $("#reportCards").innerHTML = o ?
+    statCard(o.drivers_total, "مجموع السائقين") +
+    statCard(o.drivers_available, "سائقون متاحون") +
+    statCard(o.drivers_suspended, "سائقون موقوفون مؤقتاً") +
+    statCard(o.docs_pending, "وثائق بانتظار المراجعة", "bad") +
+    statCard(o.alerts_active, "تنبيهات طريق نشطة", "warn") +
+    statCard(o.orders_total, "مجموع الطلبات") : "";
+  const byWilaya = {};
+  cache.drivers.forEach(d => { byWilaya[d.wilaya || "غير محددة"] = (byWilaya[d.wilaya || "غير محددة"] || 0) + 1; });
+  const top = Object.entries(byWilaya).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  $("#driversByWilaya").innerHTML = top.length
+    ? "<table><thead><tr><th>الولاية</th><th>عدد السائقين</th></tr></thead><tbody>" +
+      top.map(([w, c]) => "<tr><td>" + esc(w) + "</td><td><b>" + c + "</b></td></tr>").join("") + "</tbody></table>"
+    : '<div class="empty">لا توجد بيانات بعد</div>';
+  const byKind = {};
+  cache.alerts.forEach(a => { const k = KIND_LABELS[a.kind] || a.kind; byKind[k] = (byKind[k] || 0) + 1; });
+  const kinds = Object.entries(byKind).sort((a, b) => b[1] - a[1]);
+  $("#alertsByKind").innerHTML = kinds.length
+    ? "<table><thead><tr><th>نوع التنبيه</th><th>العدد</th></tr></thead><tbody>" +
+      kinds.map(([k, c]) => "<tr><td>" + esc(k) + "</td><td><b>" + c + "</b></td></tr>").join("") + "</tbody></table>"
+    : '<div class="empty">لا توجد بيانات بعد</div>';
+}
+
+/* ================= Settings ================= */
+async function loadCalc() {
+  try {
+    const data = await api("/api/admin/calc-settings");
+    cache.calc = data.settings || {};
+    const s = cache.calc;
+    $("#csDiesel").value = s.price_diesel_dzd ?? "";
+    $("#csPetrol").value = s.price_petrol_dzd ?? "";
+    $("#csLpg").value = s.price_lpg_dzd ?? "";
+    $("#csElectric").value = s.price_electric_dzd ?? "";
+    $("#csConsDiesel").value = s.consumption_diesel ?? "";
+    $("#csConsPetrol").value = s.consumption_petrol ?? "";
+    $("#csConsLpg").value = s.consumption_lpg ?? "";
+    $("#csConsElectric").value = s.consumption_electric ?? "";
+    $("#csWage").value = s.daily_wage_dzd ?? "";
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+$("#csSave").addEventListener("click", async e => {
+  const btn = e.target; btn.disabled = true;
+  const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? undefined : v; };
+  const payload = {
+    price_diesel_dzd: num("#csDiesel"), price_petrol_dzd: num("#csPetrol"),
+    price_lpg_dzd: num("#csLpg"), price_electric_dzd: num("#csElectric"),
+    consumption_diesel: num("#csConsDiesel"), consumption_petrol: num("#csConsPetrol"),
+    consumption_lpg: num("#csConsLpg"), consumption_electric: num("#csConsElectric"),
+    daily_wage_dzd: num("#csWage")
+  };
+  Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+  try {
+    const r = await api("/api/admin/calc-settings", { method: "POST", body: JSON.stringify(payload) });
+    cache.calc = r.settings || payload;
+    toast("تم حفظ الإعدادات", true);
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  finally { btn.disabled = false; }
+});
+$("#exportBtn").addEventListener("click", async e => {
+  const btn = e.target; btn.disabled = true;
+  try {
+    const data = await api("/api/admin/export");
+    const blob = new Blob([JSON.stringify(data.data || data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const d = new Date();
+    a.href = url;
+    a.download = "camioni-admin-backup-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("تم تنزيل النسخة الاحتياطية", true);
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  finally { btn.disabled = false; }
+});
+
+/* ================= Init ================= */
+(async function init() {
+  if (!adminKey) { showLogin(); return; }
+  try {
+    const data = await api("/api/admin/overview");
+    cache.overview = data.overview;
+    showApp();
+    await loadAll();
+    renderOverview();
+  } catch (e) {
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>
