@@ -179,7 +179,6 @@ nav.main a.active{background:var(--orange);color:#fff}
 .ready h2{color:#fff;font-size:2rem;font-weight:900}
 .ready p{color:#c6d6ef;margin:10px auto 0;max-width:560px}
 .ready .contacts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:24px;align-items:center}
-.ready .phone{direction:ltr;unicode-bidi:embed;font-weight:900;font-size:1.3rem;color:#ffb37e}
 
 /* offer */
 .offer-banner{background:var(--navy);border-radius:24px;padding:44px 40px;color:#fff;display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
@@ -522,7 +521,7 @@ html[data-theme="dark"] .cal-nav,html[data-theme="dark"] .cal-head select{backgr
 .veh-opt{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px}
 .veh-opt.veh-hide{display:none}
 .veh-opt img{width:100%;height:74px;object-fit:cover;border-radius:9px}
-.veh-opt[data-val="فورغون طويل (حتى 1.86 طن)"] img,.veh-opt[data-val="فورغون عادي"] img,.veh-opt[data-val="فورغون قصير"] img,.veh-opt[data-val="شانغي صندوق"] img,.veh-opt[data-val="هاربين مكشوفة"] img,.veh-opt[data-val="هاربين مغطاة"] img,.veh-opt[data-val="شاحنة مبردة صغيرة"] img,.veh-opt[data-val="شاحنة مبردة متوسطة"] img,.veh-opt[data-val="شاحنة مبردة نصف مقطورة كبيرة"] img,.veh-opt[data-val="مركبة ثلاثية العجلات"] img,.veh-opt[data-val="شاحنة بجوانب"] img,.veh-opt[data-val="شاحنة مسطحة"] img,.veh-opt[data-val="شاحنة قلاب عادية"] img,.veh-opt[data-val="شاحنة قلاب شاكمان"] img,.veh-opt[data-val="صهريج ماء"] img,.veh-opt[data-val="صهريج وقود"] img,.veh-opt[data-val="شاحنة شفط المجاري"] img,.veh-opt[data-val="شاحنة حاوية (حتى 40 طن)"] img,.veh-opt[data-val="رافعة شوكية"] img,.veh-opt[data-val="شاحنة رفع خفيفة"] img,.veh-opt[data-val="شاحنة سحب متوسطة"] img,.veh-opt[data-val="ناقلة سيارات"] img,.veh-opt[data-val="شاحنة مضخة خرسانة"] img,.veh-opt[data-val="ناقل معدات"] img{object-fit:contain;object-position:center}
+.veh-opt[data-val="فورغون طويل (حتى 1.86 طن)"] img,.veh-opt[data-val="فورغون عادي"] img,.veh-opt[data-val="فورغون قصير"] img,.veh-opt[data-val="شانغي صندوق"] img,.veh-opt[data-val="هاربين مكشوفة"] img,.veh-opt[data-val="هاربين كابينة واحدة"] img,.veh-opt[data-val="هاربين مغطاة"] img,.veh-opt[data-val="شاحنة مبردة صغيرة"] img,.veh-opt[data-val="شاحنة مبردة متوسطة"] img,.veh-opt[data-val="شاحنة مبردة نصف مقطورة كبيرة"] img,.veh-opt[data-val="مركبة ثلاثية العجلات"] img,.veh-opt[data-val="شاحنة بجوانب"] img,.veh-opt[data-val="شاحنة مسطحة"] img,.veh-opt[data-val="شاحنة قلاب عادية"] img,.veh-opt[data-val="شاحنة قلاب شاكمان"] img,.veh-opt[data-val="صهريج ماء"] img,.veh-opt[data-val="صهريج وقود"] img,.veh-opt[data-val="شاحنة شفط المجاري"] img,.veh-opt[data-val="شاحنة حاوية (حتى 40 طن)"] img,.veh-opt[data-val="رافعة شوكية"] img,.veh-opt[data-val="شاحنة رفع خفيفة"] img,.veh-opt[data-val="شاحنة سحب متوسطة"] img,.veh-opt[data-val="ناقلة سيارات"] img,.veh-opt[data-val="شاحنة مضخة خرسانة"] img,.veh-opt[data-val="ناقل معدات"] img{object-fit:contain;object-position:center}
 .veh-opt span{font-weight:800;color:var(--navy);font-size:.9rem}
 .veh-opt small{color:var(--muted);font-weight:700;font-size:.76rem}
 .veh-opt.sel{border-color:var(--orange);background:var(--orange-soft);box-shadow:0 0 0 2px var(--orange) inset}
@@ -621,6 +620,7 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-declare input{width:22px;height:22px;min-height:22px;margin-top:3px;accent-color:var(--orange);flex:none;cursor:pointer}
 .drv-declare.invalid{border-color:#c2261b}
 .drv-terms{font-size:.82rem;color:var(--muted);text-align:center;margin:10px 0 0}
+.drv-terms a,.drv-declare a{color:var(--orange);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .drv-sent{background:#e9f9f0;color:#0d6e38;border-radius:12px;padding:11px 14px;font-weight:800;font-size:.95rem;text-align:center;margin-bottom:14px}
 .drv-center{text-align:center}
 .drv-line-err{display:none;color:#c2261b;font-weight:700;font-size:.9rem;margin-top:10px;text-align:center}
@@ -640,6 +640,12 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-doc.filled .st{color:var(--green-dark)}
 .drv-doc input{display:none}
 .drv-ok-ic{width:74px;height:74px;border-radius:50%;background:#e9f9f0;color:var(--green-dark);display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:900;margin:8px auto 14px}
+.drv-ref{border:1.5px dashed var(--orange);background:var(--orange-soft);border-radius:14px;padding:14px 16px;margin:14px auto 4px;max-width:420px}
+.drv-ref-label{font-weight:800;color:var(--navy);font-size:.93rem}
+.drv-ref-code{font-size:2rem;font-weight:900;letter-spacing:.32em;color:var(--orange-dark);direction:ltr;unicode-bidi:embed;line-height:1.35;margin:2px 0 4px}
+.drv-ref p{color:var(--muted);font-size:.88rem;font-weight:700;margin:0 0 10px}
+.drv-ref-bonus{display:none;background:#e9f9f0;border:1.5px solid #9fe0ba;color:#0d6e38;border-radius:12px;padding:11px 14px;font-weight:800;font-size:.93rem;margin:12px auto 0;max-width:420px;text-align:center}
+.drv-ref-bonus.show{display:block}
 html[data-theme="dark"] .drv-box{background:#111e31}
 html[data-theme="dark"] .drv-box h3,html[data-theme="dark"] .drv-doc .t b{color:#f2f6fc}
 html[data-theme="dark"] .drv-declare{background:#0d1522}
@@ -647,6 +653,9 @@ html[data-theme="dark"] .drv-doc{background:#0d1522}
 html[data-theme="dark"] .drv-doc.filled{background:#12351f}
 html[data-theme="dark"] .drv-sent{background:#12351f;color:#7fe6a8}
 html[data-theme="dark"] .drv-ok-ic{background:#12351f}
+html[data-theme="dark"] .drv-ref{background:#2a1c10}
+html[data-theme="dark"] .drv-ref-label{color:#f2f6fc}
+html[data-theme="dark"] .drv-ref-bonus{background:#12351f;color:#7fe6a8;border-color:#1f6b43}
 @media(max-width:640px){.drv-box{padding:20px 16px}}
 
 @media (max-width:1080px){
@@ -926,6 +935,12 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
 }
 @media (max-width:640px){
   .fc-slide{flex-basis:100%;max-width:100%}
+  /* على الهاتف تُرصّ البطاقات عمودياً بدل الانزلاق الأفقي، حتى تبقى كل
+     روابط «اطلب هذه المركبة» ظاهرة وقابلة للمس مباشرة دون أزرار تنقّل. */
+  .fc-track{flex-wrap:wrap;transform:none!important;transition:none}
+  .fc-slide{margin-bottom:16px}
+  .fc-slide[aria-hidden="true"]{display:none}
+  .fc-btn{display:none}
 }
 @media (prefers-reduced-motion:reduce){.fc-track{transition:none}}
 
@@ -960,9 +975,9 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
         <span class="tick-sep" aria-hidden="true">Camioni</span>
         <span class="tick-item">تطبيق كاميوني الآن على Google Play</span>
         <span class="tick-sep" aria-hidden="true">Camioni</span>
-        <span class="tick-item">للسائقين عبر التطبيق: 0% عمولة — شهر كامل بدون عمولة للمنضمين الأوائل</span>
+        <span class="tick-item">للسائقين — جديد أو قديم: شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة</span>
         <span class="tick-sep" aria-hidden="true">Camioni</span>
-        <span class="tick-item">برنامج الدعوة: 0% عمولة — ستة أشهر كاملة بدون عمولة</span>
+        <span class="tick-item">برنامج الدعوة: ادعُ سائقاً برمز إحالتك، وعندما يُكمل 5 رحلات ناجحة تحصل على شهر مجاني إضافي</span>
         <span class="tick-sep" aria-hidden="true">Camioni</span>
       </span>
       <span class="ticker-set" aria-hidden="true">
@@ -974,9 +989,9 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
         <span class="tick-sep" aria-hidden="true">Camioni</span>
         <span class="tick-item">تطبيق كاميوني الآن على Google Play</span>
         <span class="tick-sep" aria-hidden="true">Camioni</span>
-        <span class="tick-item">للسائقين عبر التطبيق: 0% عمولة — شهر كامل بدون عمولة للمنضمين الأوائل</span>
+        <span class="tick-item">للسائقين — جديد أو قديم: شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة</span>
         <span class="tick-sep" aria-hidden="true">Camioni</span>
-        <span class="tick-item">برنامج الدعوة: 0% عمولة — ستة أشهر كاملة بدون عمولة</span>
+        <span class="tick-item">برنامج الدعوة: ادعُ سائقاً برمز إحالتك، وعندما يُكمل 5 رحلات ناجحة تحصل على شهر مجاني إضافي</span>
         <span class="tick-sep" aria-hidden="true">Camioni</span>
       </span>
     </div>
@@ -1025,6 +1040,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
     <a href="#/offers" data-nav="offers">العروض</a>
     <a href="#/about" data-nav="about">من نحن</a>
     <a href="#/faq" data-nav="faq">الأسئلة الشائعة</a>
+    <button type="button" class="btn btn-driver" id="driverOpenBtnM" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8V3.4M10.4 13.6l-4.6 4.6M13.6 13.6l4.6 4.6"/></svg>سجل كسائق</button>
   </nav>
 </header>
 
@@ -1490,7 +1506,6 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
         <div class="contacts">
           <a class="btn btn-orange" href="#/order">اطلب كاميوني الآن</a>
           <a class="btn btn-ghost" href="tel:+213795318016">اتصال هاتفي</a>
-          <span class="phone">+213 795 31 80 16</span>
         </div>
         <p style="margin-top:16px;font-size:.92rem">الجزائر — نخدم جميع الولايات</p>
       </div>
@@ -1653,8 +1668,9 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
           <span class="tag">للسائقين</span>
           <div class="big">0% عمولة</div>
           <h3 style="margin-top:6px">شهر كامل بدون عمولة</h3>
-          <p>السائقون الذين يسجلون في كاميوني — من هذا الموقع بزر «سجل كسائق» أو من التطبيق على Google Play — من أوائل المنضمين يستفيدون من صفر بالمئة عمولة لمدة شهر كامل.</p>
+          <p>كل سائق — جديداً كان أو قديماً — يسجّل في كاميوني ويرسل وثائقه يحصل على شهر كامل بدون عمولة (0%)، سواء سجّل من هذا الموقع بزر «سجل كسائق» أو من التطبيق على Google Play. لا حاجة إلى رمز إحالة ولا إلى أي شرط آخر، والعرض سارٍ حالياً إلى أن يتم إيقافه.</p>
           <ul class="tick-list" style="text-align:start">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> بدون رمز إحالة وبدون شروط — يكفي التسجيل وإرسال الوثائق</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> كل أرباحك تبقى لك طوال الشهر</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> أولوية في استقبال الطلبات</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> التسجيل من الموقع أو التطبيق مباشرة</li>
@@ -1663,12 +1679,14 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
         <div class="card price-card">
           <span class="tag">برنامج الدعوة</span>
           <div class="big">0% عمولة</div>
-          <h3 style="margin-top:6px">ستة أشهر كاملة بدون عمولة</h3>
-          <p>ادعُ 3 سائقين برقم دعوتك، وعندما ينضمّ كل واحد منهم إلى كاميوني ويُكمل 5 حمولات ناجحة، تحصل أنت على 6 أشهر .0% عمولة.</p>
+          <h3 style="margin-top:6px">شهر مجاني إضافي عن كل سائق تدعوه</h3>
+          <p>أرسل رمز إحالتك الخاص إلى سائق آخر ليتسجّل به: الرمز يربط تسجيله بك فقط، ولا يمنحه هو شهراً مجانياً عند التسجيل. وعندما يُكمل السائق الذي دعوته 5 رحلات حقيقية وناجحة — الرحلات الفاشلة لا تُحسب — تحصل أنت على شهر مجاني إضافي (0% عمولة)، يُضاف إلى حسابك مباشرة فور إتمامه الرحلة الخامسة.</p>
           <ul class="tick-list" style="text-align:start">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> ادعُ 3 سائقين برقم دعوتك.</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> يُكمل كل مدعو 5 حمولات ناجحة على المنصة.</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> تحصل على 6 أشهر .0% عمولة، ولكل مدعو الفرصة نفسها عند دعوة زملائه برقم دعوته.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> ادعُ سائقاً واحداً أو أكثر برمز إحالتك الخاص.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> يُكمل كل مدعو 5 رحلات حقيقية وناجحة — الرحلات الفاشلة لا تُحسب.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> تحصل على شهر مجاني إضافي عن كل مدعو يُكمل الشرط، يُضاف إلى حسابك فور إتمام رحلته الخامسة.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> رمزك أبجدي رقمي عشوائي وفريد — لا يتكرر عند أي سائق آخر، فلا يحمل سائق عرض سائق آخر.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="#1eb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> ولكل مدعو الفرصة نفسها: يدعو زملاءه برمزه الخاص ويحصل على شهر عن كل واحد منهم.</li>
           </ul>
         </div>
       </div>
@@ -1703,7 +1721,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
       <details class="faq-item"><summary>كيف أختار المركبة المناسبة لبضاعتي؟<span class="arr">+</span></summary><div class="faq-body">حسب الوزن والحجم: حتى 1 طن فورغون، حتى 3.5 طن شاحنة صغيرة مكشوفة، وحتى 40 طن شاحنة حاوية. وإذا اخترت «غير متأكد» في نموذج الطلب، يقترح عليك فريقنا الفئة الصحيحة قبل التأكيد.</div></details>
       <details class="faq-item"><summary>كم يستغرق الرد على طلبي؟<span class="arr">+</span></summary><div class="faq-body">طلبك يُسجَّل داخل المنصة فوراً، وتصلك عروض السائقين مباشرة على المنصة لتختار وتؤكّد بنفسك، وكلما كان وصف الطلب أدق وصلتك العروض أسرع.</div></details>
       <details class="faq-item"><summary>كيف أتابع بضاعتي أثناء النقل؟<span class="arr">+</span></summary><div class="faq-body">تتابع بضاعتك داخل المنصة من الاستلام حتى التسليم: يصلك إشعار مباشرة من السائق عند انطلاقه وعند وصول البضاعة، ويبقى السائق على تواصل معك طوال الرحلة، ويُؤكَّد التسليم داخل المنصة.</div></details>
-      <details class="faq-item"><summary>أنا سائق وأريد العمل مع كاميوني، كيف أنضم؟<span class="arr">+</span></summary><div class="faq-body">تسجيل السائقين يتم من هذا الموقع نفسه: اضغط زر «سجل كسائق» في الصفحة الرئيسية، عبّئ بياناتك، أكّد رقمك برمز يصلك على واتساب، وارفَع وثائقك — يراجع فريقنا ملفك ويعتمد حسابك إذا كانت وثائقك سليمة، ويمكنك التسجيل أيضاً من تطبيق كاميوني على Google Play. المنضمون الأوائل يستفيدون من عرض الإطلاق: 0% عمولة لمدة شهر كامل. وبرنامج الدعوة: ادعُ 3 سائقين برقم دعوتك، ويُكمل كل مدعو 5 حمولات ناجحة، فتحصل على 6 أشهر .0% عمولة. تابع صفحاتنا على فيسبوك وإنستغرام وتيك توك.</div></details>
+      <details class="faq-item"><summary>أنا سائق وأريد العمل مع كاميوني، كيف أنضم؟<span class="arr">+</span></summary><div class="faq-body">تسجيل السائقين يتم من هذا الموقع نفسه: اضغط زر «سجل كسائق» في الصفحة الرئيسية، عبّئ بياناتك، أكّد رقمك برمز يصلك على واتساب، وارفَع وثائقك — يراجع فريقنا ملفك ويعتمد حسابك إذا كانت وثائقك سليمة، ويمكنك التسجيل أيضاً من تطبيق كاميوني على Google Play. وللسائقين عرضان منفصلان: الأول لكل سائق جديد أو قديم — شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة، سارٍ إلى أن يتم إيقاف العرض. والثاني عرض الإحالة: لكل سائق رمز إحالة عشوائي خاص به وحده ومختلف عن كل الرموز الأخرى؛ فإذا سجّل سائق آخر برمزك، تحصل أنت على شهر مجاني إضافي عندما يُكمل هو 5 رحلات حقيقية وناجحة (الرحلات الفاشلة لا تُحسب)، ويُضاف الشهر إلى حسابك فور إتمامه الرحلة الخامسة. تابع صفحاتنا على فيسبوك وإنستغرام وتيك توك.</div></details>
       <details class="faq-item"><summary>هل يمكنني إلغاء أو تعديل طلبي؟<span class="arr">+</span></summary><div class="faq-body">نعم، ما دام الناقل لم ينطلق بعد: اتصل بنا على الرقم 0795 31 80 16 وسنعدّل التفاصيل أو نلغي الطلب.</div></details>
       <div class="center-cta" style="margin-top:30px">
         <h3 style="font-size:1.25rem;font-weight:900">ما زال عندك سؤال؟</h3>
@@ -1802,6 +1820,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
                 <button type="button" class="veh-opt" data-val="شانغي صندوق"><img src="assets/fleet-changhe-box.webp" alt="شانغي صندوق" width="1000" height="540" loading="lazy" decoding="async" /><span>شانغي صندوق</span><small>حتى 985 كغ</small></button>
                 <button type="button" class="veh-opt" data-val="مركبة ثلاثية العجلات"><img src="assets/fleet-trike.webp" alt="مركبة ثلاثية العجلات" width="1000" height="540" loading="lazy" decoding="async" /><span>مركبة ثلاثية العجلات</span><small>حتى 800 كغ</small></button>
                 <button type="button" class="veh-opt" data-val="هاربين مكشوفة"><img src="assets/fleet-harbin-single.webp" alt="هاربين مكشوفة" width="1000" height="540" loading="lazy" decoding="async" /><span>هاربين مكشوفة</span><small>حتى 3.5 طن</small></button>
+                <button type="button" class="veh-opt" data-val="هاربين كابينة واحدة"><img src="assets/fleet-harbin-single.webp" alt="هاربين كابينة واحدة" width="1000" height="540" loading="lazy" decoding="async" /><span>هاربين كابينة واحدة</span><small>حتى 3.5 طن</small></button>
                 <button type="button" class="veh-opt" data-val="هاربين كابينة مزدوجة (حتى 1.5 طن)"><img src="assets/veh-truck-s.webp" alt="هاربين كابينة مزدوجة" width="640" height="358" loading="lazy" decoding="async" /><span>هاربين كابينة مزدوجة</span><small>حتى 1.5 طن</small></button>
                 <button type="button" class="veh-opt" data-val="هاربين مغطاة"><img src="assets/fleet-harbin-covered.webp" alt="هاربين مغطاة" width="1000" height="540" loading="lazy" decoding="async" /><span>هاربين مغطاة</span><small>حتى 3.5 طن</small></button>
                 <button type="button" class="veh-opt" data-val="شاحنة بجوانب"><img src="assets/fleet-sided.webp" alt="شاحنة بجوانب" width="1000" height="540" loading="lazy" decoding="async" /><span>شاحنة بجوانب</span><small>حتى 5 طن</small></button>
@@ -1832,6 +1851,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
                 <option value="شانغي صندوق">شانغي صندوق — حتى 985 كغ</option>
                 <option value="مركبة ثلاثية العجلات">مركبة ثلاثية العجلات — حتى 800 كغ</option>
                 <option value="هاربين مكشوفة">هاربين مكشوفة — حتى 3.5 طن</option>
+                <option value="هاربين كابينة واحدة">هاربين كابينة واحدة — حتى 3.5 طن</option>
                 <option value="هاربين كابينة مزدوجة (حتى 1.5 طن)">هاربين كابينة مزدوجة — حتى 1.5 طن</option>
                 <option value="هاربين مغطاة">هاربين مغطاة — حتى 3.5 طن</option>
                 <option value="شاحنة بجوانب">شاحنة بجوانب — حتى 5 طن</option>
@@ -2143,6 +2163,42 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
     <p style="color:var(--muted)">يمكن تعديل الطلب أو إلغاؤه مجاناً قبل انطلاق الناقل نحو نقطة الاستلام، بالاتصال بنا على 0795 31 80 16.</p>
   </div></div>
 </section>
+
+<section class="page" id="page-driver-terms">
+  <div class="page-hero"><div class="wrap">
+    <div class="crumbs"><a href="#/">الرئيسية</a> ← شروط العمل للسائقين</div>
+    <h1>شروط العمل للسائقين</h1>
+    <p>بنود العمل مع منصة كاميوني من الطرفين: واجبات السائق وحقوقه، وما تلتزم به المنصة تجاهه.</p>
+  </div></div>
+  <div class="section"><div class="wrap" style="max-width:860px">
+    <h3 style="font-weight:800;margin-bottom:8px">التسجيل واعتماد الحساب</h3>
+    <p style="color:var(--muted);margin-bottom:16px">يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: رخصة السياقة (الوجهان)، البطاقة الرمادية، التأمين، والفحص التقني. يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.</p>
+    <h3 style="font-weight:800;margin-bottom:8px">واجبات السائق</h3>
+    <ul style="color:var(--muted);margin:0 0 16px;padding-inline-start:20px;line-height:1.9">
+      <li>الالتزام بمواعيد الاستلام والتسليم المتفق عليها مع العميل.</li>
+      <li>الحفاظ على البضاعة سليمة من لحظة الاستلام حتى التسليم، وتأكيد التسليم داخل المنصة بالرمز السرّي أو رمز QR.</li>
+      <li>التواصل المباشر مع العميل بخصوص الرحلة والتعامل معه باحترافية واحترام.</li>
+      <li>إبقاء المركبة في حالة تقنية سليمة وصالحة للنقل — سلامة المركبة مسؤولية السائق.</li>
+      <li>عدم إلغاء رحلة مقبولة إلا لسبب وجيه وبإشعار مسبق للعميل والمنصة.</li>
+    </ul>
+    <h3 style="font-weight:800;margin-bottom:8px">حقوق السائق</h3>
+    <ul style="color:var(--muted);margin:0 0 16px;padding-inline-start:20px;line-height:1.9">
+      <li>استقبال عروض الرحلات المناسبة لنوع مركبته، وحرية قبول أي عرض أو رفضه.</li>
+      <li>الحصول على أجره كاملاً كما اتُّفق عليه في العرض المقبول، عن كل رحلة يُكملها بنجاح.</li>
+      <li>الشهر المجاني (0% عمولة) عند التسجيل وإرسال الوثائق، والشهر الإضافي عن كل سائق يدعوه برمزه ويُكمل 5 رحلات ناجحة.</li>
+      <li>التواصل مع دعم كاميوني عند أي مشكلة أو نزاع أثناء الرحلة.</li>
+    </ul>
+    <h3 style="font-weight:800;margin-bottom:8px">التزامات المنصة تجاه السائق</h3>
+    <ul style="color:var(--muted);margin:0 0 16px;padding-inline-start:20px;line-height:1.9">
+      <li>مراجعة ملف السائق واعتماد حسابه مباشرة عند سلامة وثائقه.</li>
+      <li>إرسال عروض الرحلات المتاحة والمناسبة لمركبة السائق.</li>
+      <li>عدم اقتطاع أي عمولة خلال الأشهر المجانية المستحقة — شهر التسجيل وأشهر الإحالة.</li>
+      <li>التدخل لحل المشاكل والنزاعات بين السائق والعميل عند الحاجة.</li>
+    </ul>
+    <h3 style="font-weight:800;margin-bottom:8px">العمولة وإيقاف الحساب</h3>
+    <p style="color:var(--muted)">خارج الأشهر المجانية، تُطبَّق عمولة المنصة على الرحلات وتُعلَن للسائق بوضوح قبل قبول أي عرض. ويحق للمنصة إيقاف حساب أي سائق يقدّم وثائق غير صحيحة أو يخالف هذه البنود، كما يحق للسائق التوقف عن العمل في أي وقت بإشعار المنصة.</p>
+  </div></div>
+</section>
 </main>
 
 <!-- ======= Footer ======= -->
@@ -2222,10 +2278,10 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
       <span><a href="#/privacy">سياسة الخصوصية</a> · <a href="#/terms">شروط الاستخدام</a></span>
     </div>
     <div class="pay-row" role="img" aria-label="وسائل الدفع المقبولة: بطاقة CIB وبريد الجزائر وVisa وMastercard">
-      <span class="pay-pair"><picture><source type="image/webp" srcset="assets/pay-cib.webp"><img class="pay-cib" src="assets/pay-cib.png" width="47" height="40" alt="" aria-hidden="true"></picture>
-      <picture><source type="image/webp" srcset="assets/pay-poste.webp"><img class="pay-poste" src="assets/pay-poste.png" width="47" height="40" alt="" aria-hidden="true"></picture></span>
-      <span class="pay-badge"><picture><source type="image/webp" srcset="assets/pay-visa.webp"><img class="pay-visa" src="assets/pay-visa.png" width="1920" height="622" alt="" aria-hidden="true"></picture></span>
-      <span class="pay-badge"><picture><source type="image/webp" srcset="assets/pay-mastercard.webp"><img class="pay-mc" src="assets/pay-mastercard.png" width="960" height="576" alt="" aria-hidden="true"></picture></span>
+      <span class="pay-pair"><picture><source type="image/webp" srcset="assets/pay-cib.webp"><img class="pay-cib" src="assets/pay-cib.webp" width="47" height="40" alt="" aria-hidden="true"></picture>
+      <picture><source type="image/webp" srcset="assets/pay-poste.webp"><img class="pay-poste" src="assets/pay-poste.webp" width="47" height="40" alt="" aria-hidden="true"></picture></span>
+      <span class="pay-badge"><picture><source type="image/webp" srcset="assets/pay-visa.webp"><img class="pay-visa" src="assets/pay-visa.webp" width="1920" height="622" alt="" aria-hidden="true"></picture></span>
+      <span class="pay-badge"><picture><source type="image/webp" srcset="assets/pay-mastercard.webp"><img class="pay-mc" src="assets/pay-mastercard.webp" width="960" height="576" alt="" aria-hidden="true"></picture></span>
     </div>
   </div>
 </footer>
@@ -2320,6 +2376,12 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
         <select id="dVehicle"><option value="">— اختر نوع مركبتك —</option></select>
         <span class="err">اختر نوع المركبة من فضلك.</span>
       </div>
+      <div class="field" id="df-referral">
+        <label for="dReferral">رمز الإحالة — إن دعاك سائق آخر (اختياري)</label>
+        <input type="text" id="dReferral" autocomplete="off" dir="ltr" placeholder="CAM-K43TY3" style="text-align:center;letter-spacing:.14em;font-weight:800" />
+        <span class="hint">أدخل رمز السائق الذي دعاك فقط: كل سائق له رمز إحالة عشوائي مختلف خاص به وحده، وهذا الرمز يربط تسجيلك به.</span>
+        <span class="err">صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد.</span>
+      </div>
       <label class="drv-declare" id="dd-car">
         <input type="checkbox" id="dHasCar" />
         <span>نعم، لديّ مركبة</span>
@@ -2328,9 +2390,13 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
         <input type="checkbox" id="dHasLic" />
         <span>نعم، لديّ رخصة قيادة صالحة لمدة سنتين على الأقل</span>
       </label>
+      <div class="drv-declare" id="dd-terms">
+        <input type="checkbox" id="dTerms" />
+        <span>أوافق على <a href="#/driver-terms" class="drv-terms-a">شروط الاستخدام</a> وبنود العمل مع منصة كاميوني، وقد قرأتها وفهمتها.</span>
+      </div>
       <p class="drv-line-err" id="drvSendErr" style="margin:0 0 10px"></p>
       <button type="submit" class="btn btn-orange drv-wide" id="drvRegisterBtn">سجّل الآن</button>
-      <p class="drv-terms">بالضغط على «سجّل الآن» أنت توافق على شروط الاستخدام.</p>
+      <p class="drv-terms">بالضغط على «سجّل الآن» أنت توافق على <a href="#/driver-terms" class="drv-terms-a">شروط الاستخدام</a>.</p>
     </form>
 
     <!-- المرحلة 2: رمز واتساب من 4 أرقام -->
@@ -2351,7 +2417,7 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
       <p class="drv-center" style="margin:8px 0 0">لم يصلك الرمز؟ <button type="button" class="drv-linklike" id="drvResend">إرسال رمز جديد</button></p>
     </div>
 
-    <!-- المرحلة 3: الوثائق الخمس -->
+    <!-- المرحلة 3: الوثائق الست -->
     <div class="drv-pane" id="drvPane3" hidden>
       <p style="margin-top:0">رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:</p>
       <div id="drvDocs"></div>
@@ -2367,6 +2433,13 @@ html[data-theme="dark"] .fc-btn{background:#111e31;color:#f2f6fc}
       <div class="drv-ok-ic">✓</div>
       <h3 style="margin:0 0 6px;padding:0">تم إرسال ملفك بنجاح</h3>
       <p style="color:var(--muted);margin:0 auto 6px;max-width:400px">وصل ملفك إلى فريق كاميوني وهو الآن بانتظار المراجعة. إذا كانت وثائقك سليمة سنعتمد حسابك ويُفتح لك مباشرة، ويصلك إشعار بذلك على واتساب.</p>
+      <div class="drv-ref-bonus" id="drvRefBonus">✓ سجّلت برمز إحالة: رُبط تسجيلك بالسائق الذي دعاك — وعندما تُكمل أنت 5 رحلات ناجحة يحصل هو على شهر مجاني (0% عمولة).</div>
+      <div class="drv-ref">
+        <div class="drv-ref-label">رمز الإحالة الخاص بك</div>
+        <div class="drv-ref-code" id="drvOwnCode" dir="ltr" hidden></div>
+        <p id="drvOwnCodeNote">يصلك رمز الإحالة الخاص بك في إشعار واتساب عند اعتماد حسابك — رمز عشوائي خاص بك وحدك، مختلف عن رمز أي سائق آخر، ولا يحمل أي سائق عرضك أو رمزك. شاركه مع سائق آخر: عندما يُكمل 5 رحلات ناجحة تحصل أنت على شهر مجاني (0% عمولة).</p>
+        <button type="button" class="btn btn-ghost btn-sm" id="drvCopyCode" hidden>نسخ الرمز</button>
+      </div>
       <div class="drv-foot">
         <button type="button" class="btn btn-navy" id="drvDoneBtn">إغلاق</button>
       </div>
@@ -2486,6 +2559,11 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
         var on = p >= lo && p <= hi;
         var s = track.children[p];
         s.style.visibility = on ? "" : "hidden";
+        /* inert: الشريحة خارج نافذة العرض غير قابلة للتشغيل إطلاقاً (لا نقر
+           ولا تركيز ولا وصول) حتى تدخل النافذة — فلا تبقى روابطها عناصر
+           مقصوصة بمربع العرض تُحسب على أنها أزرار يتعذّر تشغيلها. */
+        if ("inert" in s) s.inert = !on;
+        if (on) s.removeAttribute("inert"); else s.setAttribute("inert", "");
         if (on) { if (p < total) s.removeAttribute("aria-hidden"); }
         else s.setAttribute("aria-hidden", "true");
         /* روابط الشرائح الأصلية خارج نافذة العرض تُسحب أيضاً من التنقّل
@@ -2623,8 +2701,8 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
   }
 
   /* ---------- التوجيه بين الصفحات ---------- */
-  var ROUTES = {"/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms"};
-  var TITLES = {home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق", about:"من نحن — كاميوني Camioni", vehicles:"المركبات والحمولات — كاميوني Camioni", how:"كيف تعمل المنصة — كاميوني Camioni", offers:"العروض — كاميوني Camioni", faq:"الأسئلة الشائعة — كاميوني Camioni", order:"طلب نقل جديد — كاميوني Camioni", contact:"اتصل بنا — كاميوني Camioni", privacy:"سياسة الخصوصية — كاميوني Camioni", terms:"شروط الاستخدام — كاميوني Camioni"};
+  var ROUTES = {"/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms","/driver-terms":"driver-terms"};
+  var TITLES = {home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق", about:"من نحن — كاميوني Camioni", vehicles:"المركبات والحمولات — كاميوني Camioni", how:"كيف تعمل المنصة — كاميوني Camioni", offers:"العروض — كاميوني Camioni", faq:"الأسئلة الشائعة — كاميوني Camioni", order:"طلب نقل جديد — كاميوني Camioni", contact:"اتصل بنا — كاميوني Camioni", privacy:"سياسة الخصوصية — كاميوني Camioni", terms:"شروط الاستخدام — كاميوني Camioni", "driver-terms":"شروط العمل للسائقين — كاميوني Camioni"};
   var menu = document.getElementById("mobileMenu");
   var burger = document.getElementById("burger");
 
@@ -2945,14 +3023,14 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
    ============================================================ */
 (function(){
 "use strict";
-var ROUTES2={"/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms"};
+var ROUTES2={"/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms","/driver-terms":"driver-terms"};
 var VEHOPT={van:"فورغون (حتى 1 طن)","truck-s":"هاربين كابينة مزدوجة (حتى 1.5 طن)","harbin-covered":"هاربين مغطاة",semi:"شاحنة حاوية (حتى 40 طن)",trike:"مركبة ثلاثية العجلات",sided:"شاحنة بجوانب",flatbed:"شاحنة مسطحة",dump:"شاحنة قلاب عادية",shacman:"شاحنة قلاب شاكمان","van-long":"فورغون طويل (حتى 1.86 طن)","van-short":"فورغون قصير","van-standard":"فورغون عادي",changhe:"شانغي صندوق","harbin-open":"هاربين مكشوفة","flatbed-trailer":"شاحنة بمقطورة مفتوحة","fridge-small":"شاحنة مبردة صغيرة","fridge-medium":"شاحنة مبردة متوسطة","fridge-large":"شاحنة مبردة نصف مقطورة كبيرة","water-tanker":"صهريج ماء","fuel-tanker":"صهريج وقود",sewer:"شاحنة شفط المجاري","tow-medium":"شاحنة سحب متوسطة","tow-light":"شاحنة رفع خفيفة","car-carrier":"ناقلة سيارات","concrete-pump":"شاحنة مضخة خرسانة",forklift:"رافعة شوكية",equipment:"ناقل معدات"};
 var curPage="home", curLang="ar";
 
 var TITLES2={
-ar:{home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق",about:"من نحن — كاميوني Camioni",vehicles:"المركبات والحمولات — كاميوني Camioni",how:"كيف تعمل المنصة — كاميوني Camioni",offers:"العروض — كاميوني Camioni",faq:"الأسئلة الشائعة — كاميوني Camioni",order:"طلب نقل جديد — كاميوني Camioni",contact:"اتصل بنا — كاميوني Camioni",privacy:"سياسة الخصوصية — كاميوني Camioni",terms:"شروط الاستخدام — كاميوني Camioni"},
-fr:{home:"Camioni — Transport de marchandises en Algérie | Commandez sans application",about:"À propos — Camioni",vehicles:"Véhicules et charges — Camioni",how:"Comment ça marche — Camioni",offers:"Offres — Camioni",faq:"Questions fréquentes — Camioni",order:"Nouvelle commande de transport — Camioni",contact:"Contact — Camioni",privacy:"Politique de confidentialité — Camioni",terms:"Conditions d'utilisation — Camioni"},
-en:{home:"Camioni — Freight transport in Algeria | Order without an app",about:"About us — Camioni",vehicles:"Vehicles and loads — Camioni",how:"How it works — Camioni",offers:"Offers — Camioni",faq:"FAQ — Camioni",order:"New transport order — Camioni",contact:"Contact us — Camioni",privacy:"Privacy policy — Camioni",terms:"Terms of use — Camioni"}};
+ar:{home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق",about:"من نحن — كاميوني Camioni",vehicles:"المركبات والحمولات — كاميوني Camioni",how:"كيف تعمل المنصة — كاميوني Camioni",offers:"العروض — كاميوني Camioni",faq:"الأسئلة الشائعة — كاميوني Camioni",order:"طلب نقل جديد — كاميوني Camioni",contact:"اتصل بنا — كاميوني Camioni",privacy:"سياسة الخصوصية — كاميوني Camioni",terms:"شروط الاستخدام — كاميوني Camioni","driver-terms":"شروط العمل للسائقين — كاميوني Camioni"},
+fr:{home:"Camioni — Transport de marchandises en Algérie | Commandez sans application",about:"À propos — Camioni",vehicles:"Véhicules et charges — Camioni",how:"Comment ça marche — Camioni",offers:"Offres — Camioni",faq:"Questions fréquentes — Camioni",order:"Nouvelle commande de transport — Camioni",contact:"Contact — Camioni",privacy:"Politique de confidentialité — Camioni",terms:"Conditions d'utilisation — Camioni","driver-terms":"Conditions de travail des chauffeurs — Camioni"},
+en:{home:"Camioni — Freight transport in Algeria | Order without an app",about:"About us — Camioni",vehicles:"Vehicles and loads — Camioni",how:"How it works — Camioni",offers:"Offers — Camioni",faq:"FAQ — Camioni",order:"New transport order — Camioni",contact:"Contact us — Camioni",privacy:"Privacy policy — Camioni",terms:"Terms of use — Camioni","driver-terms":"Driver working terms — Camioni"}};
 
 var FR={
 "اطلب نقل بضاعتك من الموقع مباشرة — بدون تحميل التطبيق":"Commandez le transport de vos marchandises directement depuis le site — sans télécharger l'application",
@@ -3031,8 +3109,8 @@ var FR={
 "اطلب نقل بضاعتك مباشرة من الموقع — بدون تحميل التطبيق":"Commandez le transport de vos marchandises directement depuis le site — sans télécharger l'application",
 "نخدم جميع الولايات الـ69":"Nous desservons les 69 wilayas",
 "مركبات من 800 كغ حتى 60 طن":"Véhicules de 800 kg à 60 tonnes",
-"للسائقين عبر التطبيق: 0% عمولة — شهر كامل بدون عمولة للمنضمين الأوائل":"Pour les chauffeurs via l'application : 0 % de commission — un mois entier sans commission pour les premiers inscrits",
-"برنامج الدعوة: 0% عمولة — ستة أشهر كاملة بدون عمولة":"Programme de parrainage : 0 % de commission — six mois complets sans commission",
+"للسائقين — جديد أو قديم: شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة":"Chauffeurs — nouveaux ou anciens : un mois entier à 0 % de commission dès l'inscription et l'envoi des documents, sans code de parrainage",
+"برنامج الدعوة: ادعُ سائقاً برمز إحالتك، وعندما يُكمل 5 رحلات ناجحة تحصل على شهر مجاني إضافي":"Programme de parrainage : invitez un chauffeur avec votre code de parrainage, et lorsqu'il réalise 5 transports réussis, vous obtenez un mois gratuit supplémentaire",
 "كل خدماتنا متاحة من هذا الموقع ومن الواتساب ومن التطبيق: يسجّل السائقون ويستقبلون الطلبات مباشرة من التطبيق.":"Tous nos services sont disponibles sur ce site, sur WhatsApp et dans l'application : les chauffeurs s'inscrivent et reçoivent les commandes directement depuis l'application.",
 "متاح الآن على":"Disponible sur",
 "← من نحن":"← À propos",
@@ -3140,17 +3218,19 @@ var FR={
 "للسائقين":"Pour les chauffeurs",
 "0% عمولة":"0 % de commission",
 "شهر كامل بدون عمولة":"Un mois entier sans commission",
-"السائقون الذين يسجلون في كاميوني — من هذا الموقع بزر «سجل كسائق» أو من التطبيق على Google Play — من أوائل المنضمين يستفيدون من صفر بالمئة عمولة لمدة شهر كامل.":"Les chauffeurs qui s'inscrivent à Camioni — depuis ce site via le bouton « S'inscrire comme chauffeur » ou depuis l'application sur Google Play — parmi les premiers inscrits, bénéficient de 0 % de commission pendant un mois entier.",
+"كل سائق — جديداً كان أو قديماً — يسجّل في كاميوني ويرسل وثائقه يحصل على شهر كامل بدون عمولة (0%)، سواء سجّل من هذا الموقع بزر «سجل كسائق» أو من التطبيق على Google Play. لا حاجة إلى رمز إحالة ولا إلى أي شرط آخر، والعرض سارٍ حالياً إلى أن يتم إيقافه.":"Tout chauffeur — nouveau ou ancien — qui s'inscrit à Camioni et envoie ses documents obtient un mois entier sans commission (0 %), qu'il s'inscrive depuis ce site via le bouton « S'inscrire comme chauffeur » ou depuis l'application sur Google Play. Aucun code de parrainage ni aucune autre condition n'est requis, et l'offre est en vigueur jusqu'à son arrêt.",
+"بدون رمز إحالة وبدون شروط — يكفي التسجيل وإرسال الوثائق":"Sans code de parrainage et sans conditions — il suffit de s'inscrire et d'envoyer ses documents",
 "كل أرباحك تبقى لك طوال الشهر":"Tous vos gains restent à vous tout le mois",
 "أولوية في استقبال الطلبات":"Priorité pour recevoir les commandes",
 "التسجيل من الموقع أو التطبيق مباشرة":"Inscription directement depuis le site ou l'application",
 "برنامج الدعوة":"Programme de parrainage",
-"ستة أشهر كاملة بدون عمولة":"Six mois complets sans commission",
-"6 أشهر .0% عمولة":"6 mois .0% de commission",
-"ادعُ 3 سائقين برقم دعوتك، وعندما ينضمّ كل واحد منهم إلى كاميوني ويُكمل 5 حمولات ناجحة، تحصل أنت على 6 أشهر .0% عمولة.":"Invitez 3 chauffeurs avec votre code de parrainage : lorsque les trois ont rejoint Camioni et que chacun d'eux a réalisé 5 transports réussis, vous obtenez 6 mois .0% de commission au total.",
-"ادعُ 3 سائقين برقم دعوتك.":"Invitez 3 chauffeurs avec votre code de parrainage.",
-"يُكمل كل مدعو 5 حمولات ناجحة على المنصة.":"Chaque invité réalise 5 transports réussis sur la plateforme.",
-"تحصل على 6 أشهر .0% عمولة، ولكل مدعو الفرصة نفسها عند دعوة زملائه برقم دعوته.":"Vous obtenez 6 mois .0% de commission, et chaque invité bénéficie de la même opportunité lorsqu'il invite ses collègues avec son propre code de parrainage.",
+"شهر مجاني إضافي عن كل سائق تدعوه":"Un mois gratuit supplémentaire pour chaque chauffeur invité",
+"أرسل رمز إحالتك الخاص إلى سائق آخر ليتسجّل به: الرمز يربط تسجيله بك فقط، ولا يمنحه هو شهراً مجانياً عند التسجيل. وعندما يُكمل السائق الذي دعوته 5 رحلات حقيقية وناجحة — الرحلات الفاشلة لا تُحسب — تحصل أنت على شهر مجاني إضافي (0% عمولة)، يُضاف إلى حسابك مباشرة فور إتمامه الرحلة الخامسة.":"Envoyez votre code de parrainage personnel à un autre chauffeur pour qu'il s'inscrive avec : le code relie simplement son inscription à vous et ne lui donne pas de mois gratuit à l'inscription. Et lorsque le chauffeur que vous avez invité réalise 5 transports réels et réussis — les transports échoués ne comptent pas — vous obtenez un mois gratuit supplémentaire (0 % de commission), ajouté à votre compte immédiatement dès qu'il termine son cinquième transport.",
+"ادعُ سائقاً واحداً أو أكثر برمز إحالتك الخاص.":"Invitez un ou plusieurs chauffeurs avec votre code de parrainage personnel.",
+"يُكمل كل مدعو 5 رحلات حقيقية وناجحة — الرحلات الفاشلة لا تُحسب.":"Chaque invité réalise 5 transports réels et réussis — les transports échoués ne comptent pas.",
+"تحصل على شهر مجاني إضافي عن كل مدعو يُكمل الشرط، يُضاف إلى حسابك فور إتمام رحلته الخامسة.":"Vous obtenez un mois gratuit supplémentaire pour chaque invité qui remplit la condition, ajouté à votre compte dès la fin de son cinquième transport.",
+"رمزك أبجدي رقمي عشوائي وفريد — لا يتكرر عند أي سائق آخر، فلا يحمل سائق عرض سائق آخر.":"Votre code est alphanumérique, aléatoire et unique — il ne se répète chez aucun autre chauffeur, donc aucun chauffeur ne détient l'offre d'un autre.",
+"ولكل مدعو الفرصة نفسها: يدعو زملاءه برمزه الخاص ويحصل على شهر عن كل واحد منهم.":"Et chaque invité a la même opportunité : inviter ses collègues avec son propre code et obtenir un mois pour chacun d'eux.",
 "عندك بضاعة اليوم؟ اطلب مباشرة من الموقع":"Vous avez des marchandises aujourd'hui ? Commandez directement depuis le site",
 "اسألنا في واتساب":"Demandez-nous sur WhatsApp",
 "← الأسئلة الشائعة":"← Questions fréquentes",
@@ -3169,7 +3249,7 @@ var FR={
 "كيف أتابع بضاعتي أثناء النقل؟":"Comment suivre mes marchandises pendant le transport ?",
 "يبقى فريق كاميوني على تواصل معك في الواتساب من الاستلام حتى التسليم: نعلمك عند انطلاق الناقل، ونتابع معك وصول البضاعة، ونؤكّد التسليم مع المستلم.":"L'équipe Camioni reste en contact avec vous sur WhatsApp de l'enlèvement à la livraison : nous vous informons du départ du transporteur, suivons l'arrivée des marchandises et confirmons la livraison avec le destinataire.",
 "أنا سائق وأريد العمل مع كاميوني، كيف أنضم؟":"Je suis chauffeur et je veux travailler avec Camioni, comment rejoindre ?",
-"تسجيل السائقين يتم من هذا الموقع نفسه: اضغط زر «سجل كسائق» في الصفحة الرئيسية، عبّئ بياناتك، أكّد رقمك برمز يصلك على واتساب، وارفَع وثائقك — يراجع فريقنا ملفك ويعتمد حسابك إذا كانت وثائقك سليمة، ويمكنك التسجيل أيضاً من تطبيق كاميوني على Google Play. المنضمون الأوائل يستفيدون من عرض الإطلاق: 0% عمولة لمدة شهر كامل. وبرنامج الدعوة: ادعُ 3 سائقين برقم دعوتك، ويُكمل كل مدعو 5 حمولات ناجحة، فتحصل على 6 أشهر .0% عمولة. تابع صفحاتنا على فيسبوك وإنستغرام وتيك توك.":"L'inscription des chauffeurs se fait sur ce site même : cliquez sur le bouton « S'inscrire comme chauffeur » sur la page d'accueil, remplissez vos informations, confirmez votre numéro avec un code reçu sur WhatsApp et téléversez vos documents — notre équipe examine votre dossier et valide votre compte si vos documents sont en règle ; vous pouvez aussi vous inscrire depuis l'application Camioni sur Google Play. Les premiers inscrits bénéficient de l'offre de lancement : 0 % de commission pendant un mois entier. Et le programme de parrainage : invitez 3 chauffeurs avec votre code d'invitation, lorsque les trois ont rejoint la plateforme et que chacun d'eux a complété 5 chargements réussis, vous obtenez 6 mois .0% de commission au total. Suivez nos pages Facebook, Instagram et TikTok.",
+"تسجيل السائقين يتم من هذا الموقع نفسه: اضغط زر «سجل كسائق» في الصفحة الرئيسية، عبّئ بياناتك، أكّد رقمك برمز يصلك على واتساب، وارفَع وثائقك — يراجع فريقنا ملفك ويعتمد حسابك إذا كانت وثائقك سليمة، ويمكنك التسجيل أيضاً من تطبيق كاميوني على Google Play. وللسائقين عرضان منفصلان: الأول لكل سائق جديد أو قديم — شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة، سارٍ إلى أن يتم إيقاف العرض. والثاني عرض الإحالة: لكل سائق رمز إحالة عشوائي خاص به وحده ومختلف عن كل الرموز الأخرى؛ فإذا سجّل سائق آخر برمزك، تحصل أنت على شهر مجاني إضافي عندما يُكمل هو 5 رحلات حقيقية وناجحة (الرحلات الفاشلة لا تُحسب)، ويُضاف الشهر إلى حسابك فور إتمامه الرحلة الخامسة. تابع صفحاتنا على فيسبوك وإنستغرام وتيك توك.":"L'inscription des chauffeurs se fait sur ce site même : cliquez sur le bouton « S'inscrire comme chauffeur » sur la page d'accueil, remplissez vos informations, confirmez votre numéro avec un code reçu sur WhatsApp et téléversez vos documents — notre équipe examine votre dossier et valide votre compte si vos documents sont en règle ; vous pouvez aussi vous inscrire depuis l'application Camioni sur Google Play. Les chauffeurs bénéficient de deux offres distinctes : la première, pour tout chauffeur nouveau ou ancien — un mois entier à 0 % de commission dès l'inscription et l'envoi des documents, sans code de parrainage, en vigueur jusqu'à l'arrêt de l'offre. La seconde est l'offre de parrainage : chaque chauffeur a un code de parrainage aléatoire qui lui est propre et différent de tous les autres codes ; si un autre chauffeur s'inscrit avec votre code, vous obtenez un mois gratuit supplémentaire lorsqu'il réalise 5 transports réels et réussis (les transports échoués ne comptent pas), et le mois est ajouté à votre compte dès qu'il termine son cinquième transport. Suivez nos pages Facebook, Instagram et TikTok.",
 "هل يمكنني إلغاء أو تعديل طلبي؟":"Puis-je annuler ou modifier ma commande ?",
 "نعم، ما دام الناقل لم ينطلق بعد: راسلنا في نفس محادثة الواتساب أو على الرقم 0795 31 80 16 وسنعدّل التفاصيل أو نلغي الطلب.":"Oui, tant que le transporteur n'est pas parti : écrivez-nous dans la même conversation WhatsApp ou au 0795 31 80 16 et nous modifierons les détails ou annulerons la commande.",
 "ما زال عندك سؤال؟":"Encore une question ?",
@@ -3255,6 +3335,32 @@ var FR={
 "يمكنك في أي وقت طلب حذف معلوماتك أو تصحيحها بمراسلتنا في واتساب على الرقم 0795 31 80 16.":"Vous pouvez à tout moment demander la suppression ou la correction de vos informations en nous écrivant sur WhatsApp au 0795 31 80 16.",
 "← شروط الاستخدام":"← Conditions d'utilisation",
 "شروط الاستخدام":"Conditions d'utilisation",
+"← شروط العمل للسائقين":"← Conditions de travail des chauffeurs",
+"شروط العمل للسائقين":"Conditions de travail des chauffeurs",
+"بنود العمل مع منصة كاميوني من الطرفين: واجبات السائق وحقوقه، وما تلتزم به المنصة تجاهه.":"Les conditions de travail avec la plateforme Camioni, des deux côtés : les devoirs du chauffeur et ses droits, et ce à quoi la plateforme s'engage envers lui.",
+"التسجيل واعتماد الحساب":"Inscription et validation du compte",
+"يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: رخصة السياقة (الوجهان)، البطاقة الرمادية، التأمين، والفحص التقني. يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.":"Le chauffeur s'inscrit avec des informations exactes et photographie ses documents avec l'appareil photo : permis de conduire (recto-verso), carte grise, assurance et contrôle technique. L'équipe Camioni examine le dossier, et le chauffeur ne commence à recevoir des commandes qu'après la validation de son compte. Le chauffeur s'engage à renouveler et à mettre à jour ses documents à leur expiration.",
+"واجبات السائق":"Devoirs du chauffeur",
+"الالتزام بمواعيد الاستلام والتسليم المتفق عليها مع العميل.":"Respecter les horaires d'enlèvement et de livraison convenus avec le client.",
+"الحفاظ على البضاعة سليمة من لحظة الاستلام حتى التسليم، وتأكيد التسليم داخل المنصة بالرمز السرّي أو رمز QR.":"Préserver les marchandises en bon état du moment de l'enlèvement jusqu'à la livraison, et confirmer la livraison dans la plateforme par le code secret ou le code QR.",
+"التواصل المباشر مع العميل بخصوص الرحلة والتعامل معه باحترافية واحترام.":"Communiquer directement avec le client au sujet du trajet et le traiter avec professionnalisme et respect.",
+"إبقاء المركبة في حالة تقنية سليمة وصالحة للنقل — سلامة المركبة مسؤولية السائق.":"Maintenir le véhicule en bon état technique et apte au transport — la sécurité du véhicule relève de la responsabilité du chauffeur.",
+"عدم إلغاء رحلة مقبولة إلا لسبب وجيه وبإشعار مسبق للعميل والمنصة.":"Ne pas annuler un trajet accepté, sauf motif valable et avec préavis au client et à la plateforme.",
+"حقوق السائق":"Droits du chauffeur",
+"استقبال عروض الرحلات المناسبة لنوع مركبته، وحرية قبول أي عرض أو رفضه.":"Recevoir les offres de trajets adaptées au type de son véhicule, avec la liberté d'accepter ou de refuser chaque offre.",
+"الحصول على أجره كاملاً كما اتُّفق عليه في العرض المقبول، عن كل رحلة يُكملها بنجاح.":"Recevoir son paiement intégral, tel que convenu dans l'offre acceptée, pour chaque trajet réalisé avec succès.",
+"الشهر المجاني (0% عمولة) عند التسجيل وإرسال الوثائق، والشهر الإضافي عن كل سائق يدعوه برمزه ويُكمل 5 رحلات ناجحة.":"Le mois gratuit (0 % de commission) à l'inscription et à l'envoi des documents, et le mois supplémentaire pour chaque chauffeur invité avec son code qui réalise 5 transports réussis.",
+"التواصل مع دعم كاميوني عند أي مشكلة أو نزاع أثناء الرحلة.":"Contacter le support Camioni en cas de problème ou de litige pendant le trajet.",
+"التزامات المنصة تجاه السائق":"Engagements de la plateforme envers le chauffeur",
+"مراجعة ملف السائق واعتماد حسابه مباشرة عند سلامة وثائقه.":"Examiner le dossier du chauffeur et valider son compte directement lorsque ses documents sont en règle.",
+"إرسال عروض الرحلات المتاحة والمناسبة لمركبة السائق.":"Envoyer les offres de trajets disponibles et adaptées au véhicule du chauffeur.",
+"عدم اقتطاع أي عمولة خلال الأشهر المجانية المستحقة — شهر التسجيل وأشهر الإحالة.":"Ne prélever aucune commission pendant les mois gratuits acquis — le mois d'inscription et les mois de parrainage.",
+"التدخل لحل المشاكل والنزاعات بين السائق والعميل عند الحاجة.":"Intervenir pour résoudre les problèmes et les litiges entre le chauffeur et le client lorsque c'est nécessaire.",
+"العمولة وإيقاف الحساب":"Commission et suspension du compte",
+"خارج الأشهر المجانية، تُطبَّق عمولة المنصة على الرحلات وتُعلَن للسائق بوضوح قبل قبول أي عرض. ويحق للمنصة إيقاف حساب أي سائق يقدّم وثائق غير صحيحة أو يخالف هذه البنود، كما يحق للسائق التوقف عن العمل في أي وقت بإشعار المنصة.":"En dehors des mois gratuits, la commission de la plateforme s'applique aux trajets et est annoncée clairement au chauffeur avant l'acceptation de chaque offre. La plateforme peut suspendre le compte de tout chauffeur qui fournit des documents incorrects ou enfreint ces conditions, et le chauffeur peut cesser de travailler à tout moment en prévenant la plateforme.",
+"أوافق على":"J'accepte les",
+"وبنود العمل مع منصة كاميوني، وقد قرأتها وفهمتها.":"et les conditions de travail avec la plateforme Camioni, que j'ai lues et comprises.",
+"بالضغط على «سجّل الآن» أنت توافق على":"En cliquant sur « S'inscrire », vous acceptez les",
 "القواعد الأساسية لاستخدام موقع كاميوني وطلب خدمات النقل عبره.":"Les règles de base pour utiliser le site Camioni et commander des services de transport via celui-ci.",
 "طبيعة الخدمة":"Nature du service",
 "مسؤولية العميل":"Responsabilité du client",
@@ -3335,7 +3441,7 @@ en:{
 "الشهر السابق":"Previous month","الشهر التالي":"Next month","الشهر":"Month","السنة":"Year",
 "بطاقة طلب نقل كاميوني — تتبع مباشر لحالة الطلب":"Camioni transport order card — live status tracking"}};
 
-var ALT_I18N={fr:{"شعار كاميوني Camioni":"Logo Camioni","فورغون":"Fourgon","شاحنة صغيرة مكشوفة":"Petit camion ouvert","فورغون طويل":"Fourgon long","فورغون قصير":"Fourgon court","فورغون عادي":"Fourgon standard","شانغي صندوق":"Fourgon Changhe caisse","مركبة ثلاثية العجلات":"Véhicule à trois roues","هاربين مكشوفة":"Ouverte","هاربين كابينة مزدوجة":"Double cabine","هاربين مغطاة":"Bâchée","شاحنة بجوانب":"Camion à ridelles","شاحنة مسطحة":"Camion plateau","شاحنة بمقطورة مفتوحة":"Camion à remorque ouverte","ناقل معدات":"Porte-engins","ناقلة سيارات":"Porte-voitures","شاحنة حاوية":"Camion porte-conteneur","شاحنة مبردة":"Camion frigorifique","شاحنة مبردة صغيرة":"Petit camion frigorifique","شاحنة مبردة متوسطة":"Camion frigorifique moyen","شاحنة مبردة نصف مقطورة كبيرة":"Grand camion frigorifique semi-remorque","شاحنة قلاب عادية":"Camion-benne standard","شاحنة قلاب شاكمان":"Camion-benne Shacman","صهريج ماء":"Camion-citerne à eau","صهريج وقود":"Camion-citerne à carburant","شاحنة سحب متوسطة":"Dépanneuse moyenne","شاحنة رفع خفيفة":"Camion de levage léger","شاحنة مضخة خرسانة":"Camion pompe à béton","رافعة شوكية":"Chariot élévateur","شاحنة شفط المجاري":"Camion hydrocureur","خريطة الجزائر وولاياتها":"Carte de l'Algérie et de ses wilayas","شروق الشمس في الصباح":"Lever du soleil le matin","شمس مشرقة بعد الظهر":"Soleil éclatant l'après-midi","غروب الشمس في المساء":"Coucher du soleil le soir","ساعة — أي وقت من اليوم":"Horloge — à toute heure de la journée"},en:{"شعار كاميوني Camioni":"Camioni logo","فورغون":"Van","شاحنة صغيرة مكشوفة":"Small open truck","فورغون طويل":"Long van","فورغون قصير":"Short van","فورغون عادي":"Standard van","شانغي صندوق":"Changhe box van","مركبة ثلاثية العجلات":"Three-wheeled vehicle","هاربين مكشوفة":"Harbin open","هاربين كابينة مزدوجة":"Harbin double cab","هاربين مغطاة":"Harbin covered","شاحنة بجوانب":"Sided truck","شاحنة مسطحة":"Flatbed truck","شاحنة بمقطورة مفتوحة":"Open trailer truck","ناقل معدات":"Equipment carrier","ناقلة سيارات":"Car carrier","شاحنة حاوية":"Container truck","شاحنة مبردة":"Refrigerated truck","شاحنة مبردة صغيرة":"Small refrigerated truck","شاحنة مبردة متوسطة":"Medium refrigerated truck","شاحنة مبردة نصف مقطورة كبيرة":"Large semi-trailer refrigerated truck","شاحنة قلاب عادية":"Standard dump truck","شاحنة قلاب شاكمان":"Shacman dump truck","صهريج ماء":"Water tanker","صهريج وقود":"Fuel tanker","شاحنة سحب متوسطة":"Medium tow truck","شاحنة رفع خفيفة":"Light lift truck","شاحنة مضخة خرسانة":"Concrete pump truck","رافعة شوكية":"Forklift","شاحنة شفط المجاري":"Sewer suction truck","خريطة الجزائر وولاياتها":"Map of Algeria and its wilayas","شروق الشمس في الصباح":"Sunrise in the morning","شمس مشرقة بعد الظهر":"Bright afternoon sun","غروب الشمس في المساء":"Sunset in the evening","ساعة — أي وقت من اليوم":"Clock — any time of day"}};
+var ALT_I18N={fr:{"شعار كاميوني Camioni":"Logo Camioni","فورغون":"Fourgon","شاحنة صغيرة مكشوفة":"Petit camion ouvert","فورغون طويل":"Fourgon long","فورغون قصير":"Fourgon court","فورغون عادي":"Fourgon standard","شانغي صندوق":"Fourgon Changhe caisse","مركبة ثلاثية العجلات":"Véhicule à trois roues","هاربين مكشوفة":"Ouverte","هاربين كابينة واحدة":"Harbin cabine simple","هاربين كابينة مزدوجة":"Double cabine","هاربين مغطاة":"Bâchée","شاحنة بجوانب":"Camion à ridelles","شاحنة مسطحة":"Camion plateau","شاحنة بمقطورة مفتوحة":"Camion à remorque ouverte","ناقل معدات":"Porte-engins","ناقلة سيارات":"Porte-voitures","شاحنة حاوية":"Camion porte-conteneur","شاحنة مبردة":"Camion frigorifique","شاحنة مبردة صغيرة":"Petit camion frigorifique","شاحنة مبردة متوسطة":"Camion frigorifique moyen","شاحنة مبردة نصف مقطورة كبيرة":"Grand camion frigorifique semi-remorque","شاحنة قلاب عادية":"Camion-benne standard","شاحنة قلاب شاكمان":"Camion-benne Shacman","صهريج ماء":"Camion-citerne à eau","صهريج وقود":"Camion-citerne à carburant","شاحنة سحب متوسطة":"Dépanneuse moyenne","شاحنة رفع خفيفة":"Camion de levage léger","شاحنة مضخة خرسانة":"Camion pompe à béton","رافعة شوكية":"Chariot élévateur","شاحنة شفط المجاري":"Camion hydrocureur","خريطة الجزائر وولاياتها":"Carte de l'Algérie et de ses wilayas","شروق الشمس في الصباح":"Lever du soleil le matin","شمس مشرقة بعد الظهر":"Soleil éclatant l'après-midi","غروب الشمس في المساء":"Coucher du soleil le soir","ساعة — أي وقت من اليوم":"Horloge — à toute heure de la journée"},en:{"شعار كاميوني Camioni":"Camioni logo","فورغون":"Van","شاحنة صغيرة مكشوفة":"Small open truck","فورغون طويل":"Long van","فورغون قصير":"Short van","فورغون عادي":"Standard van","شانغي صندوق":"Changhe box van","مركبة ثلاثية العجلات":"Three-wheeled vehicle","هاربين مكشوفة":"Harbin open","هاربين كابينة واحدة":"Harbin single cab","هاربين كابينة مزدوجة":"Harbin double cab","هاربين مغطاة":"Harbin covered","شاحنة بجوانب":"Sided truck","شاحنة مسطحة":"Flatbed truck","شاحنة بمقطورة مفتوحة":"Open trailer truck","ناقل معدات":"Equipment carrier","ناقلة سيارات":"Car carrier","شاحنة حاوية":"Container truck","شاحنة مبردة":"Refrigerated truck","شاحنة مبردة صغيرة":"Small refrigerated truck","شاحنة مبردة متوسطة":"Medium refrigerated truck","شاحنة مبردة نصف مقطورة كبيرة":"Large semi-trailer refrigerated truck","شاحنة قلاب عادية":"Standard dump truck","شاحنة قلاب شاكمان":"Shacman dump truck","صهريج ماء":"Water tanker","صهريج وقود":"Fuel tanker","شاحنة سحب متوسطة":"Medium tow truck","شاحنة رفع خفيفة":"Light lift truck","شاحنة مضخة خرسانة":"Concrete pump truck","رافعة شوكية":"Forklift","شاحنة شفط المجاري":"Sewer suction truck","خريطة الجزائر وولاياتها":"Map of Algeria and its wilayas","شروق الشمس في الصباح":"Sunrise in the morning","شمس مشرقة بعد الظهر":"Bright afternoon sun","غروب الشمس في المساء":"Sunset in the evening","ساعة — أي وقت من اليوم":"Clock — any time of day"}};
 
 var WIL_AR=["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة","أفلو","بريكة","القنطرة","بئر العاتر","العريشة","قصر الشلالة","عين وسارة","مسعد","قصر البخاري","بوسعادة","الأبيض سيدي الشيخ"];
 var WIL_FR=["Adrar","Chlef","Laghouat","Oum El Bouaghi","Batna","Béjaïa","Biskra","Béchar","Blida","Bouira","Tamanrasset","Tébessa","Tlemcen","Tiaret","Tizi Ouzou","Alger","Djelfa","Jijel","Sétif","Saïda","Skikda","Sidi Bel Abbès","Annaba","Guelma","Constantine","Médéa","Mostaganem","M'Sila","Mascara","Ouargla","Oran","El Bayadh","Illizi","Bordj Bou Arréridj","Boumerdès","El Tarf","Tindouf","Tissemsilt","El Oued","Khenchela","Souk Ahras","Tipaza","Mila","Aïn Defla","Naâma","Aïn Témouchent","Ghardaïa","Relizane","Timimoun","Bordj Badji Mokhtar","Ouled Djellal","Béni Abbès","In Salah","In Guezzam","Touggourt","Djanet","El M'Ghair","El Meniaa","Aflou","Barika","El Kantara","Bir El Ater","El Aricha","Ksar Chellala","Aïn Oussera","Messaad","Ksar El Boukhari","Bou Saâda","El Abiodh Sidi Cheikh"];
@@ -3520,7 +3626,7 @@ window.CAMIONI_I18N.en={
 "نوع مركبة":"vehicle types","نوع مركبة في أسطول الشركاء":"vehicle types in the partner fleet",
 "كاميوني منصة تربط أصحاب البضائع بناقلين شركاء يملكون مركبات من واحد وعشرين نوعاً، مصنّفة في عائلات حسب نوع الخدمة: من الفورغونات، حتى شاحنات النقل والقلاب والصهاريج ومركبات السحب والأشغال الخاصة.":"Camioni connects goods owners with partner carriers who own twenty-one types of vehicles, grouped into families by service: from vans to cargo and dump trucks, tankers, and towing and works vehicles.",
 "الفورغونات والمركبات المغلقة":"Vans and enclosed vehicles","هاربين":"Harbin","المركبات الخفيفة — هاربين":"Light vehicles — Harbin","باقي المركبات":"The rest of the vehicles","شاحنات النقل والقلاب":"Cargo and dump trucks","شاحنات النقل":"Cargo trucks","شاحنات القلاب":"Dump trucks","الشاحنات المبردة":"Refrigerated trucks","الصهاريج":"Tanker trucks","السحب ومركبات الأشغال":"Towing and works vehicles","مركبات الأشغال العمومية":"Public works vehicles",
-"فورغون طويل":"Long van","فورغون قصير":"Short van","فورغون عادي":"Standard van","شانغي صندوق":"Changhe box van","مركبة ثلاثية العجلات":"Three-wheeled vehicle","هاربين مكشوفة":"Harbin open","هاربين كابينة مزدوجة":"Harbin double cab","هاربين مغطاة":"Harbin covered","شاحنة بجوانب":"Sided truck","شاحنة مسطحة":"Flatbed truck","شاحنة بمقطورة مفتوحة":"Open trailer truck","ناقل معدات":"Equipment carrier","ناقلة سيارات":"Car carrier","شاحنة حاوية":"Container truck","شاحنة مبردة":"Refrigerated truck","شاحنة مبردة صغيرة":"Small refrigerated truck","شاحنة مبردة متوسطة":"Medium refrigerated truck","شاحنة مبردة نصف مقطورة كبيرة":"Large semi-trailer refrigerated truck","شاحنة قلاب عادية":"Standard dump truck","شاحنة قلاب شاكمان":"Shacman dump truck","صهريج ماء":"Water tanker","صهريج وقود":"Fuel tanker","شاحنة سحب متوسطة":"Medium tow truck","شاحنة رفع خفيفة":"Light lift truck","شاحنة مضخة خرسانة":"Concrete pump truck","رافعة شوكية":"Forklift","شاحنة شفط المجاري":"Sewer suction truck",
+"فورغون طويل":"Long van","فورغون قصير":"Short van","فورغون عادي":"Standard van","شانغي صندوق":"Changhe box van","مركبة ثلاثية العجلات":"Three-wheeled vehicle","هاربين مكشوفة":"Harbin open","هاربين كابينة واحدة":"Harbin single cab","هاربين كابينة مزدوجة":"Harbin double cab","هاربين مغطاة":"Harbin covered","شاحنة بجوانب":"Sided truck","شاحنة مسطحة":"Flatbed truck","شاحنة بمقطورة مفتوحة":"Open trailer truck","ناقل معدات":"Equipment carrier","ناقلة سيارات":"Car carrier","شاحنة حاوية":"Container truck","شاحنة مبردة":"Refrigerated truck","شاحنة مبردة صغيرة":"Small refrigerated truck","شاحنة مبردة متوسطة":"Medium refrigerated truck","شاحنة مبردة نصف مقطورة كبيرة":"Large semi-trailer refrigerated truck","شاحنة قلاب عادية":"Standard dump truck","شاحنة قلاب شاكمان":"Shacman dump truck","صهريج ماء":"Water tanker","صهريج وقود":"Fuel tanker","شاحنة سحب متوسطة":"Medium tow truck","شاحنة رفع خفيفة":"Light lift truck","شاحنة مضخة خرسانة":"Concrete pump truck","رافعة شوكية":"Forklift","شاحنة شفط المجاري":"Sewer suction truck",
 "صندوق مغلق واسع للأثاث والبضائع كبيرة الحجم.":"A large enclosed box for furniture and bulky goods.","مثالي للتوصيل السريع داخل المدينة والطرود المتوسطة.":"Ideal for fast city delivery and medium parcels.","الخيار المتوازن لنقل الأثاث والبضائع التجارية اليومية.":"The balanced choice for furniture and everyday commercial goods.","صندوق صغير عملي لبضائع المحلات والتوزيع اليومي.":"A practical small box for shop goods and daily distribution.","صندوق خلفي واسع للبضائع الخفيفة والتوصيل السريع داخل المدينة والأحياء الضيقة.":"A spacious rear box for light goods and fast delivery in the city and narrow districts.","هاربين عملي لحمولات الورشات والمواد الخفيفة.":"A practical Harbin for workshop loads and light materials.","كابينة مزدوجة تنقل فريق العمل والحمولة معاً.":"A double cab that carries the work crew and the load together.","هاربين صغير بصندوق مغطى بقماش يحمي البضاعة من الغبار والمطر.":"A small Harbin with a tarp-covered bed that protects goods from dust and rain.","جوانب مفتوحة تناسب مواد البناء والبضائع كبيرة الحجم.":"Open sides suited to building materials and bulky goods.","سطح مفتوح للمعدات الطويلة والحمولات الثقيلة.":"An open deck for long equipment and heavy loads.","مقطورة بسطح مفتوح لنقل المعدات الطويلة والحمولات الثقيلة لمسافات طويلة.":"An open-deck trailer for long equipment and heavy loads over long distances.","مقطورة منخفضة لنقل المعدات الثقيلة وآليات الأشغال مثل الحفارات والجرافات.":"A lowbed trailer for transporting heavy machinery and construction equipment such as excavators and bulldozers.","لنقل الحاويات والشحنات القادمة من الموانئ.":"For transporting containers and port freight.","تبريد متواصل للمواد الغذائية والأدوية أثناء النقل.":"Continuous refrigeration for food and medicine during transport.","صندوق مبرد صغير للتوصيل السريع للمواد الغذائية والأدوية داخل المدينة.":"A small refrigerated box for fast delivery of food and medicine in the city.","مقطورة مبردة طويلة للشحنات الغذائية والدوائية الكبيرة والمسافات الطويلة.":"A long refrigerated trailer for large food and pharmaceutical shipments over long distances.","تفريغ سريع للرمل والحصى ومواد البناء في موقع العمل.":"Fast unloading of sand, gravel and building materials on site.","قلاب قوي مخصص لحمولات الأشغال الثقيلة.":"A strong dump truck built for heavy works loads.","لنقل المياه وتوصيلها إلى المنازل والورشات والمناطق النائية.":"For carrying and delivering water to homes, workshops and remote areas.","لنقل الوقود والمحروقات بأمان إلى محطات التوزيع والورشات.":"For safely carrying fuel to distribution stations and workshops.","لسحب وجرّ الشاحنات والمركبات المتوسطة عند الأعطال.":"For towing and hauling broken-down trucks and medium vehicles.","ترفع السيارات والمركبات الخفيفة فوق سطحها وتنقلها كاملة بأمان.":"Lifts cars and light vehicles onto its flatbed and carries them whole, safely.","لضخ الخرسانة مباشرة في مواقع البناء.":"For pumping concrete directly on construction sites.","لرفع وتحميل البضائع الثقيلة والطبالي في المخازن ومواقع العمل.":"For lifting and loading heavy goods and pallets in warehouses and work sites.","لشفط وتنظيف قنوات الصرف الصحي والمجاري.":"For suction and cleaning of drainage and sewer lines.",
 "اطلب نقل بضاعتك من الموقع مباشرة — بدون تحميل التطبيق":"Order freight transport directly from the website — no app download needed",
 "واتساب:":"WhatsApp:",
@@ -3598,8 +3704,8 @@ window.CAMIONI_I18N.en={
 "اطلب نقل بضاعتك مباشرة من الموقع — بدون تحميل التطبيق":"Order freight transport directly from the website — no app download needed",
 "نخدم جميع الولايات الـ69":"We serve all 69 wilayas",
 "مركبات من 800 كغ حتى 60 طن":"Vehicles from 800 kg to 60 tons",
-"للسائقين عبر التطبيق: 0% عمولة — شهر كامل بدون عمولة للمنضمين الأوائل":"For drivers via the app: 0% commission — a full month with no commission for early joiners",
-"برنامج الدعوة: 0% عمولة — ستة أشهر كاملة بدون عمولة":"Referral program: 0% commission — six full months with no commission",
+"للسائقين — جديد أو قديم: شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة":"Drivers — new or existing: a full month at 0% commission when you register and send your documents, no referral code needed",
+"برنامج الدعوة: ادعُ سائقاً برمز إحالتك، وعندما يُكمل 5 رحلات ناجحة تحصل على شهر مجاني إضافي":"Referral program: invite a driver with your referral code, and when they complete 5 successful trips you get an extra free month",
 "كل خدماتنا متاحة من هذا الموقع ومن الواتساب ومن التطبيق: يسجّل السائقون ويستقبلون الطلبات مباشرة من التطبيق.":"All our services are available on this website, on WhatsApp and in the app: drivers register and receive orders directly in the app.",
 "متاح الآن على":"Available on",
 "← من نحن":"← About us",
@@ -3707,17 +3813,19 @@ window.CAMIONI_I18N.en={
 "للسائقين":"For drivers",
 "0% عمولة":"0% commission",
 "شهر كامل بدون عمولة":"A full month with no commission",
-"السائقون الذين يسجلون في كاميوني — من هذا الموقع بزر «سجل كسائق» أو من التطبيق على Google Play — من أوائل المنضمين يستفيدون من صفر بالمئة عمولة لمدة شهر كامل.":"Drivers who register with Camioni — from this website via the “Register as a driver” button or from the app on Google Play — among the earliest joiners, benefit from 0% commission for a full month.",
+"كل سائق — جديداً كان أو قديماً — يسجّل في كاميوني ويرسل وثائقه يحصل على شهر كامل بدون عمولة (0%)، سواء سجّل من هذا الموقع بزر «سجل كسائق» أو من التطبيق على Google Play. لا حاجة إلى رمز إحالة ولا إلى أي شرط آخر، والعرض سارٍ حالياً إلى أن يتم إيقافه.":"Every driver — new or existing — who registers with Camioni and sends their documents gets a full month with no commission (0%), whether they register from this website via the “Register as a driver” button or from the app on Google Play. No referral code and no other condition is required, and the offer runs until it is stopped.",
+"بدون رمز إحالة وبدون شروط — يكفي التسجيل وإرسال الوثائق":"No referral code and no conditions — just register and send your documents",
 "كل أرباحك تبقى لك طوال الشهر":"All your earnings stay yours all month",
 "أولوية في استقبال الطلبات":"Priority in receiving orders",
 "التسجيل من الموقع أو التطبيق مباشرة":"Registration directly on the website or in the app",
 "برنامج الدعوة":"Referral program",
-"ستة أشهر كاملة بدون عمولة":"Six full months with no commission",
-"6 أشهر .0% عمولة":"6 months .0% commission",
-"ادعُ 3 سائقين برقم دعوتك، وعندما ينضمّ كل واحد منهم إلى كاميوني ويُكمل 5 حمولات ناجحة، تحصل أنت على 6 أشهر .0% عمولة.":"Invite 3 drivers with your referral code: when all three have joined Camioni and each of them has completed 5 successful loads, you get 6 months .0% commission in total.",
-"ادعُ 3 سائقين برقم دعوتك.":"Invite 3 drivers with your referral code.",
-"يُكمل كل مدعو 5 حمولات ناجحة على المنصة.":"Each invited driver completes 5 successful loads on the platform.",
-"تحصل على 6 أشهر .0% عمولة، ولكل مدعو الفرصة نفسها عند دعوة زملائه برقم دعوته.":"You get 6 months .0% commission, and each invited driver gets the same opportunity when inviting fellow drivers with their own referral code.",
+"شهر مجاني إضافي عن كل سائق تدعوه":"An extra free month for every driver you invite",
+"أرسل رمز إحالتك الخاص إلى سائق آخر ليتسجّل به: الرمز يربط تسجيله بك فقط، ولا يمنحه هو شهراً مجانياً عند التسجيل. وعندما يُكمل السائق الذي دعوته 5 رحلات حقيقية وناجحة — الرحلات الفاشلة لا تُحسب — تحصل أنت على شهر مجاني إضافي (0% عمولة)، يُضاف إلى حسابك مباشرة فور إتمامه الرحلة الخامسة.":"Send your personal referral code to another driver so they register with it: the code only links their registration to you, and it does not give them a free month at registration. When the driver you invited completes 5 real, successful trips — failed trips do not count — you get an extra free month (0% commission), added to your account immediately as soon as they finish their fifth trip.",
+"ادعُ سائقاً واحداً أو أكثر برمز إحالتك الخاص.":"Invite one or more drivers with your personal referral code.",
+"يُكمل كل مدعو 5 رحلات حقيقية وناجحة — الرحلات الفاشلة لا تُحسب.":"Each invitee completes 5 real, successful trips — failed trips do not count.",
+"تحصل على شهر مجاني إضافي عن كل مدعو يُكمل الشرط، يُضاف إلى حسابك فور إتمام رحلته الخامسة.":"You get an extra free month for each invitee who meets the condition, added to your account as soon as they finish their fifth trip.",
+"رمزك أبجدي رقمي عشوائي وفريد — لا يتكرر عند أي سائق آخر، فلا يحمل سائق عرض سائق آخر.":"Your code is alphanumeric, random and unique — it is never repeated for another driver, so no driver holds another driver's offer.",
+"ولكل مدعو الفرصة نفسها: يدعو زملاءه برمزه الخاص ويحصل على شهر عن كل واحد منهم.":"And each invitee gets the same opportunity: invite fellow drivers with their own code and earn a month for each of them.",
 "عندك بضاعة اليوم؟ اطلب مباشرة من الموقع":"Have goods today? Order directly from the website",
 "اسألنا في واتساب":"Ask us on WhatsApp",
 "← الأسئلة الشائعة":"← FAQ",
@@ -3736,7 +3844,7 @@ window.CAMIONI_I18N.en={
 "كيف أتابع بضاعتي أثناء النقل؟":"How do I track my goods during transport?",
 "يبقى فريق كاميوني على تواصل معك في الواتساب من الاستلام حتى التسليم: نعلمك عند انطلاق الناقل، ونتابع معك وصول البضاعة، ونؤكّد التسليم مع المستلم.":"The Camioni team stays in touch with you on WhatsApp from pickup to delivery: we inform you when the carrier departs, follow up on the goods' arrival, and confirm delivery with the recipient.",
 "أنا سائق وأريد العمل مع كاميوني، كيف أنضم؟":"I'm a driver and want to work with Camioni — how do I join?",
-"تسجيل السائقين يتم من هذا الموقع نفسه: اضغط زر «سجل كسائق» في الصفحة الرئيسية، عبّئ بياناتك، أكّد رقمك برمز يصلك على واتساب، وارفَع وثائقك — يراجع فريقنا ملفك ويعتمد حسابك إذا كانت وثائقك سليمة، ويمكنك التسجيل أيضاً من تطبيق كاميوني على Google Play. المنضمون الأوائل يستفيدون من عرض الإطلاق: 0% عمولة لمدة شهر كامل. وبرنامج الدعوة: ادعُ 3 سائقين برقم دعوتك، ويُكمل كل مدعو 5 حمولات ناجحة، فتحصل على 6 أشهر .0% عمولة. تابع صفحاتنا على فيسبوك وإنستغرام وتيك توك.":"Driver registration is done on this website itself: click the “Register as a driver” button on the homepage, fill in your details, confirm your number with a code sent to you on WhatsApp, and upload your documents — our team reviews your file and approves your account if your documents are in order; you can also register from the Camioni app on Google Play. Early joiners benefit from the launch offer: 0% commission for a full month. And the referral program: invite 3 drivers with your invitation code, when all three have joined and each of them has completed 5 successful loads, you get 6 months .0% commission in total. Follow our Facebook, Instagram and TikTok pages.",
+"تسجيل السائقين يتم من هذا الموقع نفسه: اضغط زر «سجل كسائق» في الصفحة الرئيسية، عبّئ بياناتك، أكّد رقمك برمز يصلك على واتساب، وارفَع وثائقك — يراجع فريقنا ملفك ويعتمد حسابك إذا كانت وثائقك سليمة، ويمكنك التسجيل أيضاً من تطبيق كاميوني على Google Play. وللسائقين عرضان منفصلان: الأول لكل سائق جديد أو قديم — شهر كامل 0% عمولة عند التسجيل وإرسال الوثائق، بدون رمز إحالة، سارٍ إلى أن يتم إيقاف العرض. والثاني عرض الإحالة: لكل سائق رمز إحالة عشوائي خاص به وحده ومختلف عن كل الرموز الأخرى؛ فإذا سجّل سائق آخر برمزك، تحصل أنت على شهر مجاني إضافي عندما يُكمل هو 5 رحلات حقيقية وناجحة (الرحلات الفاشلة لا تُحسب)، ويُضاف الشهر إلى حسابك فور إتمامه الرحلة الخامسة. تابع صفحاتنا على فيسبوك وإنستغرام وتيك توك.":"Driver registration is done on this website itself: click the “Register as a driver” button on the homepage, fill in your details, confirm your number with a code sent to you on WhatsApp, and upload your documents — our team reviews your file and approves your account if your documents are in order; you can also register from the Camioni app on Google Play. Drivers get two separate offers: the first is for every new or existing driver — a full month at 0% commission when you register and send your documents, with no referral code, running until the offer is stopped. The second is the referral offer: every driver has a random referral code of their own, different from all other codes; if another driver registers with your code, you get an extra free month when they complete 5 real, successful trips (failed trips do not count), and the month is added to your account as soon as they finish their fifth trip. Follow our Facebook, Instagram and TikTok pages.",
 "هل يمكنني إلغاء أو تعديل طلبي؟":"Can I cancel or modify my order?",
 "نعم، ما دام الناقل لم ينطلق بعد: راسلنا في نفس محادثة الواتساب أو على الرقم 0795 31 80 16 وسنعدّل التفاصيل أو نلغي الطلب.":"Yes, as long as the carrier hasn't departed: message us in the same WhatsApp chat or at 0795 31 80 16 and we'll adjust the details or cancel the order.",
 "ما زال عندك سؤال؟":"Still have a question?",
@@ -3822,6 +3930,32 @@ window.CAMIONI_I18N.en={
 "يمكنك في أي وقت طلب حذف معلوماتك أو تصحيحها بمراسلتنا في واتساب على الرقم 0795 31 80 16.":"You can at any time request deletion or correction of your information by messaging us on WhatsApp at 0795 31 80 16.",
 "← شروط الاستخدام":"← Terms of use",
 "شروط الاستخدام":"Terms of use",
+"← شروط العمل للسائقين":"← Driver working terms",
+"شروط العمل للسائقين":"Driver working terms",
+"بنود العمل مع منصة كاميوني من الطرفين: واجبات السائق وحقوقه، وما تلتزم به المنصة تجاهه.":"The working terms with the Camioni platform from both sides: the driver's duties and rights, and what the platform commits to towards the driver.",
+"التسجيل واعتماد الحساب":"Registration and account approval",
+"يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: رخصة السياقة (الوجهان)، البطاقة الرمادية، التأمين، والفحص التقني. يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.":"The driver registers with accurate details and photographs their documents with the camera: driving licence (both sides), grey card, insurance, and technical inspection. The Camioni team reviews the file, and the driver only starts receiving orders after their account is approved. The driver must renew and update their documents when they expire.",
+"واجبات السائق":"Driver duties",
+"الالتزام بمواعيد الاستلام والتسليم المتفق عليها مع العميل.":"Meet the pickup and delivery times agreed with the customer.",
+"الحفاظ على البضاعة سليمة من لحظة الاستلام حتى التسليم، وتأكيد التسليم داخل المنصة بالرمز السرّي أو رمز QR.":"Keep the goods safe from the moment of pickup until delivery, and confirm delivery inside the platform with the secret code or QR code.",
+"التواصل المباشر مع العميل بخصوص الرحلة والتعامل معه باحترافية واحترام.":"Communicate directly with the customer about the trip and treat them professionally and respectfully.",
+"إبقاء المركبة في حالة تقنية سليمة وصالحة للنقل — سلامة المركبة مسؤولية السائق.":"Keep the vehicle in sound technical condition and fit for transport — vehicle safety is the driver's responsibility.",
+"عدم إلغاء رحلة مقبولة إلا لسبب وجيه وبإشعار مسبق للعميل والمنصة.":"Do not cancel an accepted trip except for a valid reason and with prior notice to the customer and the platform.",
+"حقوق السائق":"Driver rights",
+"استقبال عروض الرحلات المناسبة لنوع مركبته، وحرية قبول أي عرض أو رفضه.":"Receive trip offers suited to their vehicle type, with the freedom to accept or reject any offer.",
+"الحصول على أجره كاملاً كما اتُّفق عليه في العرض المقبول، عن كل رحلة يُكملها بنجاح.":"Receive their full pay, as agreed in the accepted offer, for every trip they complete successfully.",
+"الشهر المجاني (0% عمولة) عند التسجيل وإرسال الوثائق، والشهر الإضافي عن كل سائق يدعوه برمزه ويُكمل 5 رحلات ناجحة.":"The free month (0% commission) when registering and sending documents, and the extra month for every driver they invite with their code who completes 5 successful trips.",
+"التواصل مع دعم كاميوني عند أي مشكلة أو نزاع أثناء الرحلة.":"Contact Camioni support in case of any problem or dispute during the trip.",
+"التزامات المنصة تجاه السائق":"The platform's commitments to the driver",
+"مراجعة ملف السائق واعتماد حسابه مباشرة عند سلامة وثائقه.":"Review the driver's file and approve their account directly when their documents are in order.",
+"إرسال عروض الرحلات المتاحة والمناسبة لمركبة السائق.":"Send the available trip offers suited to the driver's vehicle.",
+"عدم اقتطاع أي عمولة خلال الأشهر المجانية المستحقة — شهر التسجيل وأشهر الإحالة.":"Deduct no commission during the earned free months — the registration month and referral months.",
+"التدخل لحل المشاكل والنزاعات بين السائق والعميل عند الحاجة.":"Step in to resolve problems and disputes between the driver and the customer when needed.",
+"العمولة وإيقاف الحساب":"Commission and account suspension",
+"خارج الأشهر المجانية، تُطبَّق عمولة المنصة على الرحلات وتُعلَن للسائق بوضوح قبل قبول أي عرض. ويحق للمنصة إيقاف حساب أي سائق يقدّم وثائق غير صحيحة أو يخالف هذه البنود، كما يحق للسائق التوقف عن العمل في أي وقت بإشعار المنصة.":"Outside the free months, the platform commission applies to trips and is announced clearly to the driver before they accept any offer. The platform may suspend the account of any driver who submits incorrect documents or violates these terms, and the driver may stop working at any time by notifying the platform.",
+"أوافق على":"I agree to the",
+"وبنود العمل مع منصة كاميوني، وقد قرأتها وفهمتها.":"and the working terms with the Camioni platform, which I have read and understood.",
+"بالضغط على «سجّل الآن» أنت توافق على":"By clicking “Register now” you agree to the",
 "القواعد الأساسية لاستخدام موقع كاميوني وطلب خدمات النقل عبره.":"The basic rules for using the Camioni website and ordering transport services through it.",
 "طبيعة الخدمة":"Nature of the service",
 "مسؤولية العميل":"Customer responsibility",
@@ -4031,7 +4165,7 @@ function vehForKg(kg){
   return kg<=1000?"فورغون (حتى 1 طن)":kg<=1500?"هاربين كابينة مزدوجة (حتى 1.5 طن)":"شاحنة حاوية (حتى 40 طن)";
 }
 /* حمولات المركبات بالكغ — لاقتراح مركبة من داخل عائلة الشحنة المختارة */
-var VEH_CAP={"فورغون (حتى 1 طن)":1000,"فورغون طويل (حتى 1.86 طن)":1862,"فورغون عادي":730,"فورغون قصير":1535,"شانغي صندوق":985,"هاربين كابينة مزدوجة (حتى 1.5 طن)":1500,"شاحنة حاوية (حتى 40 طن)":40000,"شاحنة مبردة صغيرة":3500,"شاحنة مبردة متوسطة":4000,"شاحنة مبردة نصف مقطورة كبيرة":40000,"هاربين مكشوفة":3500,"هاربين مغطاة":3500,"مركبة ثلاثية العجلات":800,"شاحنة بجوانب":5000,"شاحنة مسطحة":16000,"شاحنة قلاب عادية":4000,"شاحنة قلاب شاكمان":30000,"شاحنة رفع خفيفة":3000,"شاحنة سحب متوسطة":16000,"ناقلة سيارات":40000,"شاحنة بمقطورة مفتوحة":40000,"ناقل معدات":60000};
+var VEH_CAP={"فورغون (حتى 1 طن)":1000,"فورغون طويل (حتى 1.86 طن)":1862,"فورغون عادي":730,"فورغون قصير":1535,"شانغي صندوق":985,"هاربين كابينة مزدوجة (حتى 1.5 طن)":1500,"شاحنة حاوية (حتى 40 طن)":40000,"شاحنة مبردة صغيرة":3500,"شاحنة مبردة متوسطة":4000,"شاحنة مبردة نصف مقطورة كبيرة":40000,"هاربين مكشوفة":3500,"هاربين كابينة واحدة":3500,"هاربين مغطاة":3500,"مركبة ثلاثية العجلات":800,"شاحنة بجوانب":5000,"شاحنة مسطحة":16000,"شاحنة قلاب عادية":4000,"شاحنة قلاب شاكمان":30000,"شاحنة رفع خفيفة":3000,"شاحنة سحب متوسطة":16000,"ناقلة سيارات":40000,"شاحنة بمقطورة مفتوحة":40000,"ناقل معدات":60000};
 function familyVehList(){
   var list=(typeof CAT_VEH!=="undefined"&&CAT_VEH)?CAT_VEH[val("oCat")]:null;
   if(list){
@@ -4093,7 +4227,7 @@ function nearWeightList(list,kg){
 /* كل مركبات المنصة المتوفرة في طلب جديد — القائمة الكاملة بلا استثناء، بنفس ترتيب
    بطاقات خطوة الشاحنة. هي قائمة «جميع أنواع الشاحنات»: من لم يختر نوع بضاعة محدداً
    واختارها يرى كل مركبات المنصة ويختار بنفسه أي واحدة، بلا أي فلترة. */
-var ALL_VEH=["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","مركبة ثلاثية العجلات","هاربين مكشوفة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","شاحنة بجوانب","شاحنة مسطحة","شاحنة بمقطورة مفتوحة","شاحنة قلاب عادية","شاحنة قلاب شاكمان","شاحنة حاوية (حتى 40 طن)","شاحنة مبردة صغيرة","شاحنة مبردة متوسطة","شاحنة مبردة نصف مقطورة كبيرة","صهريج ماء","صهريج وقود","شاحنة شفط المجاري","رافعة شوكية","شاحنة رفع خفيفة","شاحنة سحب متوسطة","ناقلة سيارات","شاحنة مضخة خرسانة","ناقل معدات"];
+var ALL_VEH=["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","مركبة ثلاثية العجلات","هاربين مكشوفة","هاربين كابينة واحدة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","شاحنة بجوانب","شاحنة مسطحة","شاحنة بمقطورة مفتوحة","شاحنة قلاب عادية","شاحنة قلاب شاكمان","شاحنة حاوية (حتى 40 طن)","شاحنة مبردة صغيرة","شاحنة مبردة متوسطة","شاحنة مبردة نصف مقطورة كبيرة","صهريج ماء","صهريج وقود","شاحنة شفط المجاري","رافعة شوكية","شاحنة رفع خفيفة","شاحنة سحب متوسطة","ناقلة سيارات","شاحنة مضخة خرسانة","ناقل معدات"];
 
 /* القائمة التي تُعرض فعلاً: فلتر عائلة نوع الشحنة أولاً، ثم فلتر القرب من الوزن داخل
    العائلة — ما عدا «جميع أنواع الشاحنات» فبلا أي فلترة كما هو موضّح داخل الدالة. */
@@ -4622,10 +4756,10 @@ var catVeh=document.getElementById("catVeh"), catVehPick=document.getElementById
    والأثاث المنزلي يشمل الشاحنات الكبيرة القادرة عليه (المسطحة والحاوية حتى 40 طن)
    حتى يجدها العميل عند الأوزان الكبيرة بقاعدة القرب 70%–140% داخل هذه القائمة. */
 var CAT_VEH={
-"أثاث منزلي":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","مركبة ثلاثية العجلات","شاحنة بجوانب","شاحنة مسطحة","شاحنة حاوية (حتى 40 طن)"],
-"البضائع التجارية":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","شاحنة حاوية (حتى 40 طن)","مركبة ثلاثية العجلات","شاحنة بجوانب","شاحنة مسطحة"],
-"أجهزة إلكترونية":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","مركبة ثلاثية العجلات","شاحنة بجوانب","شاحنة حاوية (حتى 40 طن)"],
-"مواد البناء":["هاربين مكشوفة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","شاحنة حاوية (حتى 40 طن)","رافعة شوكية","شاحنة بجوانب","شاحنة مسطحة","شاحنة قلاب عادية","شاحنة قلاب شاكمان"],
+"أثاث منزلي":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة واحدة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","مركبة ثلاثية العجلات","شاحنة بجوانب","شاحنة مسطحة","شاحنة حاوية (حتى 40 طن)"],
+"البضائع التجارية":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة واحدة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","شاحنة حاوية (حتى 40 طن)","مركبة ثلاثية العجلات","شاحنة بجوانب","شاحنة مسطحة"],
+"أجهزة إلكترونية":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة واحدة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","مركبة ثلاثية العجلات","شاحنة بجوانب","شاحنة حاوية (حتى 40 طن)"],
+"مواد البناء":["هاربين مكشوفة","هاربين كابينة واحدة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","شاحنة حاوية (حتى 40 طن)","رافعة شوكية","شاحنة بجوانب","شاحنة مسطحة","شاحنة قلاب عادية","شاحنة قلاب شاكمان"],
 "المعدات الصناعية الثقيلة":["رافعة شوكية","ناقل معدات","شاحنة مضخة خرسانة"],
 "سحب السيارات":["شاحنة رفع خفيفة","شاحنة سحب متوسطة","ناقلة سيارات"],
 "البضائع المبردة":["شاحنة مبردة صغيرة","شاحنة مبردة متوسطة","شاحنة مبردة نصف مقطورة كبيرة"],
@@ -4634,7 +4768,7 @@ var CAT_VEH={
 "المحروقات والمواد الكيميائية":["صهريج وقود"],
 "جميع أنواع الشاحنات":ALL_VEH,
 "طرود ومستندات":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","مركبة ثلاثية العجلات"],
-"مواد غذائية":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","مركبة ثلاثية العجلات"]
+"مواد غذائية":["فورغون (حتى 1 طن)","فورغون طويل (حتى 1.86 طن)","فورغون عادي","فورغون قصير","شانغي صندوق","هاربين مكشوفة","هاربين كابينة واحدة","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة","مركبة ثلاثية العجلات"]
 };
 /* مركبة ثقيلة واحدة مشروطة بوزن محدد بالضبط — جزء من نفس التعريف الواحد أعلاه:
    للمواد الغذائية تُضاف شاحنة الحاوية (حتى 40 طن) إلى عائلة النوع فقط عندما يكتب
@@ -4819,7 +4953,7 @@ goTo(1,false);
 "نوع مركبة":"types de véhicules","نوع مركبة في أسطول الشركاء":"types de véhicules dans la flotte des partenaires",
 "كاميوني منصة تربط أصحاب البضائع بناقلين شركاء يملكون مركبات من واحد وعشرين نوعاً، مصنّفة في عائلات حسب نوع الخدمة: من الفورغونات، حتى شاحنات النقل والقلاب والصهاريج ومركبات السحب والأشغال الخاصة.":"Camioni est une plateforme qui relie les propriétaires de marchandises à des transporteurs partenaires disposant de vingt et un types de véhicules, classés en familles selon le service : des fourgons jusqu'aux camions de transport, camions-bennes, citernes et engins de dépannage et de chantier.",
 "الفورغونات والمركبات المغلقة":"Fourgons et véhicules fermés","هاربين":"Harbin","المركبات الخفيفة — هاربين":"Véhicules légers — Harbin","باقي المركبات":"Le reste des véhicules","شاحنات النقل والقلاب":"Camions de transport et camions-bennes","شاحنات النقل":"Camions de transport","شاحنات القلاب":"Camions-bennes","الشاحنات المبردة":"Camions frigorifiques","الصهاريج":"Camions-citernes","السحب ومركبات الأشغال":"Dépannage et engins de chantier","مركبات الأشغال العمومية":"Véhicules de travaux publics",
-"فورغون طويل":"Fourgon long","فورغون قصير":"Fourgon court","فورغون عادي":"Fourgon standard","شانغي صندوق":"Fourgon Changhe caisse","مركبة ثلاثية العجلات":"Véhicule à trois roues","هاربين مكشوفة":"Ouverte","هاربين كابينة مزدوجة":"Double cabine","هاربين مغطاة":"Bâchée","شاحنة بجوانب":"Camion à ridelles","شاحنة مسطحة":"Camion plateau","شاحنة بمقطورة مفتوحة":"Camion à remorque ouverte","ناقل معدات":"Porte-engins","ناقلة سيارات":"Porte-voitures","شاحنة حاوية":"Camion porte-conteneur","شاحنة مبردة":"Camion frigorifique","شاحنة مبردة صغيرة":"Petit camion frigorifique","شاحنة مبردة متوسطة":"Camion frigorifique moyen","شاحنة مبردة نصف مقطورة كبيرة":"Grand camion frigorifique semi-remorque","شاحنة قلاب عادية":"Camion-benne standard","شاحنة قلاب شاكمان":"Camion-benne Shacman","صهريج ماء":"Camion-citerne à eau","صهريج وقود":"Camion-citerne à carburant","شاحنة سحب متوسطة":"Dépanneuse moyenne","شاحنة رفع خفيفة":"Camion de levage léger","شاحنة مضخة خرسانة":"Camion pompe à béton","رافعة شوكية":"Chariot élévateur","شاحنة شفط المجاري":"Camion hydrocureur",
+"فورغون طويل":"Fourgon long","فورغون قصير":"Fourgon court","فورغون عادي":"Fourgon standard","شانغي صندوق":"Fourgon Changhe caisse","مركبة ثلاثية العجلات":"Véhicule à trois roues","هاربين مكشوفة":"Ouverte","هاربين كابينة واحدة":"Harbin cabine simple","هاربين كابينة مزدوجة":"Double cabine","هاربين مغطاة":"Bâchée","شاحنة بجوانب":"Camion à ridelles","شاحنة مسطحة":"Camion plateau","شاحنة بمقطورة مفتوحة":"Camion à remorque ouverte","ناقل معدات":"Porte-engins","ناقلة سيارات":"Porte-voitures","شاحنة حاوية":"Camion porte-conteneur","شاحنة مبردة":"Camion frigorifique","شاحنة مبردة صغيرة":"Petit camion frigorifique","شاحنة مبردة متوسطة":"Camion frigorifique moyen","شاحنة مبردة نصف مقطورة كبيرة":"Grand camion frigorifique semi-remorque","شاحنة قلاب عادية":"Camion-benne standard","شاحنة قلاب شاكمان":"Camion-benne Shacman","صهريج ماء":"Camion-citerne à eau","صهريج وقود":"Camion-citerne à carburant","شاحنة سحب متوسطة":"Dépanneuse moyenne","شاحنة رفع خفيفة":"Camion de levage léger","شاحنة مضخة خرسانة":"Camion pompe à béton","رافعة شوكية":"Chariot élévateur","شاحنة شفط المجاري":"Camion hydrocureur",
 "صندوق مغلق واسع للأثاث والبضائع كبيرة الحجم.":"Grand caisson fermé pour les meubles et les marchandises volumineuses.","مثالي للتوصيل السريع داخل المدينة والطرود المتوسطة.":"Idéal pour la livraison rapide en ville et les colis moyens.","الخيار المتوازن لنقل الأثاث والبضائع التجارية اليومية.":"Le choix équilibré pour les meubles et les marchandises commerciales du quotidien.","صندوق صغير عملي لبضائع المحلات والتوزيع اليومي.":"Petit caisson pratique pour les marchandises de magasins et la distribution quotidienne.","صندوق خلفي واسع للبضائع الخفيفة والتوصيل السريع داخل المدينة والأحياء الضيقة.":"Un grand caisson arrière pour les marchandises légères et les livraisons rapides en ville et dans les quartiers étroits.","هاربين عملي لحمولات الورشات والمواد الخفيفة.":"Harbin pratique pour les charges d'atelier et les matériaux légers.","كابينة مزدوجة تنقل فريق العمل والحمولة معاً.":"Double cabine pour transporter l'équipe et la charge ensemble.","هاربين صغير بصندوق مغطى بقماش يحمي البضاعة من الغبار والمطر.":"Petit Harbin avec un plateau bâché qui protège les marchandises de la poussière et de la pluie.","جوانب مفتوحة تناسب مواد البناء والبضائع كبيرة الحجم.":"Ridelles ouvertes adaptées aux matériaux de construction et aux marchandises volumineuses.","سطح مفتوح للمعدات الطويلة والحمولات الثقيلة.":"Plateau ouvert pour les équipements longs et les charges lourdes.","مقطورة بسطح مفتوح لنقل المعدات الطويلة والحمولات الثقيلة لمسافات طويلة.":"Une remorque à plateau ouvert pour les équipements longs et les charges lourdes sur de longues distances.","مقطورة منخفضة لنقل المعدات الثقيلة وآليات الأشغال مثل الحفارات والجرافات.":"Une remorque surbaissée pour le transport de machines lourdes et d'engins de chantier tels que les pelles mécaniques et les bulldozers.","لنقل الحاويات والشحنات القادمة من الموانئ.":"Pour le transport de conteneurs et le fret portuaire.","تبريد متواصل للمواد الغذائية والأدوية أثناء النقل.":"Froid continu pour les produits alimentaires et les médicaments pendant le transport.","صندوق مبرد صغير للتوصيل السريع للمواد الغذائية والأدوية داخل المدينة.":"Petit caisson frigorifique pour la livraison rapide de produits alimentaires et de médicaments en ville.","مقطورة مبردة طويلة للشحنات الغذائية والدوائية الكبيرة والمسافات الطويلة.":"Longue remorque frigorifique pour les grandes cargaisons alimentaires et pharmaceutiques et les longues distances.","تفريغ سريع للرمل والحصى ومواد البناء في موقع العمل.":"Déchargement rapide du sable, du gravier et des matériaux de construction sur le chantier.","قلاب قوي مخصص لحمولات الأشغال الثقيلة.":"Benne robuste dédiée aux charges de chantier lourdes.","لنقل المياه وتوصيلها إلى المنازل والورشات والمناطق النائية.":"Pour transporter et livrer l'eau aux maisons, ateliers et zones éloignées.","لنقل الوقود والمحروقات بأمان إلى محطات التوزيع والورشات.":"Pour transporter le carburant en sécurité vers les stations et les ateliers.","لسحب وجرّ الشاحنات والمركبات المتوسطة عند الأعطال.":"Pour remorquer et tracter les camions et véhicules moyens en panne.","ترفع السيارات والمركبات الخفيفة فوق سطحها وتنقلها كاملة بأمان.":"Soulève les voitures et véhicules légers sur son plateau et les transporte en entier, en toute sécurité.","لضخ الخرسانة مباشرة في مواقع البناء.":"Pour pomper le béton directement sur les chantiers.","لرفع وتحميل البضائع الثقيلة والطبالي في المخازن ومواقع العمل.":"Pour soulever et charger les marchandises lourdes et les palettes dans les entrepôts et les chantiers.","لشفط وتنظيف قنوات الصرف الصحي والمجاري.":"Pour l'aspiration et le nettoyage des canalisations et égouts.",
 "املأ المعلومات أدناه للحصول على عروض من الناقلين — طلبك يُسجَّل مباشرة داخل المنصة، بدون واتساب وبدون تحميل التطبيق.":"Remplissez les informations ci-dessous pour recevoir des offres de transporteurs — votre demande est enregistrée directement sur la plateforme, sans WhatsApp et sans télécharger d'application.",
 "ضرورية حتى نعطيك سعراً دقيقاً. طلبك يُسجَّل مباشرة داخل المنصة عند التأكيد في آخر مرحلة — بدون واتساب.":"sont obligatoires pour vous donner un prix précis. Votre demande est enregistrée directement sur la plateforme lors de la confirmation à la dernière étape — sans WhatsApp.",
@@ -4975,6 +5109,7 @@ goTo(1,false);
   I.fr["متوسطة"]="Moyenne"; I.en["متوسطة"]="Medium";
   I.fr["كبيرة"]="Grande"; I.en["كبيرة"]="Large";
   I.fr["هاربين مكشوفة — حتى 3.5 طن"]="Ouverte — jusqu'à 3,5 tonnes"; I.en["هاربين مكشوفة — حتى 3.5 طن"]="Harbin open — up to 3.5 tons";
+  I.fr["هاربين كابينة واحدة — حتى 3.5 طن"]="Harbin cabine simple — jusqu'à 3,5 tonnes"; I.en["هاربين كابينة واحدة — حتى 3.5 طن"]="Harbin single cab — up to 3.5 tons";
   I.fr["هاربين مغطاة — حتى 3.5 طن"]="Bâchée — jusqu'à 3,5 tonnes"; I.en["هاربين مغطاة — حتى 3.5 طن"]="Harbin covered — up to 3.5 tons";
   I.fr["هاربين كابينة مزدوجة — حتى 1.5 طن"]="Double cabine — jusqu'à 1,5 tonne"; I.en["هاربين كابينة مزدوجة — حتى 1.5 طن"]="Harbin double cab — up to 1.5 tons";
   I.fr["مركبة ثلاثية العجلات — حتى 800 كغ"]="Véhicule à trois roues — jusqu'à 800 kg"; I.en["مركبة ثلاثية العجلات — حتى 800 كغ"]="Three-wheeled vehicle — up to 800 kg";
@@ -5163,8 +5298,16 @@ goTo(1,false);
       مسدلة تابعة للولاية من القائمة الرسمية COMMUNES — نفس قوائم «طلب جديد»،
       لا كتابة يدوية)، نوع المركبة، وإقرارا المركبة والرخصة.
    2) رمز واتساب من 4 أرقام عبر الخادم (/api/send-code ثم /api/verify-code).
-   3) الوثائق الخمس بالكاميرا، ثم إرسال الملف كاملاً إلى /api/driver-register
-      ليصل إلى لوحة التحكم مصنّفاً بولاية السائق بانتظار المراجعة والاعتماد. */
+   3) الوثائق الست بالكاميرا (5 وثائق + صورة شخصية personal_photo بصيغة
+      JPEG/PNG فقط وبلا تاريخ انتهاء)، ثم إرسال الملف كاملاً إلى /api/driver-register
+      ليصل إلى لوحة التحكم مصنّفاً بولاية السائق بانتظار المراجعة والاعتماد.
+   الإحالة: حقل اختياري واحد «رمز الإحالة» في المرحلة 1 — رمز السائق الذي دعا
+   المسجِّل (صيغة CAM-XXXXXX). يُرسل مع الملف في حقل referral_code إلى
+   /api/driver-register، فيربط الخادم/لوحة التحكم المسجِّل بصاحب الرمز
+   (referredById) عند التسجيل فقط. رمز كل سائق يولّده الخادم عشوائياً وفريداً
+   (لا يولّد الموقع أي رمز ولا يعرض إلا ما يعيده الخادم). توقيت الشهر المجاني
+   شأن لوحة التحكم وحدها — يُمنح للمرسِل بعد إتمام المدعو 5 رحلات ناجحة —
+   فلا يوجد في الموقع أي منطق لمنح الشهر المجاني. */
 (function(){
   "use strict";
   var modal = document.getElementById("driverModal");
@@ -5175,6 +5318,13 @@ goTo(1,false);
   /* ترجمات النافذة: تُدمج في قواميس الموقع حتى يترجمها مبدّل اللغة كباقي الصفحة */
   var DRV_FR = {
     "تسجيل سائق جديد":"Inscription d'un nouveau chauffeur",
+    "رمز الإحالة — إن دعاك سائق آخر (اختياري)":"Code de parrainage — si un autre chauffeur vous a invité (facultatif)",
+    "أدخل رمز السائق الذي دعاك فقط: كل سائق له رمز إحالة عشوائي مختلف خاص به وحده، وهذا الرمز يربط تسجيلك به.":"Saisissez uniquement le code du chauffeur qui vous a invité : chaque chauffeur a un code de parrainage aléatoire différent, qui lui est propre, et ce code relie votre inscription à lui.",
+    "صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد.":"Format de code incorrect — ex. : CAM-K43TY3. Laissez-le vide si personne ne vous a invité.",
+    "رمز الإحالة الخاص بك":"Votre code de parrainage",
+    "يصلك رمز الإحالة الخاص بك في إشعار واتساب عند اعتماد حسابك — رمز عشوائي خاص بك وحدك، مختلف عن رمز أي سائق آخر، ولا يحمل أي سائق عرضك أو رمزك. شاركه مع سائق آخر: عندما يُكمل 5 رحلات ناجحة تحصل أنت على شهر مجاني (0% عمولة).":"Votre code de parrainage vous parvient dans la notification WhatsApp lors de la validation de votre compte — un code aléatoire qui vous est propre, différent de celui de tout autre chauffeur, et aucun chauffeur ne détient votre offre ni votre code. Partagez-le avec un autre chauffeur : lorsqu'il réalise 5 transports réussis, vous obtenez un mois gratuit (0 % de commission).",
+    "نسخ الرمز":"Copier le code","تم النسخ ✓":"Copié ✓",
+    "✓ سجّلت برمز إحالة: رُبط تسجيلك بالسائق الذي دعاك — وعندما تُكمل أنت 5 رحلات ناجحة يحصل هو على شهر مجاني (0% عمولة).":"✓ Vous vous êtes inscrit avec un code de parrainage : votre inscription a été liée au chauffeur qui vous a invité — et lorsque vous aurez réalisé 5 transports réussis, il obtiendra un mois gratuit (0 % de commission).",
     "خطوات قصيرة — أكملها من هاتفك في دقائق.":"Quelques étapes courtes — complétez-les depuis votre téléphone en quelques minutes.",
     "1 · البيانات":"1 · Informations","2 · رمز واتساب":"2 · Code WhatsApp","3 · الوثائق":"3 · Documents","4 · تم الإرسال":"4 · Envoyé",
     "اللقب":"Nom","أدخل اللقب من فضلك.":"Veuillez saisir le nom.","أدخل الاسم من فضلك.":"Veuillez saisir le prénom.",
@@ -5193,7 +5343,9 @@ goTo(1,false);
     "إرسال رمز جديد":"Envoyer un nouveau code","تم إرسال رمز جديد":"Nouveau code envoyé",
     "رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:":"Votre numéro est confirmé ✓ — photographiez maintenant vos documents ou choisissez-les depuis votre téléphone :",
     "رخصة السياقة — الوجه الأمامي":"Permis de conduire — recto","رخصة السياقة — الوجه الخلفي":"Permis de conduire — verso",
-    "البطاقة الرمادية":"Carte grise","شهادة التأمين":"Attestation d'assurance","المراقبة التقنية":"Contrôle technique",
+    "البطاقة الرمادية":"Carte grise","شهادة التأمين":"Attestation d'assurance","المراقبة التقنية":"Contrôle technique","صورة شخصية":"Photo personnelle",
+    "صورتك الشخصية الحقيقية (وجهك واضح)":"Votre vraie photo personnelle (visage bien visible)",
+    "الصورة الشخصية يجب أن تكون صورة JPEG أو PNG فقط.":"La photo personnelle doit être une image JPEG ou PNG uniquement.",
     "اضغط للتصوير أو اختيار صورة":"Touchez pour photographier ou choisir une image",
     "تأكد أن الصور واضحة ومقروءة — المراجعة تعتمد عليها لاعتماد حسابك.":"Assurez-vous que les photos sont nettes et lisibles — l'examen de votre compte en dépend.",
     "إرسال الملف للمراجعة":"Envoyer le dossier pour examen","جارٍ الإرسال…":"Envoi en cours…",
@@ -5208,6 +5360,13 @@ goTo(1,false);
   };
   var DRV_EN = {
     "تسجيل سائق جديد":"New driver registration",
+    "رمز الإحالة — إن دعاك سائق آخر (اختياري)":"Referral code — if another driver invited you (optional)",
+    "أدخل رمز السائق الذي دعاك فقط: كل سائق له رمز إحالة عشوائي مختلف خاص به وحده، وهذا الرمز يربط تسجيلك به.":"Enter only the code of the driver who invited you: every driver has a different random referral code of their own, and this code links your registration to them.",
+    "صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد.":"Incorrect code format — e.g. CAM-K43TY3. Leave it empty if nobody invited you.",
+    "رمز الإحالة الخاص بك":"Your referral code",
+    "يصلك رمز الإحالة الخاص بك في إشعار واتساب عند اعتماد حسابك — رمز عشوائي خاص بك وحدك، مختلف عن رمز أي سائق آخر، ولا يحمل أي سائق عرضك أو رمزك. شاركه مع سائق آخر: عندما يُكمل 5 رحلات ناجحة تحصل أنت على شهر مجاني (0% عمولة).":"Your referral code reaches you in the WhatsApp notification when your account is approved — a random code that is yours alone, different from every other driver's code, and no driver holds your offer or your code. Share it with another driver: when they complete 5 successful trips, you get a free month (0% commission).",
+    "نسخ الرمز":"Copy code","تم النسخ ✓":"Copied ✓",
+    "✓ سجّلت برمز إحالة: رُبط تسجيلك بالسائق الذي دعاك — وعندما تُكمل أنت 5 رحلات ناجحة يحصل هو على شهر مجاني (0% عمولة).":"✓ You registered with a referral code: your registration was linked to the driver who invited you — and when you complete 5 successful trips, they get a free month (0% commission).",
     "خطوات قصيرة — أكملها من هاتفك في دقائق.":"A few short steps — complete them from your phone in minutes.",
     "1 · البيانات":"1 · Details","2 · رمز واتساب":"2 · WhatsApp code","3 · الوثائق":"3 · Documents","4 · تم الإرسال":"4 · Sent",
     "اللقب":"Last name","أدخل اللقب من فضلك.":"Please enter the last name.","أدخل الاسم من فضلك.":"Please enter the first name.",
@@ -5226,7 +5385,9 @@ goTo(1,false);
     "إرسال رمز جديد":"Send a new code","تم إرسال رمز جديد":"New code sent",
     "رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:":"Your number is confirmed ✓ — now photograph your documents or pick them from your phone:",
     "رخصة السياقة — الوجه الأمامي":"Driving licence — front","رخصة السياقة — الوجه الخلفي":"Driving licence — back",
-    "البطاقة الرمادية":"Grey card (registration certificate)","شهادة التأمين":"Insurance certificate","المراقبة التقنية":"Technical inspection",
+    "البطاقة الرمادية":"Grey card (registration certificate)","شهادة التأمين":"Insurance certificate","المراقبة التقنية":"Technical inspection","صورة شخصية":"Personal photo",
+    "صورتك الشخصية الحقيقية (وجهك واضح)":"Your real personal photo (face clearly visible)",
+    "الصورة الشخصية يجب أن تكون صورة JPEG أو PNG فقط.":"The personal photo must be a JPEG or PNG image only.",
     "اضغط للتصوير أو اختيار صورة":"Tap to photograph or pick an image",
     "تأكد أن الصور واضحة ومقروءة — المراجعة تعتمد عليها لاعتماد حسابك.":"Make sure the photos are clear and readable — your account approval depends on them.",
     "إرسال الملف للمراجعة":"Send file for review","جارٍ الإرسال…":"Sending…",
@@ -5289,9 +5450,17 @@ goTo(1,false);
   var MSG_FILE_FAIL = "تعذّر إرسال ملفك الآن. تحقق من الاتصال وحاول مرة أخرى.";
   function showLineErr(el, ar){ if (!el) return; el.textContent = T(ar); el.classList.add("show"); }
   function hideLineErr(el){ if (el) el.classList.remove("show"); }
+  /* توحيد رمز الإحالة المُدخل: أحرف كبيرة بلا مسافات، و«CAMK43TY3» تصبح
+     «CAM-K43TY3». الصيغة المقبولة: CAM- متبوعة بـ6 أحرف وأرقام (أبجدية رقمية)
+     كما تصدرها لوحة التحكم فعلياً (مثال CAM-K43TY3 و CAM-BDM4EB). */
+  function normReferralCode(raw){
+    var s = String(raw == null ? "" : raw).trim().toUpperCase().replace(/[\s_]+/g, "");
+    if (/^CAM[A-Z0-9]{6}$/.test(s)) s = "CAM-" + s.slice(3);
+    return s;
+  }
 
   /* أنواع المركبات الـ26 كما تظهر في أسطول الشركاء */
-  var VEHICLES = ["فورغون طويل (حتى 1.86 طن)","فورغون قصير (حتى 1.5 طن)","فورغون عادي (حتى 730 كغ)","شانغي صندوق (حتى 985 كغ)","هاربين مكشوفة (حتى 3.5 طن)","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة (حتى 3.5 طن)","مركبة ثلاثية العجلات (حتى 800 كغ)","شاحنة بجوانب (حتى 5 طن)","شاحنة مسطحة (حتى 16 طن)","شاحنة بمقطورة مفتوحة (حتى 40 طن)","شاحنة حاوية (حتى 40 طن)","شاحنة قلاب عادية (حتى 4 طن)","شاحنة قلاب شاكمان (حتى 30 طن)","شاحنة مبردة صغيرة (حتى 3.5 طن)","شاحنة مبردة متوسطة (حتى 4 طن)","شاحنة مبردة نصف مقطورة كبيرة (حتى 40 طن)","صهريج ماء (حتى 20.000 لتر)","صهريج وقود (حتى 35.000 لتر)","شاحنة شفط المجاري (حتى 6.000 لتر)","شاحنة سحب متوسطة","شاحنة رفع خفيفة (حتى 3 طن)","ناقلة سيارات (حتى 40 طن)","شاحنة مضخة خرسانة","رافعة شوكية","ناقل معدات (حتى 60 طن)"];
+  var VEHICLES = ["فورغون طويل (حتى 1.86 طن)","فورغون قصير (حتى 1.5 طن)","فورغون عادي (حتى 730 كغ)","شانغي صندوق (حتى 985 كغ)","هاربين مكشوفة (حتى 3.5 طن)","هاربين كابينة واحدة (حتى 3.5 طن)","هاربين كابينة مزدوجة (حتى 1.5 طن)","هاربين مغطاة (حتى 3.5 طن)","مركبة ثلاثية العجلات (حتى 800 كغ)","شاحنة بجوانب (حتى 5 طن)","شاحنة مسطحة (حتى 16 طن)","شاحنة بمقطورة مفتوحة (حتى 40 طن)","شاحنة حاوية (حتى 40 طن)","شاحنة قلاب عادية (حتى 4 طن)","شاحنة قلاب شاكمان (حتى 30 طن)","شاحنة مبردة صغيرة (حتى 3.5 طن)","شاحنة مبردة متوسطة (حتى 4 طن)","شاحنة مبردة نصف مقطورة كبيرة (حتى 40 طن)","صهريج ماء (حتى 20.000 لتر)","صهريج وقود (حتى 35.000 لتر)","شاحنة شفط المجاري (حتى 6.000 لتر)","شاحنة سحب متوسطة","شاحنة رفع خفيفة (حتى 3 طن)","ناقلة سيارات (حتى 40 طن)","شاحنة مضخة خرسانة","رافعة شوكية","ناقل معدات (حتى 60 طن)"];
   var vSel = $("dVehicle");
   VEHICLES.forEach(function(v){
     var o = document.createElement("option");
@@ -5299,19 +5468,89 @@ goTo(1,false);
     vSel.appendChild(o);
   });
 
-  /* فتح / إغلاق */
+  /* فتح / إغلاق — قفل تمرير الصفحة وإعادته:
+     القاعدة: كل طريق يُخفي النافذة يعيد تمرير الصفحة، وفوق ذلك شبكة أمان
+     (hashchange / popstate / pageshow) تُغلق النافذة وتعيد التمرير عند أي
+     تنقّل يحدث وهي مفتوحة (مثل زر الرجوع في هاتف أندرويد)، حتى لا تبقى
+     الصفحة مقفلة التمرير أبداً في أي قسم من الموقع. */
+  function lockScroll(){
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+  }
+  function unlockScroll(){
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }
   function openModal(){
     modal.hidden = false;
-    document.body.style.overflow = "hidden";
-    setTimeout(function(){ var f = $("dLast"); if (f) f.focus(); }, 60);
+    lockScroll();
+    /* على الهاتف لا نركّز أول حقل تلقائياً: لوحة المفاتيح التي تنفتح
+       وحدها تغطي النافذة (ورقة سفلية) فيبدو الزر وكأنه لا يعمل.
+       التركيز التلقائي يبقى على الحاسوب فقط (مؤشر دقيق كالفأرة). */
+    if (window.matchMedia && window.matchMedia("(pointer:fine)").matches) {
+      setTimeout(function(){ var f = $("dLast"); if (f) f.focus(); }, 60);
+    }
   }
   function closeModal(){
     modal.hidden = true;
-    document.body.style.overflow = "";
+    unlockScroll();
+    if (document.activeElement && modal.contains(document.activeElement)) document.activeElement.blur();
   }
+  window.addEventListener("hashchange", function(){ if (!modal.hidden) closeModal(); else unlockScroll(); });
+  window.addEventListener("popstate", function(){ if (!modal.hidden) closeModal(); else unlockScroll(); });
+  window.addEventListener("pageshow", function(){ if (modal.hidden) unlockScroll(); });
   openBtn.addEventListener("click", openModal);
+  /* زر «سجل كسائق» في قائمة الهاتف: يغلق القائمة ثم يفتح النافذة نفسها */
+  var openBtnM = document.getElementById("driverOpenBtnM");
+  if (openBtnM) openBtnM.addEventListener("click", function(){
+    var mMenu = document.getElementById("mobileMenu");
+    if (mMenu) mMenu.classList.remove("open");
+    var bgBtn = document.getElementById("burger");
+    if (bgBtn) bgBtn.setAttribute("aria-expanded", "false");
+    openModal();
+  });
   $("driverClose").addEventListener("click", closeModal);
   $("drvDoneBtn").addEventListener("click", closeModal);
+  /* روابط شروط العمل داخل النافذة: تُغلق النافذة لتظهر صفحة الشروط كاملة */
+  modal.querySelectorAll('a[href="#/driver-terms"]').forEach(function(a){
+    a.addEventListener("click", function(){ closeModal(); });
+  });
+  /* شاشة النجاح: رمز إحالة السائق الجديد يعرض فقط إن أعاده الخادم في رده
+     (الخادم هو من يولّد الرموز العشوائية الفريدة لكل سائق)؛ وإلا تبقى ملاحظة
+     أن الرمز يصل في إشعار واتساب عند اعتماد الحساب. ولافتة الإحالة تشرح شرط
+     الشهر المجاني فقط (5 رحلات ناجحة) — لا تدّعي منحه عند التسجيل. */
+  var shownOwnCode = "";
+  function showSuccess(r){
+    var srv = r && r.data && (r.data.own_referral_code || r.data.driver_referral_code || r.data.referral_code_own);
+    shownOwnCode = (srv && /^CAM-[A-Z0-9]{6}$/.test(String(srv).trim().toUpperCase())) ? String(srv).trim().toUpperCase() : "";
+    var codeEl = $("drvOwnCode");
+    codeEl.textContent = shownOwnCode;
+    codeEl.hidden = !shownOwnCode;
+    $("drvCopyCode").hidden = !shownOwnCode;
+    $("drvRefBonus").classList.toggle("show", !!driver.referredBy);
+    goPane(4);
+  }
+  var copyBtn = $("drvCopyCode");
+  copyBtn.addEventListener("click", function(){
+    var code = shownOwnCode || "";
+    if (!code) return;
+    function done(){
+      copyBtn.textContent = T("تم النسخ ✓");
+      setTimeout(function(){ copyBtn.textContent = T("نسخ الرمز"); }, 2500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, done);
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = code;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+  });
   modal.addEventListener("click", function(e){ if (e.target === modal) closeModal(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !modal.hidden) closeModal(); });
 
@@ -5344,11 +5583,17 @@ goTo(1,false);
     }
     chk("df-last", $("dLast"), $("dLast").value.trim().length >= 2);
     chk("df-first", $("dFirst"), $("dFirst").value.trim().length >= 2);
-    chk("df-phone", $("dPhone"), /^(\+213|00213|213|0)[567]\d{8}$/.test($("dPhone").value.replace(/[\s()-]/g, "")));
+    /* التحقق بعد التوحيد بـ normDigits: الأرقام العربية المشرقية (٠-٩) من لوحات
+       الهاتف تتحول إلى لاتينية، وتُحذف المسافات والرموز وعلامات الاتجاه الخفية
+       عند اللصق من جهات الاتصال — فلا يُرفض أي رقم صحيح بسبب طريقة كتابته. */
+    chk("df-phone", $("dPhone"), /^(00213|213|0)?[567]\d{8}$/.test(normDigits($("dPhone").value)));
     chk("df-wilaya", $("dWilaya"), !!$("dWilaya").value);
     chk("df-commune", $("dCommune"), !!$("dCommune").value);
     chk("df-vehicle", $("dVehicle"), !!$("dVehicle").value);
-    [["dHasCar", "dd-car"], ["dHasLic", "dd-lic"]].forEach(function(pair){
+    /* رمز الإحالة اختياري: فارغ = بلا داعٍ، وإلا يجب أن يطابق صيغة CAM-XXXXXX */
+    var refRaw = normReferralCode($("dReferral").value);
+    chk("df-referral", $("dReferral"), refRaw === "" || /^CAM-[A-Z0-9]{6}$/.test(refRaw));
+    [["dHasCar", "dd-car"], ["dHasLic", "dd-lic"], ["dTerms", "dd-terms"]].forEach(function(pair){
       var c = $(pair[0]);
       var bad = !c.checked;
       $(pair[1]).classList.toggle("invalid", bad);
@@ -5368,7 +5613,8 @@ goTo(1,false);
       phoneLocal: localPhone($("dPhone").value),
       wilaya: $("dWilaya").value.split(" - ").slice(1).join(" - "),
       commune: $("dCommune").value,
-      vehicle: $("dVehicle").value
+      vehicle: $("dVehicle").value,
+      referredBy: refRaw
     };
     hideLineErr(sendErr);
     if (!API) { showSent(); return; }
@@ -5385,14 +5631,14 @@ goTo(1,false);
     });
   });
   /* إزالة حالة الخطأ عند التصحيح */
-  [["dLast", "df-last"], ["dFirst", "df-first"], ["dPhone", "df-phone"], ["dWilaya", "df-wilaya"], ["dCommune", "df-commune"], ["dVehicle", "df-vehicle"]].forEach(function(pair){
+  [["dLast", "df-last"], ["dFirst", "df-first"], ["dPhone", "df-phone"], ["dWilaya", "df-wilaya"], ["dCommune", "df-commune"], ["dVehicle", "df-vehicle"], ["dReferral", "df-referral"]].forEach(function(pair){
     var el = $(pair[0]);
     if (!el) return;
     var clear = function(){ setInvalid(pair[1], false); hideLineErr(sendErr); };
     el.addEventListener("input", clear);
     el.addEventListener("change", clear);
   });
-  [["dHasCar", "dd-car"], ["dHasLic", "dd-lic"]].forEach(function(pair){
+  [["dHasCar", "dd-car"], ["dHasLic", "dd-lic"], ["dTerms", "dd-terms"]].forEach(function(pair){
     $(pair[0]).addEventListener("change", function(){ $(pair[1]).classList.remove("invalid"); });
   });
 
@@ -5482,13 +5728,16 @@ goTo(1,false);
     });
   });
 
-  /* ---------- المرحلة 3: الوثائق الخمس ---------- */
+  /* ---------- المرحلة 3: الوثائق الست (5 وثائق + صورة شخصية) ----------
+     الصورة الشخصية (personal_photo): صورة JPEG/PNG فقط، إلزامية مثل باقي
+     الوثائق، وبلا تاريخ انتهاء أبداً — لا حقل تاريخ لها ولا قارئ تواريخ. */
   var DOCS = [
     {field: "licence_front", name: "رخصة السياقة — الوجه الأمامي"},
     {field: "licence_back", name: "رخصة السياقة — الوجه الخلفي"},
     {field: "grey_card", name: "البطاقة الرمادية"},
     {field: "insurance", name: "شهادة التأمين"},
-    {field: "technical_inspection", name: "المراقبة التقنية"}
+    {field: "technical_inspection", name: "المراقبة التقنية"},
+    {field: "personal_photo", name: "صورة شخصية", hint: "صورتك الشخصية الحقيقية (وجهك واضح)", photoOnly: true}
   ];
   var docFiles = {};
   var docErr = $("drvDocErr");
@@ -5502,16 +5751,31 @@ goTo(1,false);
   DOCS.forEach(function(d){
     var label = document.createElement("label");
     label.className = "drv-doc";
-    label.innerHTML = '<img alt="" /><span class="t"><b></b><small></small></span><span class="st">+</span><input type="file" accept="image/*,.pdf" capture="environment" />';
+    label.innerHTML = '<img alt="" /><span class="t"><b></b><small></small></span><span class="st">+</span><input type="file" capture="environment" />';
     label.querySelector("b").textContent = T(d.name);
     var small = label.querySelector("small");
-    small.textContent = T("اضغط للتصوير أو اختيار صورة");
+    small.textContent = T(d.hint || "اضغط للتصوير أو اختيار صورة");
     var img = label.querySelector("img");
     var input = label.querySelector("input");
+    input.setAttribute("accept", d.photoOnly ? "image/jpeg,image/png,.jpg,.jpeg,.png" : "image/*,.pdf");
     input.setAttribute("aria-label", d.name);
     input.addEventListener("change", function(){
       var file = input.files && input.files[0];
       if (!file) return;
+      if (d.photoOnly) {
+        var isJpegPng = /image\/(jpe?g|png)/i.test(file.type || "") || /\.(jpe?g|png)$/i.test(file.name || "");
+        if (!isJpegPng) {
+          delete docFiles[d.field];
+          label.classList.remove("filled");
+          img.removeAttribute("src");
+          img.style.display = "none";
+          label.querySelector(".st").textContent = "+";
+          small.textContent = T("الصورة الشخصية يجب أن تكون صورة JPEG أو PNG فقط.");
+          small.style.color = "#c2261b";
+          refreshSend();
+          return;
+        }
+      }
       if (file.size > 10 * 1024 * 1024) {
         delete docFiles[d.field];
         label.classList.remove("filled");
@@ -5552,13 +5816,18 @@ goTo(1,false);
     fd.append("vehicle_type", driver.vehicle);
     fd.append("wilaya", driver.wilaya);
     fd.append("commune", driver.commune);
+    /* الإحالة: referral_code = رمز السائق الذي دعا هذا المسجِّل (فارغ إن لم
+       يدعُه أحد) — يربط الخادم المسجِّل بصاحب الرمز عند التسجيل فقط، ومنح
+       الشهر المجاني لاحقاً (بعد 5 رحلات ناجحة) شأن لوحة التحكم، لا الموقع. */
+    fd.append("referral_code", driver.referredBy || "");
+    fd.append("referred_by", driver.referredBy || "");
     DOCS.forEach(function(d){ if (docFiles[d.field]) fd.append(d.field, docFiles[d.field]); });
     submitBtn.disabled = true;
     submitBtn.textContent = T("جارٍ الإرسال…");
     fetch(API + "/api/driver-register", {method: "POST", body: fd}).then(function(res){
       return res.json().then(function(data){ return {ok: res.ok, data: data || {}}; }, function(){ return {ok: res.ok, data: {}}; });
     }).then(function(r){
-      if (r && r.ok) { goPane(4); return; }
+      if (r && r.ok) { showSuccess(r); return; }
       refreshSend();
       showLineErr(docErr, (r && r.data && r.data.message) ? r.data.message : MSG_FILE_FAIL);
     }).catch(function(){
