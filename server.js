@@ -103,16 +103,17 @@ const UPLOADS_DIR = path.join(__dirname, "uploads");
 const PUBLIC_DIR = path.join(__dirname, "public"); // static Camioni website
 const DRIVER_DIR = path.join(PUBLIC_DIR, "driver"); // driver registration page (camioni.tech)
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per document
-const MAX_TOTAL_UPLOAD_BYTES = 65 * 1024 * 1024; // 5 documents + fields
+const MAX_TOTAL_UPLOAD_BYTES = 65 * 1024 * 1024; // 6 files + fields
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5MB per image sent via /api/send-media
 const ALLOWED_MEDIA_MIME = ["image/jpeg", "image/png", "image/webp"];
-const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "insurance", "technical_inspection"];
+const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "insurance", "technical_inspection", "personal_photo"];
 const DOC_LABELS = {
   licence_front: "رخصة السياقة - الوجه الأمامي",
   licence_back: "رخصة السياقة - الوجه الخلفي",
   grey_card: "البطاقة الرمادية",
   insurance: "وثيقة التأمين",
   technical_inspection: "الفحص التقني",
+  personal_photo: "الصورة الشخصية",
 };
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "*")
   .split(",")
@@ -707,7 +708,8 @@ const server = http.createServer(async (req, res) => {
   // Text fields: first_name, last_name, phone (0[567] + 8 digits), vehicle_type,
   // wilaya, commune, optional referral_code.
   // Files (image or PDF, max 10MB each): licence_front, licence_back, grey_card,
-  // insurance, technical_inspection.
+  // insurance, technical_inspection, plus the driver's personal photo
+  // (personal_photo — image only, no PDF, no expiry date).
   // Stored under ./uploads/<registrationId>/ with a registration.json next to
   // the files, then a SHORT notification is sent to the owner on WhatsApp
   // (no documents — the data and documents go to the dashboard, where the
@@ -743,6 +745,9 @@ const server = http.createServer(async (req, res) => {
       if (!file) continue;
       if (!/^image\//.test(file.mime) && file.mime !== "application/pdf") {
         return sendJson(res, 400, { ok: false, error: "invalid_file_type", field, message: "الملف يجب أن يكون صورة أو PDF" }, origin || "*");
+      }
+      if (field === "personal_photo" && !/^image\//.test(file.mime)) {
+        return sendJson(res, 400, { ok: false, error: "invalid_file_type", field, message: "الصورة الشخصية يجب أن تكون صورة" }, origin || "*");
       }
       if (file.data.length > MAX_FILE_BYTES) {
         return sendJson(res, 400, { ok: false, error: "file_too_large", field, message: "حجم الملف يتجاوز 10MB" }, origin || "*");
