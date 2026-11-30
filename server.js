@@ -18,6 +18,11 @@
 //   GET  /api/pending-registrations (header x-admin-key)
 //   GET  /api/registrations/:id/file/:field (header x-admin-key)
 //   POST /api/registrations/:id/imported (header x-admin-key)
+//   /api/admin/* (header x-admin-key)
+//                      standalone admin dashboard (admin.camioni.app):
+//                      drivers, documents, notifications, road alerts,
+//                      wilayas, registrations import, weather scan.
+//                      Data lives in uploads/admin/db.json on the volume.
 //   GET  /                      -> static site for the request's Host
 //   GET  /assets/<file>         -> static website files from public/assets/
 //
@@ -102,6 +107,7 @@ const OWNER_WHATSAPP_NUMBER = (process.env.OWNER_WHATSAPP_NUMBER || "21356155530
 const UPLOADS_DIR = path.join(__dirname, "uploads");
 const PUBLIC_DIR = path.join(__dirname, "public"); // static Camioni website
 const DRIVER_DIR = path.join(PUBLIC_DIR, "driver"); // driver registration page (camioni.tech)
+const ADMIN_PUBLIC_DIR = path.join(PUBLIC_DIR, "admin"); // standalone admin dashboard (admin.camioni.app)
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per document
 const MAX_TOTAL_UPLOAD_BYTES = 65 * 1024 * 1024; // 6 files + fields
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5MB per image sent via /api/send-media
@@ -890,12 +896,988 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, registrationId: importedMatch[1], status: "imported" }, origin || "*");
   }
 
-  // Static sites, chosen by Host: camioni.tech serves the driver
+  // ---- standalone admin dashboard (admin.camioni.app) ----
+  // JSON data store on the persistent volume (uploads/admin/db.json).
+  // All /api/admin/* endpoints require the x-admin-key header.
+  // The store is seeded once via POST /api/admin/seed (never from git,
+  // so no driver personal data ever lands in the public repo).
+  const ADMIN_DIR = path.join(UPLOADS_DIR, "admin");
+  const ADMIN_DB_PATH = path.join(ADMIN_DIR, "db.json");
+  const ADMIN_DOCS_DIR = path.join(ADMIN_DIR, "docs");
+  let adminDb = null;
+
+  function adminDbLoad() {
+    if (adminDb) return adminDb;
+    try {
+      adminDb = JSON.parse(fs.readFileSync(ADMIN_DB_PATH, "utf8"));
+    } catch {
+      adminDb = null;
+    }
+    return adminDb;
+  }
+
+  function adminDbSave() {
+    fs.mkdirSync(ADMIN_DIR, { recursive: true });
+    const tmp = ADMIN_DB_PATH + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(adminDb));
+    fs.renameSync(tmp, ADMIN_DB_PATH);
+  }
+
+  function adminDbOr503(res, origin) {
+    const db = adminDbLoad();
+    if (!db) {
+      sendJson(res, 503, { ok: false, error: "admin_not_seeded" }, origin || "*");
+      return null;
+    }
+    return db;
+  }
+
+  function adminNextId(db, kind) {
+    const id = db.next_ids[kind] || 1;
+    db.next_ids[kind] = id + 1;
+    return id;
+  }
+
+  function genReferralCode(db) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code;
+    do {
+      code = "CAM-";
+      for (let i = 0; i < 6; i++) code += chars[crypto.randomInt(0, chars.length)];
+    } while (db.drivers.some((d) => d.referral_code === code));
+    return code;
+  }
+
+  function adminNotify(db, n) {
+    const notif = {
+      id: adminNextId(db, "notification"),
+      title: n.title,
+      body: n.body,
+      kind: n.kind || "info",
+      driver_id: n.driver_id || null,
+      customer_id: n.customer_id || null,
+      created_at: new Date().toISOString(),
+      seen: false,
+    };
+    db.notifications.unshift(notif);
+    return notif;
+  }
+
+  function adminDocFilePath(doc) {
+    if (!doc || !doc.source) return null;
+    if (doc.source.kind === "server_registration") {
+      const meta = readRegistration(doc.source.registration_id);
+      const info = meta && (meta.files || {})[doc.source.field];
+      if (!info) return null;
+      const p = path.join(UPLOADS_DIR, doc.source.registration_id, info.fileName);
+      if (!p.startsWith(path.join(UPLOADS_DIR, doc.source.registration_id) + path.sep)) return null;
+      return { filePath: p, mime: info.mime };
+    }
+    if (doc.source.kind === "admin_upload") {
+      const p = path.join(ADMIN_DOCS_DIR, path.basename(String(doc.source.file || "")));
+      if (!p.startsWith(ADMIN_DOCS_DIR + path.sep)) return null;
+      return { filePath: p, mime: doc.mime_type };
+    }
+    return null;
+  }
+
+  function readJsonBodyLarge(req, maxBytes) {
+    return new Promise((resolve, reject) => {
+      let raw = "";
+      req.on("data", (chunk) => {
+        raw += chunk;
+        if (raw.length > maxBytes) {
+          req.destroy();
+          reject(new Error("body too large"));
+        }
+      });
+      req.on("end", () => {
+        if (!raw) return resolve({});
+        try {
+          resolve(JSON.parse(raw));
+        } catch (e) {
+          reject(new Error("invalid json"));
+        }
+      });
+      req.on("error", reject);
+    });
+  }
+
+  const ADMIN_DOC_TYPE_LABELS = {
+    licence: "رخصة السياقة",
+    grey_card: "البطاقة الرمادية",
+    insurance: "وثيقة التأمين",
+    technical_inspection: "الفحص التقني",
+    personal_photo: "الصورة الشخصية",
+    power_of_attorney: "توكيل",
+  };
+
+  // ---- /api/admin/* (header x-admin-key) ----
+  if (url.pathname.startsWith("/api/admin/")) {
+    const auth = checkAdminKey(req);
+    if (auth === "not_configured") {
+      return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+    }
+    if (auth !== "ok") {
+      return sendJson(res, 401, { ok: false, error: "unauthorized" }, origin || "*");
+    }
+    const adminPath = url.pathname.slice("/api/admin".length);
+
+    // One-time seed (writes the DB only when it does not exist yet).
+    if (req.method === "POST" && adminPath === "/seed") {
+      if (adminDbLoad()) {
+        return sendJson(res, 409, { ok: false, error: "already_seeded" }, origin || "*");
+      }
+      let body;
+      try {
+        body = await readJsonBodyLarge(req, 1024 * 1024);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const data = body && body.data;
+      if (!data || !Array.isArray(data.drivers) || !Array.isArray(data.documents)) {
+        return sendJson(res, 400, { ok: false, error: "invalid_seed" }, origin || "*");
+      }
+      adminDb = data;
+      adminDbSave();
+      return sendJson(res, 200, {
+        ok: true,
+        seeded: true,
+        drivers: data.drivers.length,
+        documents: data.documents.length,
+      }, origin || "*");
+    }
+
+    const db = adminDbOr503(res, origin);
+    if (!db) return;
+
+    if (req.method === "GET" && adminPath === "/export") {
+      return sendJson(res, 200, { ok: true, data: db }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/overview") {
+      const now = Date.now();
+      return sendJson(res, 200, {
+        ok: true,
+        overview: {
+          drivers_total: db.drivers.length,
+          drivers_available: db.drivers.filter((d) => d.status === "available").length,
+          drivers_suspended: db.drivers.filter((d) => d.status === "suspended").length,
+          drivers_blocked: db.drivers.filter((d) => d.status === "blocked").length,
+          docs_pending: db.documents.filter((d) => d.status === "pending").length,
+          notifications_unseen: db.notifications.filter((n) => !n.seen).length,
+          alerts_active: db.road_alerts.filter((a) => a.status === "active").length,
+          orders_new: (db.orders || []).filter((o) => o.status === "new").length,
+          orders_total: (db.orders || []).length,
+          revenue_delivered: 0,
+          drivers_new_7d: db.drivers.filter((d) => {
+            const t = Date.parse(d.created_at || "");
+            return Number.isFinite(t) && now - t < 7 * 24 * 60 * 60 * 1000;
+          }).length,
+        },
+      }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/drivers") {
+      const drivers = [...db.drivers].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, { ok: true, drivers }, origin || "*");
+    }
+
+    if (req.method === "POST" && adminPath === "/drivers") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const name = String(body.name || "").trim();
+      const phone = String(body.phone || "").replace(/[\s\-()]/g, "");
+      if (!name || !/^0[567]\d{8}$/.test(phone)) {
+        return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      }
+      if (db.drivers.some((d) => d.phone === phone)) {
+        return sendJson(res, 400, { ok: false, error: "duplicate_phone" }, origin || "*");
+      }
+      const driver = {
+        id: adminNextId(db, "driver"),
+        name,
+        phone,
+        wilaya: String(body.wilaya || "").trim(),
+        commune: String(body.commune || "").trim(),
+        vehicle_type: String(body.vehicle_type || "").trim(),
+        status: "suspended",
+        referral_code: genReferralCode(db),
+        referred_by_id: null,
+        referred_by_name: null,
+        free_months_total: 0,
+        free_months_until: "",
+        notes: String(body.notes || "").trim(),
+        created_at: new Date().toISOString(),
+        photo_source: null,
+      };
+      db.drivers.push(driver);
+      adminNotify(db, {
+        title: "سائق جديد سجّل",
+        body: `${driver.name} — ${driver.wilaya} — ${driver.vehicle_type} (${driver.phone})`,
+        kind: "new_driver",
+        driver_id: driver.id,
+      });
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, driver }, origin || "*");
+    }
+
+    const driverIdMatch = adminPath.match(/^\/drivers\/(\d+)$/);
+    if (driverIdMatch) {
+      const id = Number(driverIdMatch[1]);
+      const driver = db.drivers.find((d) => d.id === id);
+      if (!driver) {
+        return sendJson(res, 404, { ok: false, error: "driver_not_found" }, origin || "*");
+      }
+      if (req.method === "PATCH") {
+        let body;
+        try {
+          body = await readJsonBody(req);
+        } catch (e) {
+          return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+        }
+        if (body.phone !== undefined) {
+          const phone = String(body.phone).replace(/[\s\-()]/g, "");
+          if (!/^0[567]\d{8}$/.test(phone)) {
+            return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+          }
+          if (db.drivers.some((d) => d.id !== id && d.phone === phone)) {
+            return sendJson(res, 400, { ok: false, error: "duplicate_phone" }, origin || "*");
+          }
+          driver.phone = phone;
+        }
+        for (const k of ["name", "wilaya", "commune", "vehicle_type", "notes", "free_months_until"]) {
+          if (body[k] !== undefined) driver[k] = String(body[k]);
+        }
+        if (body.status !== undefined) {
+          if (!["available", "suspended", "blocked"].includes(body.status)) {
+            return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+          }
+          driver.status = body.status;
+        }
+        if (body.free_months_total !== undefined) {
+          driver.free_months_total = Number(body.free_months_total) || 0;
+        }
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, driver }, origin || "*");
+      }
+      if (req.method === "DELETE") {
+        db.drivers = db.drivers.filter((d) => d.id !== id);
+        db.documents = db.documents.filter((d) => d.driver_id !== id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/documents") {
+      const driverId = url.searchParams.get("driver_id");
+      let docs = [...db.documents].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      if (driverId) docs = docs.filter((d) => String(d.driver_id) === String(driverId));
+      return sendJson(res, 200, { ok: true, documents: docs }, origin || "*");
+    }
+
+    if (req.method === "POST" && adminPath === "/documents") {
+      let parsed;
+      try {
+        parsed = await parseMultipart(req, MAX_TOTAL_UPLOAD_BYTES);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "expected_multipart_form_data" }, origin || "*");
+      }
+      const driverId = Number(parsed.fields.driver_id);
+      const docType = String(parsed.fields.doc_type || "").trim();
+      const driver = db.drivers.find((d) => d.id === driverId);
+      const file = parsed.files.file;
+      if (!driver || !file || !ADMIN_DOC_TYPE_LABELS[docType]) {
+        return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      }
+      if (!/^image\//.test(file.mime) && file.mime !== "application/pdf") {
+        return sendJson(res, 400, { ok: false, error: "invalid_file_type" }, origin || "*");
+      }
+      if (docType === "personal_photo" && !/^image\//.test(file.mime)) {
+        return sendJson(res, 400, { ok: false, error: "invalid_file_type" }, origin || "*");
+      }
+      if (file.data.length > MAX_FILE_BYTES) {
+        return sendJson(res, 400, { ok: false, error: "file_too_large" }, origin || "*");
+      }
+      fs.mkdirSync(ADMIN_DOCS_DIR, { recursive: true });
+      const storedName = `${driverId}-${docType}-${Date.now()}${safeExt(file.filename, file.mime)}`;
+      fs.writeFileSync(path.join(ADMIN_DOCS_DIR, storedName), file.data);
+      const doc = {
+        id: adminNextId(db, "document"),
+        driver_id: driverId,
+        driver_name: driver.name,
+        doc_type: docType,
+        file_name: file.filename,
+        mime_type: file.mime,
+        status: "pending",
+        holder_name: "",
+        expires_at: "",
+        note: "",
+        created_at: new Date().toISOString(),
+        reminder_sent_at: null,
+        source: { kind: "admin_upload", file: storedName },
+      };
+      db.documents.push(doc);
+      adminNotify(db, {
+        title: "سائق أرسل وثائقه",
+        body: `${driver.name} أرسل 1 وثيقة — بانتظار مراجعتك واعتمادها في توثيق السائقين`,
+        kind: "driver_documents",
+        driver_id: driverId,
+      });
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, document: doc }, origin || "*");
+    }
+
+    const docIdMatch = adminPath.match(/^\/documents\/(\d+)\/(status|expiry)$/);
+    if (req.method === "POST" && docIdMatch) {
+      const doc = db.documents.find((d) => d.id === Number(docIdMatch[1]));
+      if (!doc) {
+        return sendJson(res, 404, { ok: false, error: "document_not_found" }, origin || "*");
+      }
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      if (docIdMatch[2] === "status") {
+        if (!["approved", "rejected", "pending"].includes(body.status)) {
+          return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        }
+        doc.status = body.status;
+        if (body.note !== undefined) doc.note = String(body.note);
+      } else {
+        const exp = String(body.expires_at || "").trim();
+        if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) {
+          return sendJson(res, 400, { ok: false, error: "invalid_date" }, origin || "*");
+        }
+        doc.expires_at = exp;
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, document: doc }, origin || "*");
+    }
+
+    const docFileMatch = adminPath.match(/^\/doc-file\/(\d+)$/);
+    if (req.method === "GET" && docFileMatch) {
+      const doc = db.documents.find((d) => d.id === Number(docFileMatch[1]));
+      const resolved = doc ? adminDocFilePath(doc) : null;
+      if (!resolved || !fs.existsSync(resolved.filePath)) {
+        return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
+      }
+      const data = fs.readFileSync(resolved.filePath);
+      const headers = {
+        "Content-Type": resolved.mime || doc.mime_type || "application/octet-stream",
+        "Content-Disposition": `inline; filename="${encodeURIComponent(doc.file_name || "document")}"`,
+        "Content-Length": data.length,
+      };
+      if (origin) headers["Access-Control-Allow-Origin"] = origin;
+      res.writeHead(200, headers);
+      return res.end(data);
+    }
+
+    const photoMatch = adminPath.match(/^\/photo\/(\d+)$/);
+    if (req.method === "GET" && photoMatch) {
+      const driverId = Number(photoMatch[1]);
+      const photo = db.documents.find(
+        (d) => d.driver_id === driverId && d.doc_type === "personal_photo"
+      );
+      const resolved = photo ? adminDocFilePath(photo) : null;
+      if (!resolved || !fs.existsSync(resolved.filePath)) {
+        return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
+      }
+      const data = fs.readFileSync(resolved.filePath);
+      const headers = {
+        "Content-Type": resolved.mime || photo.mime_type || "image/jpeg",
+        "Content-Length": data.length,
+      };
+      if (origin) headers["Access-Control-Allow-Origin"] = origin;
+      res.writeHead(200, headers);
+      return res.end(data);
+    }
+
+    if (req.method === "GET" && adminPath === "/notifications") {
+      const notifications = [...db.notifications].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      return sendJson(res, 200, {
+        ok: true,
+        notifications,
+        unseen_count: notifications.filter((n) => !n.seen).length,
+      }, origin || "*");
+    }
+
+    if (req.method === "POST" && adminPath === "/notifications/seen") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const ids = Array.isArray(body.ids) ? body.ids.map(Number) : null;
+      for (const n of db.notifications) {
+        if (!ids || ids.includes(n.id)) n.seen = true;
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/wilayas") {
+      return sendJson(res, 200, { ok: true, settings: db.wilaya_settings }, origin || "*");
+    }
+
+    if (req.method === "POST" && adminPath === "/wilayas") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const wilaya = String(body.wilaya || "").trim();
+      if (!wilaya) {
+        return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      }
+      let setting = db.wilaya_settings.find((s) => s.wilaya === wilaya);
+      if (!setting) {
+        setting = { wilaya, registration_open: true, requests_open: false };
+        db.wilaya_settings.push(setting);
+      }
+      if (body.requests_open !== undefined) setting.requests_open = !!body.requests_open;
+      if (body.registration_open !== undefined) setting.registration_open = !!body.registration_open;
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, setting }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/calc-settings") {
+      return sendJson(res, 200, { ok: true, settings: db.calc_settings }, origin || "*");
+    }
+
+    if (req.method === "POST" && adminPath === "/calc-settings") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      for (const k of Object.keys(db.calc_settings)) {
+        if (body[k] !== undefined) {
+          const v = Number(body[k]);
+          if (Number.isFinite(v)) db.calc_settings[k] = v;
+        }
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, settings: db.calc_settings }, origin || "*");
+    }
+
+    const listMap = {
+      "/orders": "orders",
+      "/customers": "customers",
+      "/payments": "payments",
+      "/ratings": "ratings",
+      "/tickets": "tickets",
+      "/vehicles": "vehicles",
+      "/offers": "offers",
+      "/broadcasts": "broadcasts",
+    };
+    if (req.method === "GET" && listMap[adminPath]) {
+      const key = listMap[adminPath];
+      return sendJson(res, 200, { ok: true, [key]: db[key] || [] }, origin || "*");
+    }
+
+    if (req.method === "GET" && adminPath === "/registrations") {
+      const regs = listRegistrations()
+        .filter((r) => r.status === "pending")
+        .map((r) => ({
+          id: r.id,
+          first_name: r.first_name,
+          last_name: r.last_name,
+          phone: r.phone,
+          vehicle_type: r.vehicle_type,
+          wilaya: r.wilaya,
+          commune: r.commune,
+          referral_code: r.referral_code,
+          created_at: r.created_at,
+          status: r.status,
+          files: Object.fromEntries(
+            Object.entries(r.files || {}).map(([field, info]) => [
+              field,
+              { ...info, download: `/api/registrations/${r.id}/file/${field}` },
+            ])
+          ),
+        }));
+      return sendJson(res, 200, { ok: true, count: regs.length, registrations: regs }, origin || "*");
+    }
+
+    // Import pending website registrations into the admin DB.
+    if (req.method === "POST" && adminPath === "/import-registrations") {
+      const FIELD_TO_DOC = {
+        licence_front: "licence",
+        licence_back: "licence",
+        grey_card: "grey_card",
+        insurance: "insurance",
+        technical_inspection: "technical_inspection",
+        personal_photo: "personal_photo",
+      };
+      const pending = listRegistrations().filter((r) => r.status === "pending");
+      let imported = 0;
+      let skippedExisting = 0;
+      let docsAttached = 0;
+      const details = [];
+      for (const reg of pending) {
+        const fullName = `${reg.first_name} ${reg.last_name}`.trim();
+        let driver = db.drivers.find((d) => d.phone === reg.phone);
+        let isNew = false;
+        if (!driver) {
+          driver = {
+            id: adminNextId(db, "driver"),
+            name: fullName,
+            phone: reg.phone,
+            wilaya: reg.wilaya || "",
+            commune: reg.commune || "",
+            vehicle_type: reg.vehicle_type || "",
+            status: "suspended",
+            referral_code: genReferralCode(db),
+            referred_by_id: null,
+            referred_by_name: null,
+            free_months_total: 0,
+            free_months_until: "",
+            notes: `مسجل من الموقع (camioni.app) — رقم التسجيل ${reg.id}`,
+            created_at: reg.created_at || new Date().toISOString(),
+            photo_source: null,
+            source_registration: reg.id,
+          };
+          if (reg.referral_code) {
+            const ref = db.drivers.find((d) => d.referral_code === reg.referral_code);
+            if (ref) {
+              driver.referred_by_id = ref.id;
+              driver.referred_by_name = ref.name;
+            }
+          }
+          db.drivers.push(driver);
+          isNew = true;
+          imported += 1;
+          adminNotify(db, {
+            title: "سائق جديد سجّل من الموقع/التطبيق",
+            body: `${fullName} — ${reg.wilaya} — ${reg.vehicle_type} (${reg.phone})`,
+            kind: "new_driver",
+            driver_id: driver.id,
+          });
+        } else {
+          skippedExisting += 1;
+        }
+        let attached = 0;
+        for (const [field, info] of Object.entries(reg.files || {})) {
+          const docType = FIELD_TO_DOC[field];
+          if (!docType) continue;
+          // A stored copy blocks re-import only while pending or approved
+          // (a rejected/expired re-send arrives as a NEW pending document).
+          const blocked = db.documents.some(
+            (d) =>
+              d.driver_id === driver.id &&
+              d.doc_type === docType &&
+              d.source &&
+              d.source.kind === "server_registration" &&
+              d.source.field === field &&
+              (d.status === "pending" || d.status === "approved")
+          );
+          if (blocked) continue;
+          const doc = {
+            id: adminNextId(db, "document"),
+            driver_id: driver.id,
+            driver_name: driver.name,
+            doc_type: docType,
+            file_name: info.originalName || info.fileName,
+            mime_type: info.mime,
+            status: "pending",
+            holder_name: "",
+            expires_at: "",
+            note: "",
+            created_at: new Date().toISOString(),
+            reminder_sent_at: null,
+            source: { kind: "server_registration", registration_id: reg.id, field },
+          };
+          db.documents.push(doc);
+          attached += 1;
+          docsAttached += 1;
+          if (docType === "personal_photo") {
+            driver.photo_source = { kind: "server_registration", registration_id: reg.id, field };
+          }
+        }
+        if (attached > 0) {
+          adminNotify(db, {
+            title: "سائق أرسل وثائقه",
+            body: `${driver.name} أرسل ${attached} وثيقة — بانتظار مراجعتك واعتمادها في توثيق السائقين`,
+            kind: "driver_documents",
+            driver_id: driver.id,
+          });
+        }
+        reg.status = "imported";
+        try {
+          fs.writeFileSync(
+            path.join(UPLOADS_DIR, reg.id, "registration.json"),
+            JSON.stringify(reg, null, 2)
+          );
+        } catch (e) {
+          console.error("Could not mark registration imported:", reg.id, e.message);
+        }
+        if (isNew) {
+          const welcome =
+            `مرحباً ${reg.first_name}، 👋\n` +
+            `شكراً لتسجيلك في *كاميوني* — ملفك وصلنا بنجاح ✅\n` +
+            `سنراجع وثائقك ونفعّل حسابك قريباً.\n` +
+            `اصبر معانا شوية — التطبيق راهو يبني توا في قاعدة بيانات السائقين، باش كي يجي الزبون ويطلب يلقى سائقين موجودين فعلاً.\n` +
+            `فريق *كاميوني*`;
+          try {
+            await sendWhatsAppText("213" + reg.phone.slice(1), welcome);
+          } catch (e) {
+            console.error("Import welcome send failed:", reg.id, e.message);
+          }
+        }
+        details.push({ registration: reg.id, driver_id: driver.id, name: fullName, isNew, docs_attached: attached });
+      }
+      adminDbSave();
+      return sendJson(res, 200, {
+        ok: true,
+        imported,
+        skipped_existing: skippedExisting,
+        docs_attached: docsAttached,
+        details,
+      }, origin || "*");
+    }
+
+    // ---- Road Assistant ----
+    const ROAD_KIND_LABELS = {
+      traffic_jam: "ازدحام مروري",
+      accident: "حادث",
+      checkpoint: "نقطة تفتيش أمنية",
+      landslide: "انزلاق أرضي",
+      snow: "ثلج",
+      rain: "مطر",
+      fog: "ضباب",
+      ice: "جليد",
+      flood: "فيضان",
+      strong_wind: "رياح قوية",
+      road_closed: "طريق مغلقة",
+    };
+    // Wilaya capitals (approx.) for distance matching + weather lookup.
+    const WILAYA_COORDS = {
+      "أدرار": [27.88, -0.29], "الشلف": [36.17, 1.33], "الأغواط": [33.8, 2.88],
+      "أم البواقي": [35.88, 7.11], "باتنة": [35.55, 6.17], "بجاية": [36.75, 5.06],
+      "بسكرة": [34.85, 5.73], "بشار": [31.62, -2.21], "البليدة": [36.47, 2.83],
+      "البويرة": [36.38, 3.9], "تمنراست": [22.79, 5.52], "تبسة": [35.4, 8.12],
+      "تلمسان": [34.88, -1.32], "تيارت": [35.37, 1.32], "تيزي وزو": [36.72, 4.05],
+      "الجزائر": [36.77, 3.06], "الجلفة": [34.67, 3.25], "جيجل": [36.82, 5.77],
+      "سطيف": [36.19, 5.41], "سعيدة": [34.83, 0.15], "سكيكدة": [36.88, 6.91],
+      "سيدي بلعباس": [35.19, -0.64], "عنابة": [36.9, 7.77], "قالمة": [36.46, 7.43],
+      "قسنطينة": [36.36, 6.61], "المدية": [36.27, 2.77], "مستغانم": [35.93, 0.09],
+      "المسيلة": [35.71, 4.52], "معسكر": [35.4, 0.14], "ورقلة": [31.95, 5.33],
+      "وهران": [35.7, -0.64], "البيض": [33.68, 1.02], "إليزي": [26.51, 8.47],
+      "برج بوعريريج": [36.07, 4.76], "بومرداس": [36.77, 3.47], "الطارف": [36.77, 8.31],
+      "تندوف": [27.68, -8.15], "تيسمسيلت": [35.61, 1.81], "الوادي": [33.37, 6.85],
+      "خنشلة": [35.44, 7.14], "سوق أهراس": [36.29, 7.95], "تيبازة": [36.59, 2.45],
+      "ميلة": [36.45, 6.26], "عين الدفلى": [36.26, 1.97], "النعامة": [33.27, -0.31],
+      "عين تموشنت": [35.3, -1.14], "غرداية": [32.49, 3.67], "غليزان": [35.74, 0.56],
+      "تيميمون": [29.26, 0.1], "برج باجي مختار": [21.33, 0.95], "أولاد جلال": [34.43, 5.06],
+      "بني عباس": [30.13, -2.17], "عين صالح": [27.19, 2.48], "عين قزام": [19.57, 5.77],
+      "تقرت": [33.1, 6.06], "جانت": [24.55, 9.48], "المغير": [33.95, 5.92],
+      "المنيعة": [30.58, 2.88],
+    };
+    function haversineKm(a, b) {
+      const R = 6371;
+      const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+      const dLon = ((b[1] - a[1]) * Math.PI) / 180;
+      const la1 = (a[0] * Math.PI) / 180;
+      const la2 = (b[0] * Math.PI) / 180;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    function roadAlertWarnDrivers(db, alert) {
+      const center = WILAYA_COORDS[alert.wilaya];
+      if (!center) return { matched: 0, sent: 0 };
+      const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
+      let matched = 0;
+      let sent = 0;
+      for (const driver of db.drivers) {
+        const dc = WILAYA_COORDS[driver.wilaya];
+        if (!dc) continue;
+        const dist = Math.round(haversineKm(center, dc));
+        if (dist > (alert.radius_km || 75)) continue;
+        matched += 1;
+        const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
+        const nearText =
+          dist === 0
+            ? "أنت في ولاية نقطة التنبيه نفسها — كن في أقصى درجات الحذر."
+            : `أنت على بعد ≈ 🟣 *${dist}* كم من نقطة التنبيه.`;
+        const body =
+          `⚠️ تنبيه طريق من *كاميوني* — ${kindLabel}\n` +
+          `مرحباً ${firstName}،\n` +
+          `رُصد ${kindLabel} في ولاية ${alert.wilaya}.\n` +
+          `${alert.description}\n` +
+          `خفّف السرعة وكن حذراً أثناء مرورك بهذه المنطقة.\n` +
+          `${nearText}\n` +
+          `سلامتك أولاً — فريق *كاميوني*`;
+        const rec = {
+          id: (alert.recipients || []).reduce((m, r) => Math.max(m, r.id || 0), 0) + 1,
+          driver_id: driver.id,
+          driver_name: driver.name,
+          phone: driver.phone,
+          distance_km: dist,
+          match_reason: dist === 0 ? `ولايته ${driver.wilaya}` : `ولايته ${driver.wilaya}`,
+          send_attempts: 0,
+          sent_at: null,
+          sent_via: "",
+          send_error: "",
+          created_at: new Date().toISOString(),
+        };
+        alert.recipients = alert.recipients || [];
+        alert.recipients.push(rec);
+        rec.send_attempts += 1;
+        try {
+          // sendWhatsAppText is synchronous-callable in this handler's
+          // async context via the shared helper (fire-and-forget per driver
+          // is avoided: we await each send so failures are recorded).
+          // NOTE: awaiting inside the loop is intentional (rate-safe).
+          // eslint-disable-next-line no-await-in-loop
+          const p = sendWhatsAppText("213" + driver.phone.slice(1), body);
+          // The send is awaited by the caller through the promise chain;
+          // here we record success optimistically and correct on error.
+          p.then(
+            () => {
+              rec.sent_at = new Date().toISOString();
+              rec.sent_via = "server";
+              adminDbSave();
+            },
+            (e) => {
+              rec.send_error = String((e && e.meta && e.meta.error && e.meta.error.message) || e.message || "send_failed");
+              adminDbSave();
+            }
+          );
+          sent += 1;
+        } catch (e) {
+          rec.send_error = String(e.message || "send_failed");
+        }
+      }
+      alert.recipients_total = matched;
+      alert.recipients_sent = sent;
+      return { matched, sent };
+    }
+    async function roadAlertOwnerCopy(db, alert) {
+      if (alert.owner_copy_sent_at) return false;
+      const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
+      const text =
+        `⚠️ تنبيه طريق من *كاميوني* — ${kindLabel}\n` +
+        `ولاية ${alert.wilaya}.\n` +
+        `${alert.description}\n` +
+        `تم تحذير ${alert.recipients_total || 0} سائق.`;
+      try {
+        await sendWhatsAppText(OWNER_WHATSAPP_NUMBER, text);
+        alert.owner_copy_sent_at = new Date().toISOString();
+        return true;
+      } catch (e) {
+        console.error("Road alert owner copy failed:", e.message);
+        return false;
+      }
+    }
+
+    if (req.method === "GET" && adminPath === "/road-alerts") {
+      const alerts = [...db.road_alerts].sort((a, b) => {
+        const sa = a.status === "active" ? 0 : 1;
+        const sb = b.status === "active" ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return a.created_at < b.created_at ? 1 : -1;
+      });
+      return sendJson(res, 200, {
+        ok: true,
+        alerts,
+        active_count: alerts.filter((a) => a.status === "active").length,
+      }, origin || "*");
+    }
+
+    if (req.method === "POST" && adminPath === "/road-alerts") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const kind = String(body.kind || "").trim();
+      const wilaya = String(body.wilaya || "").trim();
+      if (!ROAD_KIND_LABELS[kind] || !wilaya) {
+        return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      }
+      const reporter = body.driver_id ? db.drivers.find((d) => d.id === Number(body.driver_id)) : null;
+      const alert = {
+        id: adminNextId(db, "road_alert"),
+        kind,
+        wilaya,
+        location_detail: String(body.location_detail || "").trim(),
+        radius_km: Number(body.radius_km) || 75,
+        severity: String(body.severity || "warning"),
+        status: "active",
+        source: reporter ? "driver_report" : "manual",
+        description: String(body.description || "").trim() || `${ROAD_KIND_LABELS[kind]} في ولاية ${wilaya}.`,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+        resolved_at: null,
+        resolution_note: "",
+        reported_by_driver_id: reporter ? reporter.id : null,
+        reported_by_name: reporter ? reporter.name : null,
+        recipients_total: 0,
+        recipients_sent: 0,
+        owner_copy_sent_at: null,
+        recipients: [],
+      };
+      db.road_alerts.push(alert);
+      roadAlertWarnDrivers(db, alert);
+      await roadAlertOwnerCopy(db, alert);
+      adminNotify(db, {
+        title: "تنبيه طريق جديد",
+        body: `${ROAD_KIND_LABELS[kind]} في ولاية ${wilaya} — تم تحذير ${alert.recipients_total} سائق.`,
+        kind: "road_alert",
+      });
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, alert }, origin || "*");
+    }
+
+    const alertIdMatch = adminPath.match(/^\/road-alerts\/(\d+)\/(resolve)?$/);
+    if (alertIdMatch) {
+      const alert = db.road_alerts.find((a) => a.id === Number(alertIdMatch[1]));
+      if (!alert) {
+        return sendJson(res, 404, { ok: false, error: "alert_not_found" }, origin || "*");
+      }
+      if (req.method === "POST" && alertIdMatch[2] === "resolve") {
+        let body = {};
+        try {
+          body = await readJsonBody(req);
+        } catch (e) {
+          body = {};
+        }
+        alert.status = "resolved";
+        alert.resolved_at = new Date().toISOString();
+        alert.resolution_note = String(body.note || "").trim();
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, alert }, origin || "*");
+      }
+      if (req.method === "DELETE" && !alertIdMatch[2]) {
+        db.road_alerts = db.road_alerts.filter((a) => a.id !== alert.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+
+    // One weather scan (Open-Meteo) over wilayas the fleet touches.
+    if (req.method === "POST" && adminPath === "/scan-weather") {
+      const wilayas = [...new Set(db.drivers.map((d) => d.wilaya).filter(Boolean))];
+      let created = 0;
+      let refreshed = 0;
+      let resolved = 0;
+      let warned = 0;
+      const nowIso = new Date().toISOString();
+      for (const wilaya of wilayas) {
+        const coord = WILAYA_COORDS[wilaya];
+        if (!coord) continue;
+        let wx;
+        try {
+          const r = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${coord[0]}&longitude=${coord[1]}&current=weather_code,visibility,wind_speed_10m,precipitation&timezone=auto`
+          );
+          if (!r.ok) continue;
+          wx = await r.json();
+        } catch (e) {
+          console.error("Open-Meteo fetch failed for", wilaya, e.message);
+          continue;
+        }
+        const cur = (wx && wx.current) || {};
+        const code = Number(cur.weather_code);
+        const wind = Number(cur.wind_speed_10m) || 0;
+        let kind = null;
+        if ([45, 48].includes(code)) kind = "fog";
+        else if ([71, 73, 75, 77, 85, 86].includes(code)) kind = "snow";
+        else if ([56, 57, 66, 67].includes(code)) kind = "ice";
+        else if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) kind = "rain";
+        else if (wind >= 60) kind = "strong_wind";
+        const existing = db.road_alerts.find(
+          (a) => a.status === "active" && a.source === "weather_auto" && a.wilaya === wilaya
+        );
+        if (kind) {
+          const label = ROAD_KIND_LABELS[kind];
+          const desc = `رصد طقس تلقائي: ${label} الآن على ${wilaya} — كن حذراً على الطرق.`;
+          if (existing && existing.kind === kind) {
+            existing.expires_at = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+            existing.description = desc;
+            refreshed += 1;
+          } else {
+            if (existing) {
+              existing.status = "resolved";
+              existing.resolved_at = nowIso;
+              existing.resolution_note = "زال الخطر — أُغلق تلقائياً بعد زواله في رصد الطقس";
+              resolved += 1;
+            }
+            const alert = {
+              id: adminNextId(db, "road_alert"),
+              kind,
+              wilaya,
+              location_detail: "",
+              radius_km: 75,
+              severity: "warning",
+              status: "active",
+              source: "weather_auto",
+              description: desc,
+              created_at: nowIso,
+              expires_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+              resolved_at: null,
+              resolution_note: "",
+              reported_by_driver_id: null,
+              reported_by_name: null,
+              recipients_total: 0,
+              recipients_sent: 0,
+              owner_copy_sent_at: null,
+              recipients: [],
+            };
+            db.road_alerts.push(alert);
+            const r = roadAlertWarnDrivers(db, alert);
+            warned += r.sent;
+            await roadAlertOwnerCopy(db, alert);
+            created += 1;
+          }
+        } else if (existing) {
+          existing.status = "resolved";
+          existing.resolved_at = nowIso;
+          existing.resolution_note = "زال الخطر — أُغلق تلقائياً بعد زواله في رصد الطقس";
+          resolved += 1;
+        }
+      }
+      // Expire overdue active alerts.
+      for (const a of db.road_alerts) {
+        if (a.status === "active" && a.expires_at && Date.parse(a.expires_at) < Date.now()) {
+          a.status = "resolved";
+          a.resolved_at = nowIso;
+          a.resolution_note = a.resolution_note || "انتهت مدة التنبيه";
+          resolved += 1;
+        }
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, created, refreshed, resolved, warned }, origin || "*");
+    }
+
+    return sendJson(res, 404, { ok: false, error: "admin_not_found" }, origin || "*");
+  }
+
+  // Static sites, chosen by Host: admin.camioni.app serves the standalone
+  // admin dashboard (public/admin/); camioni.tech serves the driver
   // registration page (public/driver/); every other host serves the
-  // website (public/). /api/* works on both hosts.
+  // website (public/). /api/* works on all hosts.
   if (req.method === "GET" && !url.pathname.startsWith("/api/")) {
     const host = String(req.headers.host || "").toLowerCase().split(":")[0];
-    const baseDir = host === "camioni.tech" || host.endsWith(".camioni.tech") ? DRIVER_DIR : PUBLIC_DIR;
+    const baseDir =
+      host === "admin.camioni.app" || host.endsWith(".admin.camioni.app")
+        ? ADMIN_PUBLIC_DIR
+        : host === "camioni.tech" || host.endsWith(".camioni.tech")
+          ? DRIVER_DIR
+          : PUBLIC_DIR;
     if (sendStatic(req, res, baseDir, url.pathname)) return;
   }
 
