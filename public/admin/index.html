@@ -173,6 +173,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .expiry-row{display:flex;gap:8px;align-items:center;margin:8px 0}
 .expiry-row input{width:auto}
 .expiry-row label{font-size:13px;color:#16283c;white-space:nowrap}
+.holder-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.holder-row input{flex:1;min-width:0}
+.holder-row label{font-size:13px;color:#16283c;white-space:nowrap}
 /* ===== Notifications ===== */
 .notif{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 18px;margin-bottom:10px;border-right:4px solid #dde3e8}
 .notif.unseen{border-right-color:#f06414;background:#fff7ed}
@@ -2600,6 +2603,17 @@ function bindDocButtons() {
       toast("تم حفظ تاريخ الانتهاء", true);
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
+  document.querySelectorAll(".holder-save").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    const input = b.closest(".doc-card").querySelector(".holder-input");
+    try {
+      await api("/api/admin/documents/" + id + "/holder", { method: "POST", body: JSON.stringify({ holder_name: input.value || "" }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) doc.holder_name = input.value.trim();
+      toast("تم حفظ اسم صاحب الوثيقة", true);
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
   document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
     const id = +b.dataset.doc;
     try {
@@ -2646,7 +2660,7 @@ function dfFileCardHtml(doc) {
   return '<div class="doc-card st-' + esc(doc.status) + '" data-doc="' + doc.id + '">' +
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
-    '<div class="meta">اسم صاحب الوثيقة: <b>' + esc(doc.holder_name || "—") + "</b></div>" +
+    '<div class="holder-row"><label>اسم صاحب الوثيقة:</label><input type="text" class="holder-input" data-doc="' + doc.id + '" value="' + esc(doc.holder_name || "") + '" placeholder="اكتب الاسم كما هو في الوثيقة"><button class="btn-ghost btn-small holder-save" data-doc="' + doc.id + '">حفظ الاسم</button></div>' +
     (exp ? '<div class="meta">تاريخ الانتهاء: <b>' + esc(exp) + "</b></div>" : "") +
     '<div class="meta">أُضيفت: ' + fmtDate(doc.created_at) + "</div>" +
     '<div class="doc-viewer"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
@@ -2722,6 +2736,17 @@ function renderDriverFiles() {
 function bindDriverFileButtons() {
   const root = $("#sec-driverfiles");
   if (!root) return;
+  root.querySelectorAll(".holder-save").forEach(b => b.addEventListener("click", async () => {
+    const id = +b.dataset.doc;
+    const input = b.closest(".doc-card").querySelector(".holder-input");
+    try {
+      await api("/api/admin/documents/" + id + "/holder", { method: "POST", body: JSON.stringify({ holder_name: input.value || "" }) });
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) doc.holder_name = input.value.trim();
+      toast("تم حفظ اسم صاحب الوثيقة", true);
+      renderDriverFiles();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
   root.querySelectorAll(".df-zoom-in").forEach(b => b.addEventListener("click", () => { const id = +b.dataset.doc; zoomState[id] = Math.min(400, (zoomState[id] || 100) + 25); dfApplyZoom(id); }));
   root.querySelectorAll(".df-zoom-out").forEach(b => b.addEventListener("click", () => { const id = +b.dataset.doc; zoomState[id] = Math.max(50, (zoomState[id] || 100) - 25); dfApplyZoom(id); }));
   root.querySelectorAll(".df-zoom-reset").forEach(b => b.addEventListener("click", () => { zoomState[+b.dataset.doc] = 100; dfApplyZoom(+b.dataset.doc); }));
@@ -2864,7 +2889,7 @@ function docCardHtml(doc) {
   return '<div class="doc-card st-' + esc(doc.status) + '" data-doc="' + doc.id + '">' +
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
-    '<div class="meta">اسم صاحب الوثيقة: <b>' + esc(doc.holder_name || "—") + "</b></div>" +
+    '<div class="holder-row"><label>اسم صاحب الوثيقة:</label><input type="text" class="holder-input" data-doc="' + doc.id + '" value="' + esc(doc.holder_name || "") + '" placeholder="اكتب الاسم كما هو في الوثيقة"><button class="btn-ghost btn-small holder-save" data-doc="' + doc.id + '">حفظ الاسم</button></div>' +
     '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
     '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>' +
     (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
