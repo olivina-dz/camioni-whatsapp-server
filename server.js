@@ -1094,8 +1094,10 @@ const server = http.createServer(async (req, res) => {
     const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive"];
     for (const k of arrs) if (!Array.isArray(db[k])) db[k] = [];
     if (!db.calc_settings || typeof db.calc_settings !== "object") {
-      db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000 };
+      db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000, commission_percent: 4 };
     }
+    // Backfill for existing stores created before commission_percent existed.
+    if (db.calc_settings.commission_percent === undefined || db.calc_settings.commission_percent === null) db.calc_settings.commission_percent = 4;
     if (!db.app_settings || typeof db.app_settings !== "object") {
       db.app_settings = { whatsapp_server_url: "", whatsapp_admin_key: "", gemini_api_key: "" };
     }
@@ -2817,6 +2819,24 @@ const server = http.createServer(async (req, res) => {
                   await sendWhatsAppText(toIntlPhone(ref.phone), `🎁 مبروك ${ref.name}!\nالسائق ${drv.name} الذي دعوته أكمل 5 رحلات ناجحة مع *كاميوني* ✅\nربحت شهراً مجانياً إضافياً بدون عمولة حتى ${freeUntil}.\nشكراً لثقتك — فريق *كاميوني*`);
                   rw.notified = 1;
                 } catch (e) { console.error("Referral congratulation failed:", e.message); }
+              }
+            }
+          }
+          // Platform commission (mirror of the Muse dashboard, migration
+          // 0026): 0% inside the driver's free period, commission_percent
+          // (default 4%) after it. On first delivery of a priced order,
+          // book ONE pending platform_commission payment linked to the
+          // order + driver — never twice for the same order.
+          if (drv && order.price_dzd != null && Number(order.price_dzd) > 0) {
+            const rate = Number((db.calc_settings || {}).commission_percent);
+            const pct = Number.isFinite(rate) ? Math.min(100, Math.max(0, rate)) : 4;
+            const today = algiersTodayStr();
+            const inFreePeriod = !!(drv.free_months_until && drv.free_months_until >= today);
+            const alreadyBooked = (db.payments || []).some((p) => p.kind === "platform_commission" && p.order_id === order.id);
+            if (!inFreePeriod && pct > 0 && !alreadyBooked) {
+              const amount = Math.round(Number(order.price_dzd) * pct / 100);
+              if (amount > 0) {
+                db.payments.push({ id: adminNextId(db, "payment"), order_id: order.id, driver_id: drv.id, kind: "platform_commission", amount_dzd: amount, status: "pending", note: "عمولة المنصة " + pct + "% — طلب #" + order.id, created_at: new Date().toISOString() });
               }
             }
           }
