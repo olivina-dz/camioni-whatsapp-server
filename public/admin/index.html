@@ -112,6 +112,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 /* ===== Notifications ===== */
 .notif{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 18px;margin-bottom:10px;border-right:4px solid #dde3e8}
 .notif.unseen{border-right-color:#f06414;background:#fff7ed}
+.notif.clickable{cursor:pointer}
+.notif.clickable:hover{box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.notif .go{font-size:13px;color:#f06414;font-weight:700;margin-top:6px}
+.flash-focus{animation:flashFocus 2.4s ease-out}
+@keyframes flashFocus{0%{box-shadow:0 0 0 4px rgba(240,100,20,.55)}100%{box-shadow:0 1px 3px rgba(0,0,0,.08)}}
 .notif .t{font-weight:800;color:#0d2137}
 .notif .b{font-size:14px;color:#16283c;margin-top:4px}
 .notif .time{font-size:12px;color:#64748b;margin-top:6px}
@@ -1056,15 +1061,50 @@ async function loadNotifications() {
     renderNotifications();
   } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
 }
+function focusElementLater(getEl) {
+  const start = Date.now();
+  const tick = () => {
+    const el = getEl();
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash-focus"); return; }
+    if (Date.now() - start < 3000) setTimeout(tick, 120);
+  };
+  tick();
+}
+function openNotification(n) {
+  if (!n || !n.driver_id) return;
+  if (n.kind === "new_driver") {
+    const d = cache.drivers.find(x => String(x.id) === String(n.driver_id));
+    if (d) { $("#driverSearch").value = d.phone || d.name || ""; $("#driverWilayaFilter").value = ""; }
+    showSection("drivers");
+    focusElementLater(() => document.querySelector('[data-driver-card="' + n.driver_id + '"]'));
+  } else if (n.kind === "driver_documents") {
+    showSection("docs");
+    focusElementLater(() => document.getElementById("doc-driver-" + n.driver_id));
+  } else return;
+  // Opening a notification marks it read.
+  api("/api/admin/notifications/seen", { method: "POST", body: JSON.stringify({ ids: [+n.id] }) }).then(() => {
+    const item = cache.notifications.find(x => x.id === n.id);
+    if (item) item.seen = true;
+    updateBell(cache.notifications.filter(x => !x.seen).length);
+    renderNotifications();
+  }).catch(() => {});
+}
 function renderNotifications() {
   const list = cache.notifications;
   $("#notifEmpty").classList.toggle("hidden", list.length > 0);
-  $("#notifList").innerHTML = list.map(n =>
-    '<div class="notif' + (n.seen ? "" : " unseen") + '">' +
-    '<div class="t">' + esc(n.title || "") + "</div>" +
-    '<div class="b">' + esc(n.body || "") + "</div>" +
-    '<div class="time">' + fmtDateTime(n.created_at) + "</div></div>"
-  ).join("");
+  $("#notifList").innerHTML = list.map(n => {
+    const clickable = !!n.driver_id && (n.kind === "new_driver" || n.kind === "driver_documents");
+    const hint = n.kind === "new_driver" ? "اضغط لعرض السائق ←" : n.kind === "driver_documents" ? "اضغط لعرض الوثائق ←" : "";
+    return '<div class="notif' + (n.seen ? "" : " unseen") + (clickable ? " clickable" : "") + '" data-id="' + n.id + '">' +
+      '<div class="t">' + esc(n.title || "") + "</div>" +
+      '<div class="b">' + esc(n.body || "") + "</div>" +
+      (hint ? '<div class="go">' + hint + "</div>" : "") +
+      '<div class="time">' + fmtDateTime(n.created_at) + "</div></div>";
+  }).join("");
+  document.querySelectorAll("#notifList .notif.clickable").forEach(el => el.addEventListener("click", () => {
+    const n = cache.notifications.find(x => String(x.id) === el.dataset.id);
+    if (n) openNotification(n);
+  }));
 }
 $("#markAllSeenBtn").addEventListener("click", async () => {
   try {
@@ -1964,7 +2004,7 @@ function renderDocs() {
     const licence = g.docs.find(d => d.doc_type === "licence" && d.holder_name);
     const licenceName = licence ? licence.holder_name.trim() : "";
     const mismatch = licenceName ? g.docs.filter(d => d.doc_type !== "licence" && d.holder_name && d.holder_name.trim() && d.holder_name.trim() !== licenceName) : [];
-    return '<div class="doc-driver card">' +
+    return '<div class="doc-driver card" id="doc-driver-' + g.driverId + '">' +
       "<h4>" + esc(name) + (phone ? " — <span dir=\"ltr\">" + esc(phone) + "</span>" : "") + "</h4>" +
       '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>" +
       (mismatch.length ? '<div class="warn-line">⚠️ يحتاج توكيلاً — اسم صاحب الوثيقة يختلف عن اسم صاحب رخصة القيادة («' + esc(licenceName) + '»). الوثائق المختلفة: ' + mismatch.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " («" + esc(d.holder_name) + "»)").join("، ") + "</div>" : "") +
