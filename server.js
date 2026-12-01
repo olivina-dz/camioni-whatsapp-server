@@ -1269,13 +1269,100 @@ const server = http.createServer(async (req, res) => {
     return code;
   }
 
+  // ---- notification dedupe (parity fix #5 — mirrors the Muse dashboard) ----
+  // At most ONE notification per driver for "new_driver" and
+  // "driver_documents"; the documents notification updates in place with
+  // the driver's total pending count. All other kinds keep their old
+  // behaviour exactly.
+  function driverDocsPendingCount(db, driverId) {
+    return (db.documents || []).filter((d) => d.driver_id === driverId && d.status === "pending").length;
+  }
+  function driverDocsNotifBody(db, driverId) {
+    const driver = (db.drivers || []).find((d) => d.id === driverId);
+    if (!driver) return null;
+    const count = driverDocsPendingCount(db, driverId);
+    return `${driver.name} أرسل ${count} وثيقة — بانتظار مراجعتك واعتمادها في توثيق السائقين`;
+  }
+
+  // Merge pre-existing same-driver + same-kind duplicates (new_driver and
+  // driver_documents only) into a single notification: keep the newest,
+  // refresh the documents body with the driver's current pending count,
+  // keep it unread if ANY of the merged copies was unread. Other kinds
+  // and other drivers are never touched. Returns true if anything merged.
+  function collapseDuplicateNotifications(db) {
+    const list = db.notifications || [];
+    if (!list.length) return false;
+    const keptIndexByKey = new Map(); // "kind:driver_id" -> index in `kept`
+    const kept = [];
+    let removed = 0;
+    for (const n of list) {
+      const deduped =
+        (n.kind === "new_driver" || n.kind === "driver_documents") && n.driver_id != null;
+      if (!deduped) { kept.push(n); continue; }
+      const key = n.kind + ":" + n.driver_id;
+      if (!keptIndexByKey.has(key)) {
+        keptIndexByKey.set(key, kept.length);
+        kept.push({ ...n });
+        continue;
+      }
+      // Duplicate: keep the newest copy; never lose an unread signal.
+      const idx = keptIndexByKey.get(key);
+      const cur = kept[idx];
+      const curTime = Date.parse(cur.created_at || "") || 0;
+      const nTime = Date.parse(n.created_at || "") || 0;
+      const anyUnseen = !cur.seen || !n.seen;
+      if (nTime >= curTime) kept[idx] = { ...n };
+      kept[idx].seen = !anyUnseen;
+      removed += 1;
+    }
+    if (!removed) return false;
+    // Refresh every kept documents notification with the live pending count.
+    for (const n of kept) {
+      if (n.kind === "driver_documents" && n.driver_id != null) {
+        const body = driverDocsNotifBody(db, n.driver_id);
+        if (body) n.body = body;
+      }
+    }
+    db.notifications = kept;
+    return true;
+  }
+
   function adminNotify(db, n) {
+    const kind = n.kind || "info";
+    const driverId = n.driver_id || null;
+    // Dedupe: one notification per driver for new_driver and
+    // driver_documents, updated in place instead of stacking.
+    if (driverId != null && (kind === "new_driver" || kind === "driver_documents")) {
+      const existing = (db.notifications || []).find(
+        (x) => x.kind === kind && x.driver_id === driverId
+      );
+      if (existing) {
+        if (kind === "driver_documents") {
+          // New documents arrived: refresh the count + timestamp and
+          // surface it as unread again. The document itself was already
+          // pushed to db.documents by the caller, so the count is live.
+          const body = driverDocsNotifBody(db, driverId);
+          if (body) existing.body = body;
+          existing.created_at = new Date().toISOString();
+          existing.seen = false;
+          // Keep it at the top (newest first), like a fresh insert.
+          const idx = db.notifications.indexOf(existing);
+          if (idx > 0) { db.notifications.splice(idx, 1); db.notifications.unshift(existing); }
+        }
+        // new_driver is a one-time event: never a second copy, and the
+        // original notification is left exactly as it was.
+        return existing;
+      }
+    }
     const notif = {
       id: adminNextId(db, "notification"),
       title: n.title,
-      body: n.body,
-      kind: n.kind || "info",
-      driver_id: n.driver_id || null,
+      body:
+        kind === "driver_documents" && driverId != null
+          ? driverDocsNotifBody(db, driverId) || n.body
+          : n.body,
+      kind,
+      driver_id: driverId,
       customer_id: n.customer_id || null,
       created_at: new Date().toISOString(),
       seen: false,
@@ -1374,6 +1461,11 @@ const server = http.createServer(async (req, res) => {
     const db = adminDbOr503(res, origin);
     if (!db) return;
     ensureAdminCollections(db);
+    // Collapse pre-existing duplicate notifications (parity fix #5).
+    // Idempotent: after the first merge there is nothing left to merge,
+    // so later requests are a cheap no-op and never save. Runs on every
+    // admin request because the db is re-read from disk each request.
+    try { if (collapseDuplicateNotifications(db)) adminDbSave(); } catch (e) { console.error("notification dedupe collapse failed:", e.message); }
 
     if (req.method === "GET" && adminPath === "/export") {
       return sendJson(res, 200, { ok: true, data: db }, origin || "*");
