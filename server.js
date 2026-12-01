@@ -514,8 +514,27 @@ function genOwnReferralCode() {
   return code;
 }
 
+// Automatic-scans scheduler (parity #6 hourly weather, #7 daily reminders):
+// set up once from inside the request handler below, which is the only
+// place the in-callback scan functions are reachable. Guarded so it starts
+// exactly once; the server is health-checked continuously, so the first
+// request arrives at boot.
+let autoScansStarted = false;
+
 const server = http.createServer(async (req, res) => {
   const origin = corsOrigin(req);
+  // ---- automatic scans scheduler state (parity #6 hourly weather, #7 daily) ----
+  // Declared here, at the top of the handler, so the timers capture the
+  // first admin request's bindings and keep using them. The scheduler
+  // itself is started once from inside the /api/admin block below (see
+  // there): the scan functions are declared inside that block, so they
+  // are only visible inside it. Algeria is UTC+1 with no DST.
+  const AUTO_SCAN_WEATHER_MS = 60 * 60 * 1000;
+  const AUTO_SCAN_DOCS_MINUTES = 8 * 60 + 51; // 08:51 Africa/Algiers
+  const AUTO_SCAN_OIL_MINUTES = 8 * 60 + 55; // 08:55 Africa/Algiers
+  let autoScanWeatherRunning = false;
+  let autoScanDocsRunning = false;
+  let autoScanOilRunning = false;
   if (req.method === "OPTIONS") {
     return sendJson(res, 204, {}, origin || "*");
   }
@@ -1475,6 +1494,62 @@ const server = http.createServer(async (req, res) => {
     const db = adminDbOr503(res, origin);
     if (!db) return;
     ensureAdminCollections(db);
+    // Start the automatic-scans scheduler once (parity #6/#7). This must
+    // live inside the /api/admin block: the scan functions are declared
+    // here, so they are only visible inside it. The dashboard polls these
+    // endpoints continuously, so the first admin request arrives at boot
+    // in production; if the server restarts after a daily scan's time,
+    // that scan catches up the same day on the next admin request
+    // (last-run dates persist in db.app_settings).
+    if (!autoScansStarted) {
+      autoScansStarted = true;
+      setupAutoScans();
+    }
+
+    // Lookup tables the auto-scan scheduler reads (parity #6/#7).
+    // They MUST live here, before setupAutoScans() runs: the scheduler's
+    // timers close over this request's bindings, and any admin request
+    // may return before execution would reach their old positions
+    // further down this block, which left them uninitialised (TDZ)
+    // and made the hourly weather tick throw on every run.
+    const ROAD_KIND_LABELS = {
+      traffic_jam: "ازدحام مروري",
+      accident: "حادث",
+      checkpoint: "نقطة تفتيش أمنية",
+      landslide: "انزلاق أرضي",
+      snow: "ثلج",
+      rain: "مطر",
+      fog: "ضباب",
+      ice: "جليد",
+      flood: "فيضان",
+      strong_wind: "رياح قوية",
+      road_closed: "طريق مغلقة",
+    };
+
+    const WILAYA_COORDS = {
+      "أدرار": [27.88, -0.29], "الشلف": [36.17, 1.33], "الأغواط": [33.8, 2.88],
+      "أم البواقي": [35.88, 7.11], "باتنة": [35.55, 6.17], "بجاية": [36.75, 5.06],
+      "بسكرة": [34.85, 5.73], "بشار": [31.62, -2.21], "البليدة": [36.47, 2.83],
+      "البويرة": [36.38, 3.9], "تمنراست": [22.79, 5.52], "تبسة": [35.4, 8.12],
+      "تلمسان": [34.88, -1.32], "تيارت": [35.37, 1.32], "تيزي وزو": [36.72, 4.05],
+      "الجزائر": [36.77, 3.06], "الجلفة": [34.67, 3.25], "جيجل": [36.82, 5.77],
+      "سطيف": [36.19, 5.41], "سعيدة": [34.83, 0.15], "سكيكدة": [36.88, 6.91],
+      "سيدي بلعباس": [35.19, -0.64], "عنابة": [36.9, 7.77], "قالمة": [36.46, 7.43],
+      "قسنطينة": [36.36, 6.61], "المدية": [36.27, 2.77], "مستغانم": [35.93, 0.09],
+      "المسيلة": [35.71, 4.52], "معسكر": [35.4, 0.14], "ورقلة": [31.95, 5.33],
+      "وهران": [35.7, -0.64], "البيض": [33.68, 1.02], "إليزي": [26.51, 8.47],
+      "برج بوعريريج": [36.07, 4.76], "بومرداس": [36.77, 3.47], "الطارف": [36.77, 8.31],
+      "تندوف": [27.68, -8.15], "تيسمسيلت": [35.61, 1.81], "الوادي": [33.37, 6.85],
+      "خنشلة": [35.44, 7.14], "سوق أهراس": [36.29, 7.95], "تيبازة": [36.59, 2.45],
+      "ميلة": [36.45, 6.26], "عين الدفلى": [36.26, 1.97], "النعامة": [33.27, -0.31],
+      "عين تموشنت": [35.3, -1.14], "غرداية": [32.49, 3.67], "غليزان": [35.74, 0.56],
+      "تيميمون": [29.26, 0.1], "برج باجي مختار": [21.33, 0.95], "أولاد جلال": [34.43, 5.06],
+      "بني عباس": [30.13, -2.17], "عين صالح": [27.19, 2.48], "عين قزام": [19.57, 5.77],
+      "تقرت": [33.1, 6.06], "جانت": [24.55, 9.48], "المغير": [33.95, 5.92],
+      "المنيعة": [30.58, 2.88],
+    };
+
+    const EXPIRING_DOC_TYPES = ["licence", "grey_card", "insurance", "technical_inspection"];
     // Collapse pre-existing duplicate notifications (parity fix #5).
     // Idempotent: after the first merge there is nothing left to merge,
     // so later requests are a cheap no-op and never save. Runs on every
@@ -1538,10 +1613,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && adminPath === "/drivers") {
+      // Average driver rating (parity #12): null when the driver has no
+      // ratings yet — the driver card shows «لا تقييم بعد» in that case.
+      // Same 1-decimal rounding as the /ratings driver_averages.
+      const driverAvgRating = (driverId) => {
+        const rs = (db.ratings || []).filter((r) => r.target === "driver" && r.driver_id === driverId);
+        if (!rs.length) return null;
+        return Math.round((rs.reduce((s, r) => s + (Number(r.stars) || 0), 0) / rs.length) * 10) / 10;
+      };
       const drivers = [...db.drivers].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((d) => ({
         ...d,
         orders_count: (db.orders || []).filter((o) => o.driver_id === d.id).length,
         referrals_count: (db.drivers || []).filter((x) => x.referred_by_id === d.id).length,
+        avg_rating: driverAvgRating(d.id),
       }));
       return sendJson(res, 200, { ok: true, drivers }, origin || "*");
     }
@@ -2082,42 +2166,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ---- Road Assistant ----
-    const ROAD_KIND_LABELS = {
-      traffic_jam: "ازدحام مروري",
-      accident: "حادث",
-      checkpoint: "نقطة تفتيش أمنية",
-      landslide: "انزلاق أرضي",
-      snow: "ثلج",
-      rain: "مطر",
-      fog: "ضباب",
-      ice: "جليد",
-      flood: "فيضان",
-      strong_wind: "رياح قوية",
-      road_closed: "طريق مغلقة",
-    };
     // Wilaya capitals (approx.) for distance matching + weather lookup.
-    const WILAYA_COORDS = {
-      "أدرار": [27.88, -0.29], "الشلف": [36.17, 1.33], "الأغواط": [33.8, 2.88],
-      "أم البواقي": [35.88, 7.11], "باتنة": [35.55, 6.17], "بجاية": [36.75, 5.06],
-      "بسكرة": [34.85, 5.73], "بشار": [31.62, -2.21], "البليدة": [36.47, 2.83],
-      "البويرة": [36.38, 3.9], "تمنراست": [22.79, 5.52], "تبسة": [35.4, 8.12],
-      "تلمسان": [34.88, -1.32], "تيارت": [35.37, 1.32], "تيزي وزو": [36.72, 4.05],
-      "الجزائر": [36.77, 3.06], "الجلفة": [34.67, 3.25], "جيجل": [36.82, 5.77],
-      "سطيف": [36.19, 5.41], "سعيدة": [34.83, 0.15], "سكيكدة": [36.88, 6.91],
-      "سيدي بلعباس": [35.19, -0.64], "عنابة": [36.9, 7.77], "قالمة": [36.46, 7.43],
-      "قسنطينة": [36.36, 6.61], "المدية": [36.27, 2.77], "مستغانم": [35.93, 0.09],
-      "المسيلة": [35.71, 4.52], "معسكر": [35.4, 0.14], "ورقلة": [31.95, 5.33],
-      "وهران": [35.7, -0.64], "البيض": [33.68, 1.02], "إليزي": [26.51, 8.47],
-      "برج بوعريريج": [36.07, 4.76], "بومرداس": [36.77, 3.47], "الطارف": [36.77, 8.31],
-      "تندوف": [27.68, -8.15], "تيسمسيلت": [35.61, 1.81], "الوادي": [33.37, 6.85],
-      "خنشلة": [35.44, 7.14], "سوق أهراس": [36.29, 7.95], "تيبازة": [36.59, 2.45],
-      "ميلة": [36.45, 6.26], "عين الدفلى": [36.26, 1.97], "النعامة": [33.27, -0.31],
-      "عين تموشنت": [35.3, -1.14], "غرداية": [32.49, 3.67], "غليزان": [35.74, 0.56],
-      "تيميمون": [29.26, 0.1], "برج باجي مختار": [21.33, 0.95], "أولاد جلال": [34.43, 5.06],
-      "بني عباس": [30.13, -2.17], "عين صالح": [27.19, 2.48], "عين قزام": [19.57, 5.77],
-      "تقرت": [33.1, 6.06], "جانت": [24.55, 9.48], "المغير": [33.95, 5.92],
-      "المنيعة": [30.58, 2.88],
-    };
     function haversineKm(a, b) {
       const R = 6371;
       const dLat = ((b[0] - a[0]) * Math.PI) / 180;
@@ -2194,6 +2243,12 @@ const server = http.createServer(async (req, res) => {
     }
     async function roadAlertOwnerCopy(db, alert) {
       if (alert.owner_copy_sent_at) return false;
+      // Weather alerts never get an owner WhatsApp copy (parity #8): the
+      // owner is not woken for fog/rain/snow/ice/flood/wind. Driver warnings
+      // are untouched, and every other alert type still copies the owner
+      // once, exactly as before.
+      const WEATHER_ALERT_KINDS = new Set(["fog", "rain", "snow", "ice", "flood", "strong_wind", "thunderstorms"]);
+      if (WEATHER_ALERT_KINDS.has(alert.kind)) return false;
       const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
       const text =
         `⚠️ تنبيه طريق من *كاميوني* — ${kindLabel}\n` +
@@ -2391,7 +2446,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     // One weather scan (Open-Meteo) over wilayas the fleet touches.
-    if (req.method === "POST" && adminPath === "/scan-weather") {
+    // Shared by the manual POST /scan-weather route and the hourly
+    // auto-scan scheduler (setupAutoScans) — same logic, same results.
+    async function runWeatherScan(db) {
       const wilayas = [...new Set(db.drivers.map((d) => d.wilaya).filter(Boolean))];
       let created = 0;
       let refreshed = 0;
@@ -2482,7 +2539,88 @@ const server = http.createServer(async (req, res) => {
         }
       }
       adminDbSave();
-      return sendJson(res, 200, { ok: true, created, refreshed, resolved, warned }, origin || "*");
+      return { created, refreshed, resolved, warned };
+    }
+    // Algiers wall clock from a fixed UTC+1 offset (Algeria has no DST).
+    function algiersWallClock() {
+      const d = new Date(Date.now() + 60 * 60 * 1000);
+      return { ymd: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
+    }
+    // Automatic scans scheduler (parity #6 hourly weather, #7 daily
+    // document-expiry + oil-change reminders). Started once from the
+    // /api/admin block above. Every scan reuses the exact function its
+    // manual POST endpoint calls, so scheduled and manual runs behave
+    // identically. Boolean guards stop overlapping runs; daily last-run
+    // dates persist in db.app_settings, so a restart never re-fires a
+    // scan that already ran today. Manual endpoints keep working as before.
+    // CRITICAL: every tick reloads the db FRESH from disk (adminDbReload,
+    // not adminDbLoad). adminDb is a per-request binding — this scheduler
+    // closes over the first admin request's copy, which froze at that
+    // request's state; loading the cached copy would make the tick save
+    // a stale snapshot over newer on-disk data (observed in testing:
+    // manual reminders, alerts, ratings and settings all reverted).
+    // Each request re-reads from disk by design, and so must each tick.
+    function setupAutoScans() {
+      async function weatherTick() {
+        if (autoScanWeatherRunning) return;
+        const db = adminDbReload();
+        if (!db) return;
+        ensureAdminCollections(db);
+        // Auto-publish gate (parity #9): when the Road Assistant
+        // «النشر التلقائي» toggle is off (app_settings.road_auto_publish
+        // === false), automatic weather scans create no alerts and warn
+        // no drivers — pending conditions simply wait for re-enable.
+        // An absent key defaults to true. Manual POST /scan-weather is
+        // unaffected and always runs.
+        if ((db.app_settings || {}).road_auto_publish === false) {
+          console.log("auto weather scan skipped: road_auto_publish is false");
+          return;
+        }
+        autoScanWeatherRunning = true;
+        try {
+          const r = await runWeatherScan(db);
+          console.log("auto weather scan:", JSON.stringify(r));
+        } catch (e) {
+          console.error("auto weather scan failed:", e.message);
+        } finally {
+          autoScanWeatherRunning = false;
+        }
+      }
+      async function dailyTick(kind) {
+        const isDocs = kind === "docs";
+        if (isDocs ? autoScanDocsRunning : autoScanOilRunning) return;
+        const db = adminDbReload(); // fresh from disk — see note above
+        if (!db) return;
+        ensureAdminCollections(db);
+        const s = db.app_settings || {};
+        const key = isDocs ? "auto_scan_docs_last_run" : "auto_scan_oil_last_run";
+        const target = isDocs ? AUTO_SCAN_DOCS_MINUTES : AUTO_SCAN_OIL_MINUTES;
+        const now = algiersWallClock();
+        if (now.minutes < target) return;
+        if (s[key] === now.ymd) return; // already ran today
+        if (isDocs) autoScanDocsRunning = true; else autoScanOilRunning = true;
+        try {
+          // Mark the date first so a restart mid-scan cannot re-fire it.
+          s[key] = now.ymd;
+          db.app_settings = s;
+          adminDbSave();
+          const r = await (isDocs ? runDocumentReminderScan(db) : runOilReminderScan(db));
+          console.log(`auto ${kind} scan:`, JSON.stringify(r));
+        } catch (e) {
+          console.error(`auto ${kind} scan failed:`, e.message);
+        } finally {
+          if (isDocs) autoScanDocsRunning = false; else autoScanOilRunning = false;
+        }
+      }
+      // Weather: first run 60s after startup, then hourly.
+      setTimeout(() => { weatherTick(); }, 60 * 1000).unref();
+      setInterval(() => { weatherTick(); }, AUTO_SCAN_WEATHER_MS).unref();
+      // Daily scans: checked every minute against the Algiers wall clock.
+      setInterval(() => { dailyTick("docs"); dailyTick("oil"); }, 60 * 1000).unref();
+    }
+    if (req.method === "POST" && adminPath === "/scan-weather") {
+      const result = await runWeatherScan(db);
+      return sendJson(res, 200, { ok: true, ...result }, origin || "*");
     }
 
     // ---- reports (Muse getReports) ----
@@ -3357,7 +3495,6 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ---- document-expiry reminders (two-stage, Muse) ----
-    const EXPIRING_DOC_TYPES = ["licence", "grey_card", "insurance", "technical_inspection"];
     function reminderStageFor(daysLeft) {
       if (daysLeft <= 2) return 2;
       if (daysLeft <= 7) return 1;
@@ -3367,7 +3504,9 @@ const server = http.createServer(async (req, res) => {
       const list = [...(db.document_reminders || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
       return sendJson(res, 200, { ok: true, reminders: list }, origin || "*");
     }
-    if (req.method === "POST" && adminPath === "/scan-document-reminders") {
+    // Shared by the manual POST /scan-document-reminders route and the
+    // daily auto-scan scheduler (setupAutoScans) — same logic, same results.
+    async function runDocumentReminderScan(db) {
       const today = algiersTodayStr();
       const latest = new Map();
       for (const row of [...(db.documents || [])].sort((a, b) => b.id - a.id)) {
@@ -3421,7 +3560,11 @@ const server = http.createServer(async (req, res) => {
         else { r.send_error = s.error || "send_failed"; sendFailed += 1; }
       }
       adminDbSave();
-      return sendJson(res, 200, { ok: true, expiring_drivers: expiringDrivers.size, reminders_created: created, pending_reminders: (db.document_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed, whatsapp_configured: true }, origin || "*");
+      return { expiring_drivers: expiringDrivers.size, reminders_created: created, pending_reminders: (db.document_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed, whatsapp_configured: true };
+    }
+    if (req.method === "POST" && adminPath === "/scan-document-reminders") {
+      const result = await runDocumentReminderScan(db);
+      return sendJson(res, 200, { ok: true, ...result }, origin || "*");
     }
     const docRemMatch = adminPath.match(/^\/document-reminders\/(\d+)\/(send-now|mark-sent)$/);
     if (req.method === "POST" && docRemMatch) {
@@ -3445,7 +3588,9 @@ const server = http.createServer(async (req, res) => {
       const list = [...(db.oil_reminders || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
       return sendJson(res, 200, { ok: true, reminders: list }, origin || "*");
     }
-    if (req.method === "POST" && adminPath === "/scan-oil-reminders") {
+    // Shared by the manual POST /scan-oil-reminders route and the daily
+    // auto-scan scheduler (setupAutoScans) — same logic, same results.
+    async function runOilReminderScan(db) {
       const today = algiersTodayStr();
       let created = 0;
       for (const v of db.vehicles || []) {
@@ -3475,7 +3620,11 @@ const server = http.createServer(async (req, res) => {
         else { r.send_error = s.error || "send_failed"; sendFailed += 1; }
       }
       adminDbSave();
-      return sendJson(res, 200, { ok: true, reminders_created: created, pending_reminders: (db.oil_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed }, origin || "*");
+      return { reminders_created: created, pending_reminders: (db.oil_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed };
+    }
+    if (req.method === "POST" && adminPath === "/scan-oil-reminders") {
+      const result = await runOilReminderScan(db);
+      return sendJson(res, 200, { ok: true, ...result }, origin || "*");
     }
     const oilRemMatch = adminPath.match(/^\/oil-reminders\/(\d+)\/(send-now|mark-sent)$/);
     if (req.method === "POST" && oilRemMatch) {
@@ -3524,7 +3673,7 @@ const server = http.createServer(async (req, res) => {
     // ---- WhatsApp server link + Gemini key (Settings, Muse v22+) ----
     if (req.method === "GET" && adminPath === "/whatsapp-link-settings") {
       const s = db.app_settings || {};
-      return sendJson(res, 200, { ok: true, server_url: s.whatsapp_server_url || "", admin_key_set: !!(s.whatsapp_admin_key || ""), gemini_key_set: !!(s.gemini_api_key || ""), whatsapp_configured: !!(s.whatsapp_server_url || "") }, origin || "*");
+      return sendJson(res, 200, { ok: true, server_url: s.whatsapp_server_url || "", admin_key_set: !!(s.whatsapp_admin_key || ""), gemini_key_set: !!(s.gemini_api_key || ""), whatsapp_configured: !!(s.whatsapp_server_url || ""), road_auto_publish: s.road_auto_publish !== false }, origin || "*");
     }
     if (req.method === "POST" && adminPath === "/whatsapp-link-settings") {
       let body;
@@ -3533,9 +3682,12 @@ const server = http.createServer(async (req, res) => {
       if (body.server_url !== undefined) s.whatsapp_server_url = String(body.server_url || "").trim().replace(/\/$/, "");
       if (body.admin_key !== undefined && String(body.admin_key || "").trim()) s.whatsapp_admin_key = String(body.admin_key).trim();
       if (body.gemini_api_key !== undefined) s.gemini_api_key = String(body.gemini_api_key || "").trim();
+      // Road Assistant «النشر التلقائي» toggle (parity #9): persisted in
+      // app_settings under the same key the client uses. Absent = true.
+      if (body.road_auto_publish !== undefined) s.road_auto_publish = body.road_auto_publish === true || body.road_auto_publish === "true";
       db.app_settings = s;
       adminDbSave();
-      return sendJson(res, 200, { ok: true, server_url: s.whatsapp_server_url || "", admin_key_set: !!(s.whatsapp_admin_key || ""), gemini_key_set: !!(s.gemini_api_key || ""), whatsapp_configured: !!(s.whatsapp_server_url || "") }, origin || "*");
+      return sendJson(res, 200, { ok: true, server_url: s.whatsapp_server_url || "", admin_key_set: !!(s.whatsapp_admin_key || ""), gemini_key_set: !!(s.gemini_api_key || ""), whatsapp_configured: !!(s.whatsapp_server_url || ""), road_auto_publish: s.road_auto_publish !== false }, origin || "*");
     }
     if (req.method === "POST" && adminPath === "/test-whatsapp-link") {
       const s = db.app_settings || {};
