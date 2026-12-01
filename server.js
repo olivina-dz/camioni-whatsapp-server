@@ -1275,7 +1275,7 @@ const server = http.createServer(async (req, res) => {
   // the driver's total pending count. All other kinds keep their old
   // behaviour exactly.
   function driverDocsPendingCount(db, driverId) {
-    return (db.documents || []).filter((d) => d.driver_id === driverId && d.status === "pending").length;
+    return (db.documents || []).filter((d) => d && d.driver_id === driverId && d.status === "pending").length;
   }
   function driverDocsNotifBody(db, driverId) {
     const driver = (db.drivers || []).find((d) => d.id === driverId);
@@ -1296,6 +1296,11 @@ const server = http.createServer(async (req, res) => {
     const kept = [];
     let removed = 0;
     for (const n of list) {
+      // A non-object entry (e.g. null) is corruption, not a notification:
+      // reading n.kind would throw and abort the whole merge (and the
+      // /notifications sort would then crash the process). Drop it so one
+      // bad entry can never block the merge or the save.
+      if (!n || typeof n !== "object") { removed += 1; continue; }
       const deduped =
         (n.kind === "new_driver" || n.kind === "driver_documents") && n.driver_id != null;
       if (!deduped) { kept.push(n); continue; }
@@ -1317,10 +1322,16 @@ const server = http.createServer(async (req, res) => {
     }
     if (!removed) return false;
     // Refresh every kept documents notification with the live pending count.
+    // Each refresh is guarded on its own: a bad documents row (or a missing
+    // driver) must never abort the merge — keep the existing body instead.
     for (const n of kept) {
       if (n.kind === "driver_documents" && n.driver_id != null) {
-        const body = driverDocsNotifBody(db, n.driver_id);
-        if (body) n.body = body;
+        try {
+          const body = driverDocsNotifBody(db, n.driver_id);
+          if (body) n.body = body;
+        } catch (e) {
+          console.error("notification dedupe body refresh failed:", e.message);
+        }
       }
     }
     db.notifications = kept;
