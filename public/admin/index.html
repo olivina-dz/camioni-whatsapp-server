@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة تحكم كاميوني</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:#f6f4ef;color:#16283c;font-size:15px}
@@ -125,6 +126,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .btn-call{background:#1e9e6a;color:#fff;border:1px solid #1e9e6a;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .btn-call:hover{background:#177a53}
 .drv-wilaya svg{vertical-align:-2px}
+/* ===== Vehicle types (المركبات) ===== */
+#sec-vehicletypes{background:#f3f1fb;border-radius:20px;padding:20px}
+.vt-photo{height:110px;display:flex;align-items:center;justify-content:center;background:#f6f4ef;border-radius:12px;overflow:hidden;margin-bottom:12px}
+.vt-photo img{max-height:100%;max-width:100%;object-fit:contain}
+.vt-photo span{font-size:44px}
+.vt-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.vt-count{font-size:13px;color:#334155;margin-bottom:4px}
+.vt-count b{color:#0d2137}
 /* ===== Forms ===== */
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .form-grid label{display:block;font-size:13px;color:#16283c;margin-bottom:4px;font-weight:700}
@@ -189,7 +198,6 @@ tr:last-child td{border-bottom:none}
   .content{padding:16px}
 }
 /* ===== Muse dashboard design tokens (v28) ===== */
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
 :root{--bg:#f6f4ef;--surface:#fff;--surface-alt:#eef1f4;--text:#16283c;--dim:#64748b;--border:#dde3e8;--accent:#f06414;--navy:#0d2137;--good:#1e9e6a;--warn:#e8a13a;--bad:#d64545}
 body{font-family:"Tajawal","Segoe UI",system-ui,-apple-system,Tahoma,Arial,sans-serif}
 .card,.stat-card,.driver-card,.doc-card,.alert-card,.notif,.login-card{border:1px solid var(--border);border-radius:16px}
@@ -251,6 +259,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
     <nav id="sideNav">
       <button data-section="dashboard" class="active">لوحة التحكم</button>
       <button data-section="fleet">إدارة الأسطول</button>
+      <button data-section="vehicletypes">المركبات</button>
       <button data-section="road">مساعد الطريق</button>
       <button data-section="orders">الطلبات</button>
       <button data-section="customers">الزبائن</button>
@@ -481,6 +490,29 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
         </div>
       </section>
 
+      <section id="sec-vehicletypes" class="section">
+        <div class="drv-intro">
+          <h2>المركبات</h2>
+          <p>أنواع المركبات المعتمدة في المنصة — عدّل الأنواع وحدود السائقين لكل نوع، أغلق أو افتح أي نوع، وحدّد ما يظهر في الموقع.</p>
+        </div>
+        <div class="drv-heading"><h3>كل أنواع المركبات</h3><span class="drv-count" id="vehicleTypeCountPill"></span></div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="addVehicleTypeBtn">إضافة نوع مركبة</button>
+        </div>
+        <div class="card hidden" id="addVehicleTypeCard"></div>
+        <div class="driver-grid" id="vehicleTypeGrid"></div>
+        <div class="empty hidden" id="vehicleTypesEmpty">لا توجد أنواع مركبات بعد.</div>
+        <div class="card">
+          <h3>تغيير مركبة سائق</h3>
+          <div class="form-grid">
+            <div><label>السائق</label><select id="cdv-driver"></select></div>
+            <div><label>نوع المركبة الجديد</label><select id="cdv-type"></select></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-small" id="cdv-save">تغيير المركبة</button></div>
+          <p class="muted" id="cdv-current" style="margin-top:8px"></p>
+        </div>
+      </section>
+
       <section id="sec-offers" class="section">
         <div class="toolbar" style="justify-content:space-between">
           <h3 style="margin:0">العروض والرسائل التسويقية</h3>
@@ -648,7 +680,10 @@ function apiErrorMessage(code) {
     invalid_file_type: "نوع الملف غير مقبول",
     file_too_large: "حجم الملف كبير جداً (الحد 10 ميغابايت)",
     missing_admin_key: "مفتاح الإدارة غير مضبوط على الخادم",
-    invalid_admin_key: "المفتاح غير صحيح"
+    invalid_admin_key: "المفتاح غير صحيح",
+    type_in_use: "لا يمكن حذف هذا النوع — سائقون مسجّلون به",
+    type_not_found: "نوع المركبة غير موجود",
+    duplicate_type_name: "يوجد نوع مركبة بهذا الاسم من قبل"
   };
   return map[code] || ("حدث خطأ: " + code);
 }
@@ -699,7 +734,7 @@ $("#logoutBtn").addEventListener("click", logout);
 $("#bellBtn").addEventListener("click", () => showSection("notifications"));
 
 const SECTION_TITLES = {
-  dashboard: "لوحة التحكم", fleet: "إدارة الأسطول", road: "مساعد الطريق",
+  dashboard: "لوحة التحكم", fleet: "إدارة الأسطول", vehicletypes: "المركبات", road: "مساعد الطريق",
   orders: "الطلبات", customers: "الزبائن", drivers: "السائقون",
   docs: "توثيق السائقين", offers: "العروض والرسائل", payments: "المدفوعات والفواتير",
   ratings: "التقييمات", support: "الدعم والنزاعات", wilayas: "الولايات",
@@ -710,7 +745,7 @@ function showSection(name) {
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   $("#sec-" + name).classList.add("active");
   $("#sectionTitle").textContent = SECTION_TITLES[name] || "";
-  const loaders = { dashboard: loadOverview, fleet: loadFleet, road: loadRoad, orders: loadOrders, customers: loadCustomers, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, offers: loadOffers, payments: loadPayments, ratings: loadRatings, support: loadSupport, wilayas: loadWilayas, reports: renderReports, settings: loadSettings };
+  const loaders = { dashboard: loadOverview, fleet: loadFleet, vehicletypes: loadVehicleTypes, road: loadRoad, orders: loadOrders, customers: loadCustomers, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, offers: loadOffers, payments: loadPayments, ratings: loadRatings, support: loadSupport, wilayas: loadWilayas, reports: renderReports, settings: loadSettings };
   if (loaders[name]) loaders[name]();
 }
 document.querySelectorAll("#sideNav button").forEach(b => b.addEventListener("click", () => showSection(b.dataset.section)));
@@ -1636,6 +1671,152 @@ function renderOilReminders() {
     try { await api("/api/admin/oil-reminders/" + b.dataset.id + "/mark-sent", { method: "POST", body: "{}" }); toast("تم التحديد كمُرسل", true); loadOilReminders(); }
     catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
+}
+
+/* ================= Vehicle types (المركبات) ================= */
+async function loadVehicleTypes() {
+  try {
+    const [t, d] = await Promise.all([api("/api/admin/vehicle-types"), api("/api/admin/drivers")]);
+    cache.vehicleTypes = t.vehicle_types || [];
+    cache.drivers = d.drivers || [];
+    renderVehicleTypes();
+    fillChangeDriverVehicle();
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+function vehicleTypeStatusChips(t) {
+  const chips = [];
+  if (t.effective_status === "closed") chips.push(chipHtml("مغلق", "#991b1b", "#fee2e2"));
+  else if (t.effective_status === "full") chips.push(chipHtml("ممتلئ", "#991b1b", "#fee2e2"));
+  else chips.push(chipHtml("مفتوح", "#166534", "#dcfce7"));
+  if (t.near_limit) chips.push(chipHtml("قارب الحد (80%)", "#8a5a00", "#fdf3d7"));
+  chips.push(chipHtml(t.show_on_website ? "يظهر في الموقع" : "مخفي من الموقع", "#334155", "#f1f3f5"));
+  return chips.join("");
+}
+function renderVehicleTypes() {
+  const list = cache.vehicleTypes || [];
+  $("#vehicleTypeCountPill").textContent = list.length;
+  $("#vehicleTypesEmpty").classList.toggle("hidden", list.length > 0);
+  $("#vehicleTypeGrid").innerHTML = list.map(t => {
+    const pct = t.max_drivers != null && t.max_drivers > 0 ? Math.min(100, Math.round((t.driver_count / t.max_drivers) * 100)) : 0;
+    const barColor = t.effective_status === "full" ? "#d64545" : (t.near_limit ? "#e8a13a" : "#1e9e6a");
+    return '<div class="driver-card" data-id="' + t.id + '">' +
+      '<div class="vt-photo">' + (t.photo_url ? '<img src="' + esc(t.photo_url) + '" alt="' + esc(t.name_ar) + '" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'<span>🚚</span>\'">' : '<span>🚚</span>') + '</div>' +
+      '<div class="driver-head"><div><div class="name">' + esc(t.name_ar) + '</div><div class="phone">' + esc(t.category || "—") + (t.payload ? " · " + esc(t.payload) : "") + '</div></div></div>' +
+      '<div class="vt-pills">' + vehicleTypeStatusChips(t) + '</div>' +
+      '<div class="vt-count">السائقون: <b>' + t.driver_count + '</b>' + (t.max_drivers != null ? ' / ' + t.max_drivers : ' — بدون حد أقصى') + '</div>' +
+      (t.max_drivers != null ? '<div class="progress-line"><i style="width:' + pct + '%;background:' + barColor + '"></i></div>' : "") +
+      '<div class="driver-actions" style="margin-top:12px">' +
+        '<button class="btn-ghost btn-small vt-edit-btn" data-id="' + t.id + '">تعديل</button>' +
+        '<button class="btn-ghost btn-small vt-toggle-btn" data-id="' + t.id + '">' + (t.status === "closed" ? "فتح" : "إغلاق") + '</button>' +
+        '<button class="btn-ghost btn-small vt-limit-btn" data-id="' + t.id + '">' + (t.max_drivers != null ? "إلغاء الحد" : "ضبط الحد") + '</button>' +
+        '<button class="btn-ghost btn-small vt-show-btn" data-id="' + t.id + '">' + (t.show_on_website ? "إخفاء من الموقع" : "إظهار في الموقع") + '</button>' +
+        '<button class="btn-danger btn-small vt-delete-btn" data-id="' + t.id + '">حذف</button>' +
+      '</div>' +
+      '<div class="edit-form hidden" id="vtedit-' + t.id + '"></div>' +
+    '</div>';
+  }).join("");
+  document.querySelectorAll(".vt-edit-btn").forEach(b => b.addEventListener("click", () => openVehicleTypeForm(+b.dataset.id)));
+  document.querySelectorAll(".vt-toggle-btn").forEach(b => b.addEventListener("click", async () => {
+    const t = cache.vehicleTypes.find(x => x.id === +b.dataset.id);
+    if (!t) return;
+    try { await api("/api/admin/vehicle-types/" + t.id + "/status", { method: "POST", body: JSON.stringify({ status: t.status === "closed" ? "active" : "closed" }) }); toast(t.status === "closed" ? "تم فتح النوع" : "تم إغلاق النوع", true); loadVehicleTypes(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".vt-limit-btn").forEach(b => b.addEventListener("click", () => openVehicleTypeLimitForm(+b.dataset.id)));
+  document.querySelectorAll(".vt-show-btn").forEach(b => b.addEventListener("click", async () => {
+    const t = cache.vehicleTypes.find(x => x.id === +b.dataset.id);
+    if (!t) return;
+    try { await api("/api/admin/vehicle-types/" + t.id, { method: "PATCH", body: JSON.stringify({ show_on_website: !t.show_on_website }) }); toast(t.show_on_website ? "تم إخفاء النوع من الموقع" : "تم إظهار النوع في الموقع", true); loadVehicleTypes(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".vt-delete-btn").forEach(b => b.addEventListener("click", async () => {
+    const t = cache.vehicleTypes.find(x => x.id === +b.dataset.id);
+    if (!t) return;
+    if (!confirm("هل أنت متأكد من حذف نوع المركبة «" + t.name_ar + "»؟")) return;
+    try { await api("/api/admin/vehicle-types/" + t.id, { method: "DELETE" }); toast("تم حذف النوع", true); loadVehicleTypes(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+function vehicleTypeFormHtml(t) {
+  const id = t ? t.id : "new";
+  const cats = [...new Set((cache.vehicleTypes || []).map(x => x.category).filter(Boolean))];
+  return '<div class="form-grid" style="margin-top:12px">' +
+    '<div><label>اسم النوع *</label><input id="vt-name-' + id + '" value="' + esc(t ? t.name_ar : "") + '" placeholder="مثال: فورغون طويل"></div>' +
+    '<div><label>الفئة</label><input id="vt-cat-' + id + '" list="vtCatList" value="' + esc(t ? t.category : "") + '" placeholder="مثال: شاحنات"><datalist id="vtCatList">' + cats.map(c => '<option value="' + esc(c) + '">').join("") + '</datalist></div>' +
+    '<div><label>الحمولة</label><input id="vt-payload-' + id + '" value="' + esc(t ? t.payload : "") + '" placeholder="مثال: حتى 2 طن"></div>' +
+    '<div><label>رابط الصورة</label><input id="vt-photo-' + id + '" value="' + esc(t ? t.photo_url : "") + '" dir="ltr" style="text-align:right" placeholder="https://…"></div>' +
+    '<div><label>الحالة</label><select id="vt-status-' + id + '"><option value="active"' + (!t || t.status === "active" ? " selected" : "") + '>مفتوح</option><option value="closed"' + (t && t.status === "closed" ? " selected" : "") + '>مغلق</option></select></div>' +
+    '<div><label>الحد الأقصى للسائقين</label><input id="vt-max-' + id + '" type="number" min="0" value="' + esc(t && t.max_drivers != null ? t.max_drivers : "") + '" placeholder="فارغ = بدون حد"></div>' +
+    '<div><label>الترتيب</label><input id="vt-order-' + id + '" type="number" min="1" value="' + esc(t ? t.sort_order : "") + '"></div>' +
+    '<div><label>الظهور في الموقع</label><select id="vt-show-' + id + '"><option value="1"' + (!t || t.show_on_website ? " selected" : "") + '>يظهر</option><option value="0"' + (t && !t.show_on_website ? " selected" : "") + '>مخفي</option></select></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="vt-save-' + id + '">' + (t ? "حفظ التعديلات" : "إضافة النوع") + '</button>' +
+    '<button class="btn-ghost btn-small" id="vt-cancel-' + id + '">إلغاء</button></div>';
+}
+function openVehicleTypeForm(id) {
+  const t = id ? cache.vehicleTypes.find(x => x.id === id) : null;
+  const box = id ? $("#vtedit-" + id) : $("#addVehicleTypeCard");
+  if (!box) return;
+  box.innerHTML = vehicleTypeFormHtml(t);
+  box.classList.remove("hidden");
+  const key = id || "new";
+  $("#vt-cancel-" + key).addEventListener("click", () => box.classList.add("hidden"));
+  $("#vt-save-" + key).addEventListener("click", async () => {
+    const payload = {
+      name_ar: $("#vt-name-" + key).value.trim(),
+      category: $("#vt-cat-" + key).value.trim(),
+      payload: $("#vt-payload-" + key).value.trim(),
+      photo_url: $("#vt-photo-" + key).value.trim(),
+      status: $("#vt-status-" + key).value,
+      max_drivers: $("#vt-max-" + key).value === "" ? null : parseInt($("#vt-max-" + key).value, 10),
+      sort_order: $("#vt-order-" + key).value === "" ? undefined : parseInt($("#vt-order-" + key).value, 10),
+      show_on_website: $("#vt-show-" + key).value === "1"
+    };
+    if (!payload.name_ar) { toast("اسم النوع إجباري"); return; }
+    try {
+      if (id) await api("/api/admin/vehicle-types/" + id, { method: "PATCH", body: JSON.stringify(payload) });
+      else await api("/api/admin/vehicle-types", { method: "POST", body: JSON.stringify(payload) });
+      toast(id ? "تم حفظ التعديلات" : "تمت إضافة النوع", true);
+      loadVehicleTypes();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+function openVehicleTypeLimitForm(id) {
+  const t = cache.vehicleTypes.find(x => x.id === id);
+  if (!t) return;
+  const box = $("#vtedit-" + id);
+  box.innerHTML = '<div class="form-grid" style="margin-top:12px">' +
+    '<div><label>الحد الأقصى للسائقين — الحالي: ' + (t.max_drivers != null ? t.max_drivers : "بدون حد") + ' (مسجّل الآن: ' + t.driver_count + ')</label><input id="vt-limit-' + id + '" type="number" min="0" value="' + esc(t.max_drivers != null ? t.max_drivers : "") + '" placeholder="فارغ = بدون حد"></div>' +
+    '</div><div class="form-actions"><button class="btn btn-small" id="vt-limit-save-' + id + '">حفظ الحد</button>' +
+    '<button class="btn-ghost btn-small" id="vt-limit-clear-' + id + '">إلغاء الحد</button>' +
+    '<button class="btn-ghost btn-small" id="vt-limit-cancel-' + id + '">إلغاء</button></div>';
+  box.classList.remove("hidden");
+  $("#vt-limit-cancel-" + id).addEventListener("click", () => box.classList.add("hidden"));
+  $("#vt-limit-save-" + id).addEventListener("click", async () => {
+    const v = $("#vt-limit-" + id).value;
+    try { await api("/api/admin/vehicle-types/" + id + "/limit", { method: "POST", body: JSON.stringify({ max_drivers: v === "" ? null : parseInt(v, 10) }) }); toast("تم حفظ الحد", true); loadVehicleTypes(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+  $("#vt-limit-clear-" + id).addEventListener("click", async () => {
+    try { await api("/api/admin/vehicle-types/" + id + "/limit", { method: "POST", body: JSON.stringify({ max_drivers: null }) }); toast("تم إلغاء الحد", true); loadVehicleTypes(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
+function fillChangeDriverVehicle() {
+  const dSel = $("#cdv-driver"), tSel = $("#cdv-type");
+  if (!dSel || !tSel) return;
+  const drivers = [...(cache.drivers || [])].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+  const cur = dSel.value;
+  dSel.innerHTML = '<option value="">اختر سائقاً…</option>' + drivers.map(d => '<option value="' + d.id + '">' + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
+  if (cur) dSel.value = cur;
+  const types = [...(cache.vehicleTypes || [])].sort((a, b) => ((a.sort_order || 0) - (b.sort_order || 0)));
+  tSel.innerHTML = '<option value="">بدون مركبة</option>' + types.map(t => '<option value="' + esc(t.name_ar) + '">' + esc(t.name_ar) + "</option>").join("");
+  updateCdvCurrent();
+}
+function updateCdvCurrent() {
+  const el = $("#cdv-current");
+  if (!el) return;
+  const d = (cache.drivers || []).find(x => String(x.id) === String($("#cdv-driver").value));
+  el.textContent = d ? ("المركبة الحالية لـ " + d.name + ": " + (d.vehicle_type || "— بدون مركبة —")) : "";
 }
 
 /* ================= Orders (full CRUD, Muse) ================= */
@@ -2689,6 +2870,21 @@ function bindOnce() {
   if (fs) fs.addEventListener("input", e => { fleetSearch = e.target.value; renderFleet(); });
   const avb = $("#addVehicleBtn");
   if (avb) avb.addEventListener("click", () => openVehicleForm(null));
+  const avtb = $("#addVehicleTypeBtn");
+  if (avtb) avtb.addEventListener("click", () => openVehicleTypeForm(null));
+  const cdvd = $("#cdv-driver");
+  if (cdvd) cdvd.addEventListener("change", updateCdvCurrent);
+  const cdvs = $("#cdv-save");
+  if (cdvs) cdvs.addEventListener("click", async () => {
+    const driverId = $("#cdv-driver").value, vehicleType = $("#cdv-type").value;
+    if (!driverId) { toast("اختر سائقاً أولاً"); return; }
+    try {
+      await api("/api/admin/drivers/" + driverId + "/vehicle", { method: "POST", body: JSON.stringify({ vehicle_type: vehicleType }) });
+      toast("تم تغيير مركبة السائق", true);
+      await loadAll();
+      loadVehicleTypes();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
   const wl = $("#wilayaList");
   if (wl) wl.innerHTML = WILAYA_FALLBACK.map(w => "<option value=\"" + esc(w) + "\">").join("");
   const sob = $("#scanOilBtn");
