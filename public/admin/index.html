@@ -383,7 +383,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
         <div class="card">
           <h3>رفع وثيقة</h3>
           <div class="form-grid">
-            <div><label>السائق</label><input id="du-search" placeholder="ابحث بالاسم أو رقم الهاتف…"><select id="du-driver" style="margin-top:8px"><option value="">اختر سائقاً…</option></select><span class="muted" id="du-driver-hint"></span></div>
+            <div><label>السائق</label><input id="du-search" placeholder="ابحث برقم السائق أو الاسم أو رقم الهاتف…"><select id="du-driver" style="margin-top:8px"><option value="">اختر سائقاً…</option></select><span class="muted" id="du-driver-hint"></span></div>
             <div><label>نوع الوثيقة</label><select id="du-type"><option value="licence">رخصة السياقة</option><option value="grey_card">البطاقة الرمادية</option><option value="insurance">التأمين</option><option value="technical_inspection">الفحص التقني</option><option value="personal_photo">صورة شخصية</option><option value="power_of_attorney">توكيل</option><option value="vehicle_photo">صورة المركبة</option></select></div>
             <div><label>الملف (صورة أو PDF)</label><input type="file" id="du-file" accept="image/*,.pdf"></div>
             <div><label>تاريخ انتهاء الصلاحية (اختياري)</label><div id="du-expiry"></div><p class="muted" id="du-ai-note"></p></div>
@@ -2465,13 +2465,13 @@ async function loadDocs() {
 function fillDocDriverPicker(q) {
   const sel = $("#du-driver");
   if (!sel) return;
-  const list = [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"))
-    .filter(d => !q || String(d.name || "").includes(q) || String(d.phone || "").includes(q));
+  const list = [...cache.drivers].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
+    .filter(d => driverMatchesSearch(d, q));
   const cur = sel.value;
-  sel.innerHTML = '<option value="">اختر سائقاً…</option>' + list.map(d => '<option value="' + d.id + '">' + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
+  sel.innerHTML = '<option value="">اختر سائقاً…</option>' + list.map(d => '<option value="' + d.id + '">' + d.id + " — " + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
   if (cur && list.some(d => String(d.id) === String(cur))) sel.value = cur;
   const hint = $("#du-driver-hint");
-  if (hint) hint.textContent = q && !list.length ? "لا يوجد سائق يطابق «" + q + "» — جرّب الاسم أو رقم الهاتف." : "";
+  if (hint) hint.textContent = q && !list.length ? "لا يوجد سائق يطابق «" + q + "» — جرّب رقم السائق أو الاسم أو رقم الهاتف." : "";
 }
 function renderDocs() {
   const docs = cache.documents;
@@ -2651,8 +2651,8 @@ async function loadDriverFiles() {
 function fillDfDriverPicker() {
   const sel = $("#df-driver");
   if (!sel) return;
-  const list = [...cache.drivers].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
-  sel.innerHTML = '<option value="">اختر سائقاً…</option>' + list.map(d => '<option value="' + d.id + '">' + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
+  const list = [...cache.drivers].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+  sel.innerHTML = '<option value="">اختر سائقاً…</option>' + list.map(d => '<option value="' + d.id + '">' + d.id + " — " + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
 }
 function dfFileCardHtml(doc) {
   const z = zoomState[doc.id] || 100;
