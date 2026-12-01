@@ -450,6 +450,10 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           </div>
           <div class="form-actions"><button class="btn" id="raCreate">إنشاء التنبيه وتحذير السائقين القريبين</button><button class="btn-ghost" id="scanRoadBtn">فحص الطرق الآن</button></div>
         </div>
+        <div id="alertsHeader" style="display:none;justify-content:space-between;align-items:center;margin:16px 0 8px">
+          <h3 style="margin:0">التنبيهات النشطة</h3>
+          <button class="btn-danger btn-small" id="deleteAllAlertsBtn">حذف كل التنبيهات</button>
+        </div>
         <div id="alertsList"></div>
         <div class="empty hidden" id="alertsEmpty">لا توجد تنبيهات بعد</div>
       </section>
@@ -540,6 +544,17 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           </div>
           <p class="muted">تُطبق بعد انتهاء الشهر المجاني للسائق (0% خلال فترته المجانية). تُحجز تلقائياً كدفعة «عمولة المنصة» معلّقة عند تسليم الطلب.</p>
           <div class="form-actions"><button class="btn" id="csSave">حفظ الإعدادات</button></div>
+        </div>
+        <div class="card">
+          <h3>تحصيل العمولة</h3>
+          <p class="muted" style="margin-bottom:12px">عندما يبلغ رصيد عمولة سائق حد المطالبة يُطالب تلقائياً عبر واتساب بتحويله إلى حساب المنصة، وبعد مهلة السماح دون دفع يتوقف حسابه تلقائياً حتى يدفع ويرسل وصل الدفع — ثم يؤكد المدير الدفع يدوياً فيُعاد فتح الحساب.</p>
+          <div class="form-grid">
+            <div><label>حد المطالبة (دج)</label><input id="ccThreshold" type="number" step="1" min="1"></div>
+            <div><label>مهلة السماح (أيام)</label><input id="ccGrace" type="number" step="1" min="0"></div>
+            <div><label>بريدي موب (رقم الحساب)</label><input id="ccBaridimob" dir="ltr" style="text-align:right"></div>
+            <div><label>الحساب البريدي الجاري CCP</label><input id="ccCcp" dir="ltr" style="text-align:right"><div class="muted" style="font-size:12px;margin-top:4px">يُعطى للسائق يدوياً عبر واتساب عند الطلب — لا يظهر في رسالة المطالبة التلقائية.</div></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="ccSave">حفظ إعدادات التحصيل</button></div>
         </div>
         <div class="card">
           <h3>نسخة احتياطية</h3>
@@ -647,6 +662,14 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
         </div>
         <div class="cards" id="paymentTotals"></div>
         <div id="driverDues"></div>
+        <div class="card" id="commissionCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0">طلبات تحصيل العمولة</h3>
+            <button class="btn-ghost btn-small" id="commissionScanBtn">فحص التحصيل الآن</button>
+          </div>
+          <p class="muted">سائق بلغ رصيده حد المطالبة يُطالب تلقائياً عبر واتساب، وبعد مهلة السماح دون دفع يتوقف حسابه تلقائياً حتى يدفع ويرسل وصل الدفع — أكّد الدفع هنا بعد التحقق من الوصل يدوياً ليُعاد فتح حسابه.</p>
+          <div id="commissionList"></div>
+        </div>
         <div class="card hidden" id="paymentFormCard"></div>
         <div class="card"><div id="paymentsList"></div></div>
       </section>
@@ -1598,6 +1621,27 @@ $("#csSave").addEventListener("click", async e => {
     const r = await api("/api/admin/calc-settings", { method: "POST", body: JSON.stringify(payload) });
     cache.calc = r.settings || payload;
     toast("تم حفظ الإعدادات", true);
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  finally { btn.disabled = false; }
+});
+async function loadCommissionSettings() {
+  try {
+    const data = await api("/api/admin/commission-settings");
+    const s = data.settings || {};
+    $("#ccThreshold").value = s.threshold_dzd ?? 2000;
+    $("#ccGrace").value = s.grace_days ?? 3;
+    $("#ccBaridimob").value = s.baridimob || "";
+    $("#ccCcp").value = s.ccp || "";
+  } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+}
+$("#ccSave").addEventListener("click", async e => {
+  const btn = e.target; btn.disabled = true;
+  const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? undefined : v; };
+  const payload = { threshold_dzd: num("#ccThreshold"), grace_days: num("#ccGrace"), baridimob: $("#ccBaridimob").value.trim(), ccp: $("#ccCcp").value.trim() };
+  Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+  try {
+    await api("/api/admin/commission-settings", { method: "POST", body: JSON.stringify(payload) });
+    toast("تم حفظ إعدادات التحصيل", true);
   } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   finally { btn.disabled = false; }
 });
@@ -2898,6 +2942,20 @@ function renderRoad() {
     } else warn.classList.add("hidden");
   }
   $("#alertsEmpty").classList.toggle("hidden", list.length > 0);
+  const ah = $("#alertsHeader");
+  if (ah) ah.style.display = list.some(a => a.status === "active") ? "flex" : "none";
+  const dab = $("#deleteAllAlertsBtn");
+  if (dab) dab.onclick = async () => {
+    const n = list.filter(a => a.status === "active").length;
+    if (!n) return;
+    if (!confirm("هل أنت متأكد من حذف جميع التنبيهات النشطة (" + n + ")؟ لا يمكن التراجع.")) return;
+    try {
+      const r = await api("/api/admin/road-alerts/clear", { method: "DELETE" });
+      cache.alerts = cache.alerts.filter(a => a.status !== "active");
+      toast("تم حذف " + (r.deleted || 0) + " تنبيه نشط", true);
+      renderRoad();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  };
   $("#alertsList").innerHTML = list.map(a => {
     const active = a.status === "active";
     const recs = a.recipients || [];
@@ -3113,8 +3171,9 @@ function openSendPanel(opts) {
 /* ================= Payments ================= */
 async function loadPayments() {
   try {
-    const [p, d] = await Promise.all([api("/api/admin/payments"), api("/api/admin/drivers")]);
+    const [p, d, cr] = await Promise.all([api("/api/admin/payments"), api("/api/admin/drivers"), api("/api/admin/commission-requests").catch(() => ({ requests: [] }))]);
     cache.payments = p.payments || [];
+    cache.commissionRequests = cr.requests || [];
     cache.paymentTotals = p.totals || {};
     cache.driverDues = p.driver_dues || [];
     cache.drivers = d.drivers || [];
@@ -3153,6 +3212,30 @@ function renderPayments() {
     catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
   host.querySelectorAll(".pay-invoice-btn").forEach(b => b.addEventListener("click", () => openInvoice(+b.dataset.id)));
+  // Commission collection requests: confirm payment after manually
+  // checking the receipt the driver sent on WhatsApp.
+  const cl = $("#commissionList");
+  if (cl) {
+    const reqs = cache.commissionRequests || [];
+    const statusChip = s => s === "paid" ? chipHtml("مدفوعة", "#0f7a4d", "#e0f4e9") : s === "suspended" ? chipHtml("موقوف مؤقتاً", "#a02c2c", "#fbe4e4") : chipHtml("بانتظار الدفع", "#8a5a00", "#fdf3d7");
+    const methodLabel = m => ({ bank: "تحويل بنكي", ccp: "CCP", baridimob: "بريدي موب", edahabia: "البطاقة الذهبية" }[m] || m || "");
+    cl.innerHTML = reqs.length ? reqs.map(r =>
+      '<div style="padding:10px 0;border-bottom:1px solid #eef1f4"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span><b>' + esc(r.driver_name || ("سائق #" + r.driver_id)) + '</b> — <b>' + fmtNum(r.amount_dzd) + ' دج</b></span>' + statusChip(r.status) + '</div>' +
+      '<div class="muted">طُلب في ' + fmtDate(r.requested_at) + ' · المهلة حتى ' + esc(r.deadline || "—") + (r.status === "paid" ? ' · دُفع في ' + fmtDate(r.paid_at) + ' (' + esc(methodLabel(r.paid_via)) + ')' : ' · المتبقي الآن: <b>' + fmtNum(r.pending_dzd || 0) + ' دج</b>') + (r.whatsapp_sent === false ? ' · ⚠️ لم يصل واتساب المطالبة' : "") + '</div>' +
+      (r.status === "paid" ? "" : '<div class="row" style="margin-top:8px"><select id="cc-method-' + r.id + '" style="width:auto"><option value="bank">تحويل بنكي</option><option value="ccp">CCP</option><option value="baridimob">بريدي موب</option><option value="edahabia">البطاقة الذهبية</option></select><button class="btn btn-small cc-confirm-btn" data-id="' + r.id + '">تأكيد الدفع وإعادة فتح الحساب</button></div>') +
+      '</div>').join("") : '<div class="empty">لا توجد طلبات تحصيل بعد.</div>';
+    cl.querySelectorAll(".cc-confirm-btn").forEach(b => b.addEventListener("click", async () => {
+      const method = ($("#cc-method-" + b.dataset.id) || {}).value || "bank";
+      if (!confirm("هل تحققت من وصل الدفع يدوياً؟ سيُسجَّل المبلغ مدفوعاً ويُعاد فتح حساب السائق.")) return;
+      try { const r = await api("/api/admin/commission-requests/" + b.dataset.id + "/confirm", { method: "POST", body: JSON.stringify({ method }) }); toast(r.already_paid ? "سبق تأكيد هذا الدفع" : "تم تأكيد الدفع وإعادة فتح الحساب", true); loadPayments(); }
+      catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+    }));
+  }
+  const csb = $("#commissionScanBtn");
+  if (csb) csb.onclick = async () => {
+    try { const r = await api("/api/admin/scan-commission", { method: "POST", body: "{}" }); toast("فحص التحصيل: " + (r.requested || 0) + " مطالبة جديدة، " + (r.suspended || 0) + " توقيف", true); loadPayments(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  };
 }
 function openInvoice(id) {
   const p = cache.payments.find(x => x.id === id);
@@ -3369,6 +3452,7 @@ async function renderReports() {
 /* ================= Settings (WhatsApp link + Gemini, Muse v22+) ================= */
 async function loadSettings() {
   loadCalc();
+  loadCommissionSettings();
   try {
     const data = await api("/api/admin/whatsapp-link-settings");
     cache.waLink = data;
