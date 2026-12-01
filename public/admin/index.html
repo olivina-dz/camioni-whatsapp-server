@@ -107,7 +107,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .drv-id .phone{color:#64748b;font-size:13px;direction:ltr;text-align:right}
 .drv-pills{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
 .pill-rating{border-radius:20px;font-size:12px;font-weight:700;padding:4px 10px;white-space:nowrap}
-.pill-rating.none{background:#eef1f4;color:#64748b}
+.pill-rating.none{background:#f6e3c0;color:#8a5a00}
+.pill-rating.none .star{color:#e8a13a}
 .pill-rating.good{background:#e0f4e9;color:#0f7a4d}
 .pill-rating.mid{background:#fdf3d7;color:#8a5a00}
 .pill-rating.low{background:#fbe4e4;color:#a02c2c}
@@ -118,6 +119,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .drv-meta b{color:#334155}
 .btn-primary{background:#2e5bff;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer}
 .btn-primary:hover{background:#2248d8}
+.btn-call{background:#1e9e6a;color:#fff;border:1px solid #1e9e6a;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.btn-call:hover{background:#177a53}
+.drv-wilaya svg{vertical-align:-2px}
 /* ===== Forms ===== */
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .form-grid label{display:block;font-size:13px;color:#16283c;margin-bottom:4px;font-weight:700}
@@ -1876,7 +1880,7 @@ function renderDrivers() {
     const isNew = isNewDriver(d);
     const avg = (typeof d.avg_rating === "number" && (d.ratings_count || 0) > 0) ? d.avg_rating : null;
     const ratingCls = avg === null ? "none" : (avg >= 4.5 ? "good" : (avg >= 3.5 ? "mid" : "low"));
-    const ratingTxt = avg === null ? "★ لا تقييم بعد" : "★ " + avg.toFixed(1) + " (" + d.ratings_count + ")";
+    const ratingTxt = avg === null ? '<span class="star">★</span> لا تقييم بعد' : "★ " + avg.toFixed(1) + " (" + d.ratings_count + ")";
     const tags = [];
     if (d.vehicle_type) tags.push(esc(d.vehicle_type));
     if (d.wilaya) tags.push(esc(d.wilaya));
@@ -1889,7 +1893,7 @@ function renderDrivers() {
       '<div class="drv-top">' + photoHtml(d) +
         '<div class="drv-id"><div class="name">' + esc(d.name) + '</div><div class="drv-vehicle">' + esc(d.vehicle_type || "—") + '</div><div class="phone">' + esc(d.phone) + "</div></div>" +
         '<div class="drv-pills"><span class="pill-rating ' + ratingCls + '">' + ratingTxt + "</span>" + statusChip(d.status) + "</div></div>" +
-      '<div class="drv-wilaya">📍 ' + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</div>" +
+      '<div class="drv-wilaya"><svg width="15" height="15" viewBox="0 0 24 24" fill="#f06414" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> ' + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</div>" +
       '<div class="drv-tags">' + tags.map(t => '<span class="tag">' + t + "</span>").join("") + "</div>" +
       '<div class="drv-meta">' +
         (d.referred_by_name ? "<div>سجّل بدعوة: <b>" + esc(d.referred_by_name) + "</b></div>" : "") +
@@ -1900,7 +1904,7 @@ function renderDrivers() {
         '<select class="status-select" data-id="' + d.id + '">' +
           Object.keys(STATUS_LABELS).map(s => '<option value="' + s + '"' + (d.status === s ? " selected" : "") + ">" + STATUS_LABELS[s] + "</option>").join("") +
         "</select>" +
-        '<a class="btn-ghost btn-small" href="tel:' + esc(d.phone) + '" style="text-decoration:none">📞</a>' +
+        '<a class="btn-call btn-small" href="tel:' + esc(d.phone) + '"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.4 21 3 13.6 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg></a>' +
         '<button class="btn-primary btn-small edit-btn" data-id="' + d.id + '">تعديل السائق</button>' +
         '<button class="btn-danger btn-small delete-btn" data-id="' + d.id + '">حذف</button>' +
       "</div>" +
