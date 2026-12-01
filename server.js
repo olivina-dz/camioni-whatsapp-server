@@ -1014,9 +1014,39 @@ const server = http.createServer(async (req, res) => {
       console.error("adminDbMergeSave failed:", e.message);
     }
   }
+  // Default vehicle types (المركبات) — the exact 26 types from the Muse dashboard.
+  const DEFAULT_VEHICLE_TYPES = [
+    { name_ar: "فورغون طويل", category: "فورغونات ومغلقة", payload: "حتى 2 طن", photo_url: "https://camioni.app/assets/fleet-van-long.webp" },
+    { name_ar: "فورغون قصير", category: "فورغونات ومغلقة", payload: "حتى 1.2 طن", photo_url: "https://camioni.app/assets/fleet-van-short.webp" },
+    { name_ar: "فورغون عادي", category: "فورغونات ومغلقة", payload: "حتى 1.5 طن", photo_url: "https://camioni.app/assets/fleet-van-standard.webp" },
+    { name_ar: "شانغي صندوق", category: "فورغونات ومغلقة", payload: "حتى 1 طن", photo_url: "https://camioni.app/assets/fleet-changhe-box.webp" },
+    { name_ar: "هاربين مكشوفة", category: "خفيفة", payload: "حتى 1 طن", photo_url: "https://camioni.app/assets/fleet-harbin-single.webp" },
+    { name_ar: "هاربين مغطاة", category: "خفيفة", payload: "حتى 1 طن", photo_url: "https://camioni.app/assets/fleet-harbin-covered.webp" },
+    { name_ar: "هاربين كابينة مزدوجة", category: "خفيفة", payload: "حتى 1.5 طن", photo_url: "https://camioni.app/assets/fleet-harbin-double.webp" },
+    { name_ar: "مركبة ثلاثية العجلات", category: "خفيفة", payload: "حتى 800 كغ", photo_url: "https://camioni.app/assets/fleet-trike.webp" },
+    { name_ar: "شاحنة بجوانب", category: "شاحنات", payload: "2.5–15 طن", photo_url: "https://camioni.app/assets/fleet-sided.webp" },
+    { name_ar: "شاحنة مسطحة", category: "شاحنات", payload: "2.5–40 طن", photo_url: "https://camioni.app/assets/fleet-flatbed.webp" },
+    { name_ar: "شاحنة حاوية", category: "شاحنات", payload: "2.5–40 طن", photo_url: "https://camioni.app/assets/fleet-container.webp" },
+    { name_ar: "شاحنة بمقطورة مفتوحة", category: "شاحنات", payload: "حتى 40 طن", photo_url: "https://camioni.app/assets/fleet-flatbed-trailer.webp" },
+    { name_ar: "شاحنة قلاب عادية", category: "شاحنات", payload: "حتى 15 طن", photo_url: "https://camioni.app/assets/fleet-dump.webp" },
+    { name_ar: "شاحنة قلاب شاكمان", category: "شاحنات", payload: "حتى 40 طن", photo_url: "https://camioni.app/assets/fleet-dump-shacman.webp" },
+    { name_ar: "شاحنة مبردة صغيرة", category: "مبردة", payload: "حتى 5 طن", photo_url: "https://camioni.app/assets/fleet-refrigerated-small.webp" },
+    { name_ar: "شاحنة مبردة متوسطة", category: "مبردة", payload: "حتى 15 طن", photo_url: "https://camioni.app/assets/fleet-refrigerated-medium.webp" },
+    { name_ar: "شاحنة مبردة كبيرة سيمي", category: "مبردة", payload: "حتى 40 طن", photo_url: "https://camioni.app/assets/fleet-refrigerated-large.webp" },
+    { name_ar: "صهريج ماء", category: "صهاريج", payload: "6000–27000 لتر", photo_url: "https://camioni.app/assets/fleet-water-tanker.webp" },
+    { name_ar: "صهريج وقود", category: "صهاريج", payload: "18000–40000 لتر", photo_url: "https://camioni.app/assets/fleet-fuel-tanker.webp" },
+    { name_ar: "شاحنة شفط المجاري", category: "صهاريج", payload: "—", photo_url: "https://camioni.app/assets/fleet-sewer.webp" },
+    { name_ar: "شاحنة سحب خفيفة", category: "سحب", payload: "حتى 5 طن", photo_url: "https://camioni.app/assets/fleet-tow-light.webp" },
+    { name_ar: "شاحنة سحب متوسطة", category: "سحب", payload: "حتى 10 طن", photo_url: "https://camioni.app/assets/fleet-tow-medium.webp" },
+    { name_ar: "ناقلة سيارات", category: "سحب", payload: "—", photo_url: "https://camioni.app/assets/fleet-car-carrier.webp" },
+    { name_ar: "شاحنة مضخة خرسانة", category: "أشغال", payload: "—", photo_url: "https://camioni.app/assets/fleet-concrete-pump.webp" },
+    { name_ar: "رافعة شوكية", category: "أشغال", payload: "عدة أنواع متوفرة", photo_url: "https://camioni.app/assets/fleet-forklift.webp" },
+    { name_ar: "ناقل معدات", category: "أشغال", payload: "—", photo_url: "https://camioni.app/assets/fleet-equipment.webp" },
+  ];
   function ensureAdminCollections(db) {
     if (!db || typeof db !== "object") return db;
-    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive"];
+    const hadVehicleTypes = Array.isArray(db.vehicle_types);
+    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive"];
     for (const k of arrs) if (!Array.isArray(db[k])) db[k] = [];
     if (!db.calc_settings || typeof db.calc_settings !== "object") {
       db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000 };
@@ -1025,13 +1055,17 @@ const server = http.createServer(async (req, res) => {
       db.app_settings = { whatsapp_server_url: "", whatsapp_admin_key: "", gemini_api_key: "" };
     }
     if (!db.next_ids || typeof db.next_ids !== "object") db.next_ids = {};
-    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards" };
+    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", vehicle_type: "vehicle_types", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards" };
     for (const kind of Object.keys(collFor)) {
       if (!db.next_ids[kind]) {
         const coll = collFor[kind];
         const maxId = coll ? (db[coll] || []).reduce((m, r) => Math.max(m, r.id || 0), 0) : 0;
         db.next_ids[kind] = Math.max(1, maxId + 1);
       }
+    }
+    if (!hadVehicleTypes) {
+      db.vehicle_types = DEFAULT_VEHICLE_TYPES.map((t, i) => ({ id: i + 1, name_ar: t.name_ar, name_en: "", name_fr: "", category: t.category, payload: t.payload, photo_url: t.photo_url, status: "active", show_on_website: true, max_drivers: null, sort_order: i + 1, created_at: new Date().toISOString() }));
+      db.next_ids.vehicle_type = 27;
     }
     if (!("last_registration_import" in db)) db.last_registration_import = null;
     return db;
@@ -2661,6 +2695,104 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, vehicle: vehiclePublic(db, v) }, origin || "*");
       }
       return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+    // ---- vehicle types (Muse المركبات) ----
+    const vehicleTypePublic = (db, t) => {
+      const count = (db.drivers || []).filter((d) => String(d.vehicle_type || "") === String(t.name_ar || "")).length;
+      const max = t.max_drivers == null ? null : Number(t.max_drivers);
+      const effective = t.status === "closed" ? "closed" : (max != null && count >= max ? "full" : "active");
+      const near = max != null && max > 0 && count < max && count / max >= 0.8;
+      return { ...t, driver_count: count, effective_status: effective, near_limit: near };
+    };
+    if (req.method === "GET" && adminPath === "/vehicle-types") {
+      const types = [...(db.vehicle_types || [])].sort((a, b) => ((a.sort_order || 0) - (b.sort_order || 0)) || ((a.id || 0) - (b.id || 0)));
+      return sendJson(res, 200, { ok: true, vehicle_types: types.map((t) => vehicleTypePublic(db, t)) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/vehicle-types") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const nameAr = String(body.name_ar || "").trim();
+      if (!nameAr) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+      if ((db.vehicle_types || []).some((t) => String(t.name_ar || "").trim() === nameAr)) return sendJson(res, 400, { ok: false, error: "duplicate_type_name" }, origin || "*");
+      const maxDrivers = body.max_drivers == null || body.max_drivers === "" ? null : Number(body.max_drivers);
+      const sortOrder = body.sort_order == null || body.sort_order === "" ? ((db.vehicle_types || []).reduce((m, t) => Math.max(m, t.sort_order || 0), 0) + 1) : Number(body.sort_order);
+      const t = {
+        id: adminNextId(db, "vehicle_type"), name_ar: nameAr,
+        name_en: String(body.name_en || "").trim(), name_fr: String(body.name_fr || "").trim(),
+        category: String(body.category || "").trim(), payload: String(body.payload || "").trim(),
+        photo_url: String(body.photo_url || "").trim(),
+        status: body.status === "closed" ? "closed" : "active",
+        show_on_website: body.show_on_website === undefined ? true : !!body.show_on_website,
+        max_drivers: maxDrivers != null && Number.isFinite(maxDrivers) && maxDrivers >= 0 ? Math.floor(maxDrivers) : null,
+        sort_order: Number.isFinite(sortOrder) ? sortOrder : 1,
+        created_at: new Date().toISOString(),
+      };
+      db.vehicle_types.push(t);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, vehicle_type: vehicleTypePublic(db, t) }, origin || "*");
+    }
+    const vehicleTypeIdMatch = adminPath.match(/^\/vehicle-types\/(\d+)(\/(status|limit))?$/);
+    if (vehicleTypeIdMatch) {
+      const t = (db.vehicle_types || []).find((x) => x.id === Number(vehicleTypeIdMatch[1]));
+      if (!t) return sendJson(res, 404, { ok: false, error: "type_not_found" }, origin || "*");
+      if (req.method === "PATCH" && !vehicleTypeIdMatch[2]) {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (body.name_ar !== undefined) {
+          const nameAr = String(body.name_ar || "").trim();
+          if (!nameAr) return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+          if ((db.vehicle_types || []).some((x) => x.id !== t.id && String(x.name_ar || "").trim() === nameAr)) return sendJson(res, 400, { ok: false, error: "duplicate_type_name" }, origin || "*");
+          t.name_ar = nameAr;
+        }
+        for (const k of ["name_en", "name_fr", "category", "payload", "photo_url"]) if (body[k] !== undefined) t[k] = String(body[k]).trim();
+        if (body.status !== undefined && ["active", "closed"].includes(body.status)) t.status = body.status;
+        if (body.show_on_website !== undefined) t.show_on_website = !!body.show_on_website;
+        if (body.max_drivers !== undefined) t.max_drivers = body.max_drivers == null || body.max_drivers === "" ? null : (Number(body.max_drivers) >= 0 ? Math.floor(Number(body.max_drivers)) : null);
+        if (body.sort_order !== undefined && body.sort_order !== "" && Number.isFinite(Number(body.sort_order))) t.sort_order = Number(body.sort_order);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle_type: vehicleTypePublic(db, t) }, origin || "*");
+      }
+      if (req.method === "DELETE" && !vehicleTypeIdMatch[2]) {
+        if ((db.drivers || []).some((d) => String(d.vehicle_type || "") === String(t.name_ar || ""))) {
+          return sendJson(res, 400, { ok: false, error: "type_in_use" }, origin || "*");
+        }
+        db.vehicle_types = (db.vehicle_types || []).filter((x) => x.id !== t.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleTypeIdMatch[3] === "status") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (!["active", "closed"].includes(body.status)) return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        t.status = body.status;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle_type: vehicleTypePublic(db, t) }, origin || "*");
+      }
+      if (req.method === "POST" && vehicleTypeIdMatch[3] === "limit") {
+        let body;
+        try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        if (body.max_drivers == null || body.max_drivers === "") t.max_drivers = null;
+        else if (Number(body.max_drivers) >= 0) t.max_drivers = Math.floor(Number(body.max_drivers));
+        else return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, vehicle_type: vehicleTypePublic(db, t) }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+    // ---- change a driver's vehicle (Muse تغيير مركبة سائق) ----
+    const driverVehicleMatch = adminPath.match(/^\/drivers\/(\d+)\/vehicle$/);
+    if (driverVehicleMatch && req.method === "POST") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const driver = (db.drivers || []).find((d) => d.id === Number(driverVehicleMatch[1]));
+      if (!driver) return sendJson(res, 404, { ok: false, error: "driver_not_found" }, origin || "*");
+      const vehicleType = String(body.vehicle_type || "").trim();
+      if (vehicleType !== "" && !(db.vehicle_types || []).some((t) => String(t.name_ar || "").trim() === vehicleType)) {
+        return sendJson(res, 400, { ok: false, error: "type_not_found" }, origin || "*");
+      }
+      driver.vehicle_type = vehicleType;
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, driver }, origin || "*");
     }
     // Oil reply + "changed today" (driver answers / presses the button).
     if (req.method === "POST" && adminPath === "/oil-reply") {
