@@ -962,6 +962,29 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, registrationId: importedMatch[1], status: "imported" }, origin || "*");
   }
 
+  // DELETE /api/registrations/:id (header x-admin-key) — deletes a driver
+  // registration COMPLETELY: registration.json + every uploaded document
+  // in its folder. The id is regex-validated above, so the path cannot
+  // escape UPLOADS_DIR. Deleting the registration also lifts the v46
+  // duplicate-phone block for that number, so a deleted test number can
+  // register again.
+  const deleteRegMatch = url.pathname.match(/^\/api\/registrations\/(REG[0-9A-F]{8})$/);
+  if (req.method === "DELETE" && deleteRegMatch) {
+    const auth = checkAdminKey(req);
+    if (auth === "not_configured") {
+      return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+    }
+    if (auth !== "ok") {
+      return sendJson(res, 401, { ok: false, error: "unauthorized" }, origin || "*");
+    }
+    const meta = readRegistration(deleteRegMatch[1]);
+    if (!meta) {
+      return sendJson(res, 404, { ok: false, error: "registration_not_found" }, origin || "*");
+    }
+    fs.rmSync(path.join(UPLOADS_DIR, deleteRegMatch[1]), { recursive: true, force: true });
+    return sendJson(res, 200, { ok: true, registrationId: deleteRegMatch[1], deleted: true }, origin || "*");
+  }
+
   // ---- standalone admin dashboard (admin.camioni.app) ----
   // JSON data store on the persistent volume (uploads/admin/db.json).
   // All /api/admin/* endpoints require the x-admin-key header.
