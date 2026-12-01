@@ -84,6 +84,40 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .status-available{color:#1e9e6a;font-weight:700}
 .status-suspended{color:#d9550f;font-weight:700}
 .status-blocked{color:#d64545;font-weight:700}
+/* ===== Drivers — Mentalthy style ===== */
+#sec-drivers{background:#f3f1fb;border-radius:20px;padding:20px}
+.drv-intro{background:linear-gradient(135deg,#e9e6fb,#f6f4ff);border-radius:16px;padding:20px 22px;margin-bottom:16px}
+.drv-intro h2{color:#0d2137;font-size:22px;margin-bottom:6px}
+.drv-intro p{color:#5b6472;font-size:14px;line-height:1.7}
+.drv-filter{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(30,27,75,.07);padding:16px 18px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.drv-field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px}
+.drv-field label{font-size:13px;font-weight:700;color:#0d2137}
+.drv-field input,.drv-field select{max-width:none}
+.drv-search-btn{background:#e6e9ff;color:#2e5bff;border:none;border-radius:10px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer}
+.drv-search-btn:hover{background:#d9deff}
+.drv-heading{display:flex;align-items:center;gap:10px;margin:6px 2px 14px}
+.drv-heading h3{color:#0d2137;font-size:18px}
+.drv-count{background:#2e5bff;color:#fff;border-radius:20px;font-size:13px;font-weight:700;padding:3px 12px;min-width:34px;text-align:center}
+.driver-card{border-radius:16px;box-shadow:0 2px 10px rgba(30,27,75,.08);padding:20px}
+.driver-card .photo{width:72px;height:72px}
+.drv-top{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.drv-id{flex:1;min-width:0}
+.drv-id .name{font-weight:800;font-size:17px;color:#0d2137}
+.drv-vehicle{color:#64748b;font-size:13px;margin-top:2px}
+.drv-id .phone{color:#64748b;font-size:13px;direction:ltr;text-align:right}
+.drv-pills{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
+.pill-rating{border-radius:20px;font-size:12px;font-weight:700;padding:4px 10px;white-space:nowrap}
+.pill-rating.none{background:#eef1f4;color:#64748b}
+.pill-rating.good{background:#e0f4e9;color:#0f7a4d}
+.pill-rating.mid{background:#fdf3d7;color:#8a5a00}
+.pill-rating.low{background:#fbe4e4;color:#a02c2c}
+.drv-wilaya{color:#334155;font-size:14px;font-weight:600;margin-bottom:10px}
+.drv-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.drv-tags .tag{background:#f1f3f5;color:#475569;border-radius:20px;font-size:12px;font-weight:600;padding:5px 12px}
+.drv-meta{font-size:13px;color:#64748b;line-height:1.9;margin-bottom:12px}
+.drv-meta b{color:#334155}
+.btn-primary{background:#2e5bff;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-primary:hover{background:#2248d8}
 /* ===== Forms ===== */
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .form-grid label{display:block;font-size:13px;color:#16283c;margin-bottom:4px;font-weight:700}
@@ -256,11 +290,17 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
       </section>
 
       <section id="sec-drivers" class="section">
-        <div class="toolbar">
-          <input type="search" id="driverSearch" placeholder="بحث بالاسم أو رقم الهاتف...">
-          <select id="driverWilayaFilter"><option value="">كل الولايات</option></select>
-          <button class="btn" id="addDriverBtn">إضافة سائق</button>
+        <div class="drv-intro">
+          <h2>السائقون</h2>
+          <p>جميع السائقين المسجّلين في المنصة — ابحث بالاسم أو رقم الهاتف، صفِّ حسب الولاية، وعدّل حالة أي سائق أو بياناته.</p>
         </div>
+        <div class="drv-filter">
+          <div class="drv-field"><label for="driverSearch">بحث عن سائق</label><input type="search" id="driverSearch" placeholder="بحث بالاسم أو رقم الهاتف..."></div>
+          <div class="drv-field"><label for="driverWilayaFilter">الولاية</label><select id="driverWilayaFilter"><option value="">كل الولايات</option></select></div>
+          <button class="btn drv-search-btn" type="button" onclick="renderDrivers()">بحث</button>
+          <button class="btn btn-primary" id="addDriverBtn">إضافة سائق</button>
+        </div>
+        <div class="drv-heading"><h3>كل السائقين</h3><span class="drv-count" id="driverCountPill"></span></div>
         <div class="card" id="lastImportCard"></div>
         <div class="card">
           <h3>استيراد سائقين</h3>
@@ -1831,30 +1871,37 @@ function renderDrivers() {
   });
   renderLastImportCard();
   $("#driversEmpty").classList.toggle("hidden", list.length > 0);
+  const countPill = document.getElementById("driverCountPill"); if (countPill) countPill.textContent = list.length;
   $("#driverGrid").innerHTML = list.map(d => {
     const isNew = isNewDriver(d);
+    const avg = (typeof d.avg_rating === "number" && (d.ratings_count || 0) > 0) ? d.avg_rating : null;
+    const ratingCls = avg === null ? "none" : (avg >= 4.5 ? "good" : (avg >= 3.5 ? "mid" : "low"));
+    const ratingTxt = avg === null ? "★ لا تقييم بعد" : "★ " + avg.toFixed(1) + " (" + d.ratings_count + ")";
+    const tags = [];
+    if (d.vehicle_type) tags.push(esc(d.vehicle_type));
+    if (d.wilaya) tags.push(esc(d.wilaya));
+    if (d.referral_code) tags.push(esc(d.referral_code));
+    if ((d.referrals_count || 0) > 0) tags.push("دعا " + d.referrals_count + " سائق");
+    if ((d.free_months_total || 0) > 0) tags.push("🎁 " + d.free_months_total + " أشهر مجانية" + (d.free_months_until ? " حتى " + esc(d.free_months_until) : ""));
+    tags.push((d.orders_count || 0) + " طلب");
     return '<div class="driver-card' + (isNew ? " is-new" : "") + '" data-id="' + d.id + '" data-driver-card="' + d.id + '">' +
       (isNew ? '<span class="new-badge">جديد — يحتاج مراجعة</span>' : "") +
-      '<div class="driver-head">' + photoHtml(d) +
-        '<div><div class="name">' + esc(d.name) + '</div><div class="phone">' + esc(d.phone) + "</div></div></div>" +
-      "<dl>" +
-      "<dt>الولاية</dt><dd>" + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</dd>" +
-      "<dt>المركبة</dt><dd>" + esc(d.vehicle_type || "—") + "</dd>" +
-      "<dt>رمز الإحالة</dt><dd dir=\"ltr\" style=\"text-align:right\">" + esc(d.referral_code || "—") + "</dd>" +
-      (d.referred_by_name ? "<dt>سجّل بدعوة</dt><dd>" + esc(d.referred_by_name) + "</dd>" : "") +
-      ((d.referrals_count || 0) > 0 ? "<dt>دعا</dt><dd>" + d.referrals_count + " سائق</dd>" : "") +
-      ((d.free_months_total || 0) > 0 ? "<dt>أشهر مجانية</dt><dd>🎁 " + d.free_months_total + (d.free_months_until ? " — بدون عمولة حتى " + esc(d.free_months_until) : "") + "</dd>" : "") +
-      "<dt>الطلبات المعيّنة</dt><dd>" + (d.orders_count || 0) + " طلب</dd>" +
-      "<dt>الحالة</dt><dd>" + statusChip(d.status) + "</dd>" +
-      (d.notes ? "<dt>ملاحظات</dt><dd>" + esc(d.notes) + "</dd>" : "") +
-      "<dt>تاريخ التسجيل</dt><dd>" + fmtDate(d.created_at) + "</dd>" +
-      "</dl>" +
+      '<div class="drv-top">' + photoHtml(d) +
+        '<div class="drv-id"><div class="name">' + esc(d.name) + '</div><div class="drv-vehicle">' + esc(d.vehicle_type || "—") + '</div><div class="phone">' + esc(d.phone) + "</div></div>" +
+        '<div class="drv-pills"><span class="pill-rating ' + ratingCls + '">' + ratingTxt + "</span>" + statusChip(d.status) + "</div></div>" +
+      '<div class="drv-wilaya">📍 ' + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</div>" +
+      '<div class="drv-tags">' + tags.map(t => '<span class="tag">' + t + "</span>").join("") + "</div>" +
+      '<div class="drv-meta">' +
+        (d.referred_by_name ? "<div>سجّل بدعوة: <b>" + esc(d.referred_by_name) + "</b></div>" : "") +
+        (d.notes ? "<div>ملاحظات: " + esc(d.notes) + "</div>" : "") +
+        "<div>تاريخ التسجيل: " + fmtDate(d.created_at) + "</div>" +
+      "</div>" +
       '<div class="driver-actions">' +
         '<select class="status-select" data-id="' + d.id + '">' +
           Object.keys(STATUS_LABELS).map(s => '<option value="' + s + '"' + (d.status === s ? " selected" : "") + ">" + STATUS_LABELS[s] + "</option>").join("") +
         "</select>" +
         '<a class="btn-ghost btn-small" href="tel:' + esc(d.phone) + '" style="text-decoration:none">📞</a>' +
-        '<button class="btn-ghost btn-small edit-btn" data-id="' + d.id + '">تعديل</button>' +
+        '<button class="btn-primary btn-small edit-btn" data-id="' + d.id + '">تعديل السائق</button>' +
         '<button class="btn-danger btn-small delete-btn" data-id="' + d.id + '">حذف</button>' +
       "</div>" +
       '<div class="edit-form hidden" id="edit-' + d.id + '"></div>' +
