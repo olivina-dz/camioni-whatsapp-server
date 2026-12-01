@@ -412,7 +412,6 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
             <div style="flex:1;min-width:220px">
               <h3 style="margin:0 0 4px">النشر التلقائي</h3>
               <p class="muted" style="margin:0">عند الإيقاف، لا تُنشئ الفحوصات التلقائية تنبيهات طقس جديدة ولا تُرسل تحذيرات (التنبيهات المعلّقة تنتظر) — زر «فحص الطرق الآن» يبقى يعمل دائماً.</p>
-              <p class="muted" style="margin:6px 0 0">ملاحظة: الحفظ على الخادم غير متاح بعد في لوحة التحكم — تُحفظ الحالة في هذا المتصفح فقط حتى يكتمل تحديث الخادم.</p>
             </div>
             <label class="switch"><input type="checkbox" id="roadAutoPublishToggle" checked><span class="slider"></span></label>
           </div>
@@ -2777,11 +2776,10 @@ function bindDriverFileButtons() {
 }
 
 /* ---- Road Assistant auto-publish toggle (app_settings key: road_auto_publish) ----
-   Server persistence is BLOCKED: no client settings endpoint accepts an arbitrary
-   app_settings key — POST /api/admin/whatsapp-link-settings whitelists only
-   server_url / admin_key / gemini_api_key and GET never returns the key. The toggle
-   therefore keeps its state in this browser (localStorage) until the server
-   exposes the key; the server-side scheduler reads the same key when present. */
+   Server persistence: GET/POST /api/admin/whatsapp-link-settings returns and
+   accepts road_auto_publish (absent = true). The toggle loads from the server
+   and POSTs on change; localStorage is only a fallback if the server is
+   unreachable. The server-side scheduler reads the same key. */
 let roadAutoPublish = true;
 try { const _rap = localStorage.getItem("road_auto_publish"); if (_rap !== null) roadAutoPublish = _rap !== "false"; } catch (e) {}
 function syncRoadAutoPublishToggle() {
@@ -3275,6 +3273,7 @@ async function loadSettings() {
   try {
     const data = await api("/api/admin/whatsapp-link-settings");
     cache.waLink = data;
+    if (typeof data.road_auto_publish === "boolean") { roadAutoPublish = data.road_auto_publish; try { localStorage.setItem("road_auto_publish", roadAutoPublish ? "true" : "false"); } catch (e) {} syncRoadAutoPublishToggle(); }
     $("#waServerUrl").value = data.server_url || "";
     const chip = (ok, yes, no) => chipHtml(ok ? yes : no, ok ? "#0f7a4d" : "#a02c2c", ok ? "#e0f4e9" : "#fbe4e4");
     $("#waStatusChips").innerHTML = chip(data.whatsapp_configured, "الخادم مربوط", "الخادم غير مربوط") + " " +
@@ -3296,7 +3295,7 @@ async function loadAll() {
     fillWilayaSelects();
     fillDriverSelects();
     loadLastImport();
-    try { const wl = await api("/api/admin/whatsapp-link-settings"); cache.waLink = wl; } catch (e) { /* ignore */ }
+    try { const wl = await api("/api/admin/whatsapp-link-settings"); cache.waLink = wl; if (typeof wl.road_auto_publish === "boolean") { roadAutoPublish = wl.road_auto_publish; syncRoadAutoPublishToggle(); } } catch (e) { /* ignore */ }
     try { await api("/api/admin/notifications/backfill", { method: "POST", body: "{}" }); const nt = await api("/api/admin/notifications"); cache.notifications = nt.notifications || []; updateBell(nt.unseen_count || 0); } catch (e) { /* ignore */ }
   } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
 }
@@ -3321,10 +3320,21 @@ function bindOnce() {
   if (ftf) ftf.addEventListener("change", e => { fleetTypeFilter = e.target.value; renderFleet(); });
   document.querySelectorAll("[data-fview]").forEach(b => b.addEventListener("click", () => { fleetView = b.dataset.fview; renderFleet(); }));
   const rapt = $("#roadAutoPublishToggle");
-  if (rapt) rapt.addEventListener("change", () => {
-    roadAutoPublish = rapt.checked;
-    try { localStorage.setItem("road_auto_publish", roadAutoPublish ? "true" : "false"); } catch (e) {}
-    toast(roadAutoPublish ? "تم تفعيل النشر التلقائي (محفوظ في هذا المتصفح فقط)" : "تم إيقاف النشر التلقائي (محفوظ في هذا المتصفح فقط)", true);
+  if (rapt) rapt.addEventListener("change", async () => {
+    const next = rapt.checked;
+    const prev = roadAutoPublish;
+    roadAutoPublish = next;
+    try { localStorage.setItem("road_auto_publish", next ? "true" : "false"); } catch (e) {}
+    try {
+      const r = await api("/api/admin/whatsapp-link-settings", { method: "POST", body: JSON.stringify({ road_auto_publish: next }) });
+      cache.waLink = r;
+      toast(next ? "تم تفعيل النشر التلقائي" : "تم إيقاف النشر التلقائي", true);
+    } catch (err) {
+      roadAutoPublish = prev;
+      rapt.checked = prev;
+      try { localStorage.setItem("road_auto_publish", prev ? "true" : "false"); } catch (e) {}
+      if (err.message !== "unauthorized") toast("تعذر حفظ الحالة على الخادم: " + err.message);
+    }
   });
   const dfs = $("#dfSearch");
   if (dfs) dfs.addEventListener("input", e => { dfSearch = e.target.value; renderDriverFiles(); });
