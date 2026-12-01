@@ -2465,8 +2465,16 @@ async function loadDocs() {
 function fillDocDriverPicker(q) {
   const sel = $("#du-driver");
   if (!sel) return;
+  const qn = normDigits(q);
+  // Also match the names written on the driver's documents (e.g. the
+  // licence holder name SALHI ASMA) — the registered name may be Arabic
+  // while the licence name is Latin, or vice versa.
+  const holderByDriver = {};
+  (cache.documents || []).forEach(doc => {
+    if (doc.holder_name) (holderByDriver[doc.driver_id] = holderByDriver[doc.driver_id] || []).push(normDigits(doc.holder_name));
+  });
   const list = [...cache.drivers].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
-    .filter(d => driverMatchesSearch(d, q));
+    .filter(d => driverMatchesSearch(d, q) || (qn && (holderByDriver[d.id] || []).some(h => h.includes(qn))));
   const cur = sel.value;
   sel.innerHTML = '<option value="">اختر سائقاً…</option>' + list.map(d => '<option value="' + d.id + '">' + d.id + " — " + esc(d.name) + " — " + esc(d.phone) + "</option>").join("");
   if (cur && list.some(d => String(d.id) === String(cur))) sel.value = cur;
