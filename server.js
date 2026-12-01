@@ -114,10 +114,10 @@ const PUBLIC_DIR = path.join(__dirname, "public"); // static Camioni website
 const DRIVER_DIR = path.join(PUBLIC_DIR, "driver"); // driver registration page (camioni.tech)
 const ADMIN_PUBLIC_DIR = path.join(PUBLIC_DIR, "admin"); // standalone admin dashboard (admin.camioni.app)
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per document
-const MAX_TOTAL_UPLOAD_BYTES = 65 * 1024 * 1024; // 6 files + fields
+const MAX_TOTAL_UPLOAD_BYTES = 75 * 1024 * 1024; // 7 files + fields
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5MB per image sent via /api/send-media
 const ALLOWED_MEDIA_MIME = ["image/jpeg", "image/png", "image/webp"];
-const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "insurance", "technical_inspection", "personal_photo"];
+const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "insurance", "technical_inspection", "personal_photo", "power_of_attorney"];
 const DOC_LABELS = {
   licence_front: "رخصة السياقة - الوجه الأمامي",
   licence_back: "رخصة السياقة - الوجه الخلفي",
@@ -125,6 +125,7 @@ const DOC_LABELS = {
   insurance: "وثيقة التأمين",
   technical_inspection: "الفحص التقني",
   personal_photo: "الصورة الشخصية",
+  power_of_attorney: "توكيل المركبة",
 };
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "*")
   .split(",")
@@ -733,7 +734,9 @@ const server = http.createServer(async (req, res) => {
   // wilaya, commune, optional referral_code.
   // Files (image or PDF, max 10MB each): licence_front, licence_back, grey_card,
   // insurance, technical_inspection, plus the driver's personal photo
-  // (personal_photo — image only, no PDF, no expiry date).
+  // (personal_photo — image only, no PDF, no expiry date), plus the OPTIONAL
+  // power_of_attorney (توكيل المركبة — only for drivers driving a vehicle
+  // registered under someone else's name; never required, never blocks).
   // Stored under ./uploads/<registrationId>/ with a registration.json next to
   // the files, then a SHORT notification is sent to the owner on WhatsApp
   // (no documents — the data and documents go to the dashboard, where the
@@ -1904,6 +1907,7 @@ const server = http.createServer(async (req, res) => {
         insurance: "insurance",
         technical_inspection: "technical_inspection",
         personal_photo: "personal_photo",
+        power_of_attorney: "power_of_attorney",
       };
       // Registrations that must NEVER sync to this dashboard.
       // REGF12E91A2 is the owner's own test registration (حفة, phone
