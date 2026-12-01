@@ -1753,6 +1753,12 @@ const server = http.createServer(async (req, res) => {
         technical_inspection: "technical_inspection",
         personal_photo: "personal_photo",
       };
+      // Registrations that must NEVER sync to this dashboard.
+      // REGF12E91A2 is the owner's own test registration (حفة, phone
+      // 0561555300) — he ordered it kept out of admin.camioni.app for
+      // good. Without this skip the re-import below recreates its driver
+      // every time a new registration triggers an import.
+      const NEVER_SYNC_REGISTRATIONS = new Set(["REGF12E91A2"]);
       // A registration is picked up when this dashboard still has work to
       // do for it — not only while its status is "pending". The other
       // dashboard (Muse) marks a registration "imported" as soon as it
@@ -1762,6 +1768,7 @@ const server = http.createServer(async (req, res) => {
       // per-piece below: existing driver → skip creation/notification,
       // already-attached document → skip, welcome only for a new driver.
       const pending = listRegistrations().filter((r) => {
+        if (NEVER_SYNC_REGISTRATIONS.has(r.id)) return false;
         if (r.status === "pending") return true;
         if (r.status !== "imported") return false;
         const drv = db.drivers.find((d) => d.phone === r.phone);
