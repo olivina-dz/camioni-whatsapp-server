@@ -2364,6 +2364,15 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, alert }, origin || "*");
     }
 
+    // Delete ALL active road alerts in one click (user rule 2026-12-02).
+    // Resolved alerts stay; per-alert DELETE still exists below.
+    if (req.method === "DELETE" && adminPath === "/road-alerts/clear") {
+      const before = (db.road_alerts || []).length;
+      db.road_alerts = (db.road_alerts || []).filter((a) => a.status !== "active");
+      const deleted = before - db.road_alerts.length;
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, deleted }, origin || "*");
+    }
     const alertIdMatch = adminPath.match(/^\/road-alerts\/(\d+)\/(resolve)?$/);
     if (alertIdMatch) {
       const alert = db.road_alerts.find((a) => a.id === Number(alertIdMatch[1]));
@@ -3394,12 +3403,15 @@ const server = http.createServer(async (req, res) => {
     function commissionRequestText(db, driver, due, cfg, deadline) {
       const rate = Number((db.calc_settings || {}).commission_percent);
       const pct = Number.isFinite(rate) ? rate : 4;
-      const accounts = [];
-      if (cfg.baridimob) accounts.push("بريدي موب: " + cfg.baridimob);
-      if (cfg.ccp) accounts.push("الحساب البريدي الجاري CCP: " + cfg.ccp);
-      const accountsLine = accounts.length ? accounts.join(" — ") : "حساب المنصة (يُرسل لك عند الطلب)";
+      // The CCP number is NEVER in the automatic message (user rule
+      // 2026-12-02): a driver who cannot transfer via BaridiMob contacts
+      // Camioni on WhatsApp and the manager gives him the CCP number by
+      // hand. The stored ccp setting is the manager's reference only.
+      const payLine = cfg.baridimob
+        ? "يرجى تحويل المبلغ إلى حساب المنصة عبر بريدي موب (RIP): " + cfg.baridimob + "."
+        : "يرجى تحويل المبلغ إلى حساب المنصة عبر بريدي موب — تواصل معنا هنا على واتساب لنعطيك رقم الحساب.";
       const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
-      return "مرحباً " + firstName + "،\nبلغ رصيد عمولة المنصة المستحق عليك " + due + " دج (" + pct + "% عن رحلاتك بعد الشهر المجاني).\nيرجى تحويل المبلغ إلى حساب المنصة: " + accountsLine + " (تحويل بنكي أو بريدي موب أو CCP).\nمهلة الدفع: " + cfg.grace_days + " أيام (حتى " + deadline + ")، وبعدها يتوقف حسابك مؤقتاً حتى الدفع.\nبعد التحويل أرسل لنا وصل الدفع هنا على واتساب. — فريق *كاميوني*";
+      return "مرحباً " + firstName + "،\nبلغ رصيد عمولة المنصة المستحق عليك " + due + " دج (" + pct + "% عن رحلاتك بعد الشهر المجاني).\n" + payLine + "\nإذا ما قدرتش تحوّل عبر بريدي موب، تواصل معنا هنا على واتساب نعطيك رقم الحساب البريدي الجاري (CCP).\nمهلة الدفع: " + cfg.grace_days + " أيام (حتى " + deadline + ")، وبعدها يتوقف حسابك مؤقتاً حتى الدفع.\nبعد التحويل أرسل لنا وصل الدفع هنا على واتساب. — فريق *كاميوني*";
     }
     async function sendCommissionRequest(db, driver) {
       const cfg = commissionSettings(db);
