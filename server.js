@@ -185,6 +185,8 @@ const STATIC_MIME = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
   ".webp": "image/webp",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -765,6 +767,8 @@ const server = http.createServer(async (req, res) => {
     // refuse and say so plainly instead of creating a duplicate driver
     // (duplicates used to pile up in the dashboards and need hand cleanup
     // every time). The website shows the returned message as-is.
+    // No exceptions: the test number 0555895441 is blocked too — it is
+    // kept only as the number tests are run with, never re-registered.
     if (listRegistrations().some((r) => r.phone === phone)) {
       return sendJson(res, 409, {
         ok: false,
