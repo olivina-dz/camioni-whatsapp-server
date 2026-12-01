@@ -2001,9 +2001,11 @@ const server = http.createServer(async (req, res) => {
       // Registrations that must NEVER sync to this dashboard.
       // REGF12E91A2 is the owner's own test registration (حفة, phone
       // 0561555300) — he ordered it kept out of admin.camioni.app for
-      // good. Without this skip the re-import below recreates its driver
+      // good. REGF3BE54FA is the permanent test driver 180 (phone
+      // 0555895441) — the user ordered the driver deleted 2026-12-01.
+      // Without this skip the re-import below recreates its driver
       // every time a new registration triggers an import.
-      const NEVER_SYNC_REGISTRATIONS = new Set(["REGF12E91A2"]);
+      const NEVER_SYNC_REGISTRATIONS = new Set(["REGF12E91A2", "REGF3BE54FA"]);
       const OWNER_TEST_PHONES = new Set(["0561555300", "213561555300"]);
       // The owner's own number is test-only: every registration on it is
       // one of his own tests (REGF12E91A2, REG8D68355D, REG90666890,
