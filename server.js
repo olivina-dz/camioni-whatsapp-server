@@ -500,6 +500,17 @@ function pruneOldSends(entry, now) {
   entry.sentAtList = entry.sentAtList.filter((t) => now - t < 60 * 60 * 1000);
 }
 
+// A driver's own referral code (CAM-XXXXXX). Same alphabet as the admin
+// genReferralCode, but usable before the admin-db helpers are initialised
+// (the registration handler runs before them). Uniqueness against existing
+// drivers is enforced at import time, which reuses the code only if unused.
+function genOwnReferralCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "CAM-";
+  for (let i = 0; i < 6; i++) code += chars[crypto.randomInt(0, chars.length)];
+  return code;
+}
+
 const server = http.createServer(async (req, res) => {
   const origin = corsOrigin(req);
   if (req.method === "OPTIONS") {
@@ -766,6 +777,16 @@ const server = http.createServer(async (req, res) => {
       files[field] = file;
     }
     const registrationId = "REG" + crypto.randomBytes(4).toString("hex").toUpperCase();
+    // The driver's OWN referral code is created here, at registration time,
+    // so the website can show it (and the share button) on the success screen
+    // right away. It used to be created only later, at dashboard import, so
+    // the website never had a code to show. The import reuses this code
+    // (and generates a fresh one only if it ever collides with an existing
+    // driver code). Note: this handler runs before the admin-db helpers are
+    // initialised in this file, so the code is generated without a live
+    // uniqueness check against the driver table — the space is ~1 in a
+    // billion per code and the import guards the collision case.
+    const ownReferralCode = genOwnReferralCode();
     const dir = path.join(UPLOADS_DIR, registrationId);
     fs.mkdirSync(dir, { recursive: true });
     const storedFiles = {};
@@ -788,6 +809,7 @@ const server = http.createServer(async (req, res) => {
       wilaya: String(f.wilaya).trim(),
       commune: String(f.commune).trim(),
       referral_code: (f.referral_code || "").trim() || null,
+      own_referral_code: ownReferralCode,
       files: storedFiles,
       created_at: new Date().toISOString(),
       status: "pending",
@@ -814,6 +836,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       ok: true,
       registrationId,
+      own_referral_code: ownReferralCode,
       files: Object.keys(storedFiles),
       summarySent,
     }, origin || "*");
@@ -839,6 +862,7 @@ const server = http.createServer(async (req, res) => {
         wilaya: r.wilaya,
         commune: r.commune,
         referral_code: r.referral_code,
+        own_referral_code: r.own_referral_code || null,
         created_at: r.created_at,
         status: r.status,
         files: Object.fromEntries(
@@ -1729,7 +1753,33 @@ const server = http.createServer(async (req, res) => {
         technical_inspection: "technical_inspection",
         personal_photo: "personal_photo",
       };
-      const pending = listRegistrations().filter((r) => r.status === "pending");
+      // A registration is picked up when this dashboard still has work to
+      // do for it — not only while its status is "pending". The other
+      // dashboard (Muse) marks a registration "imported" as soon as it
+      // imports it, so a pending-only filter here meant this dashboard
+      // never saw registrations the other dashboard consumed first
+      // (no driver, no documents, no notifications here). Dedupe stays
+      // per-piece below: existing driver → skip creation/notification,
+      // already-attached document → skip, welcome only for a new driver.
+      const pending = listRegistrations().filter((r) => {
+        if (r.status === "pending") return true;
+        if (r.status !== "imported") return false;
+        const drv = db.drivers.find((d) => d.phone === r.phone);
+        if (!drv) return true;
+        return Object.keys(r.files || {}).some((field) => {
+          const docType = FIELD_TO_DOC[field];
+          if (!docType) return false;
+          return !db.documents.some(
+            (d) =>
+              d.driver_id === drv.id &&
+              d.doc_type === docType &&
+              d.source &&
+              d.source.kind === "server_registration" &&
+              d.source.field === field &&
+              (d.status === "pending" || d.status === "approved")
+          );
+        });
+      });
       let imported = 0;
       let welcomeSent = 0;
       let skippedExisting = 0;
@@ -1748,7 +1798,9 @@ const server = http.createServer(async (req, res) => {
             commune: reg.commune || "",
             vehicle_type: reg.vehicle_type || "",
             status: "suspended",
-            referral_code: genReferralCode(db),
+            referral_code: (reg.own_referral_code && !db.drivers.some((d) => d.referral_code === reg.own_referral_code))
+              ? reg.own_referral_code
+              : genReferralCode(db),
             referred_by_id: null,
             referred_by_name: null,
             free_months_total: 0,
