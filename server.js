@@ -1759,6 +1759,12 @@ const server = http.createServer(async (req, res) => {
       // good. Without this skip the re-import below recreates its driver
       // every time a new registration triggers an import.
       const NEVER_SYNC_REGISTRATIONS = new Set(["REGF12E91A2"]);
+      const OWNER_TEST_PHONES = new Set(["0561555300", "213561555300"]);
+      // The owner's own number is test-only: every registration on it is
+      // one of his own tests (REGF12E91A2, REG8D68355D, REG90666890,
+      // REGC73FBD96, REG3434662E, ...), so none of them may sync here.
+      // Deleting the driver alone does not help — the next import just
+      // resurfaces the next test registration on the same number.
       // A registration is picked up when this dashboard still has work to
       // do for it — not only while its status is "pending". The other
       // dashboard (Muse) marks a registration "imported" as soon as it
@@ -1769,6 +1775,7 @@ const server = http.createServer(async (req, res) => {
       // already-attached document → skip, welcome only for a new driver.
       const pending = listRegistrations().filter((r) => {
         if (NEVER_SYNC_REGISTRATIONS.has(r.id)) return false;
+        if (OWNER_TEST_PHONES.has(r.phone)) return false;
         if (r.status === "pending") return true;
         if (r.status !== "imported") return false;
         const drv = db.drivers.find((d) => d.phone === r.phone);
