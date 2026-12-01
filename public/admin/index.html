@@ -160,6 +160,21 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .doc-card h5{color:#0d2137;font-size:15px;margin-bottom:6px}
 .doc-card .meta{font-size:13px;color:#64748b;margin-bottom:6px}
 .doc-card .meta b{color:#16283c}
+.df-files-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.df-file-card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;border:2px solid transparent}
+.df-file-card:hover{border-color:#1e5eff}
+.df-file-top{display:flex;align-items:center;gap:12px}
+.df-file-photo{width:52px;height:52px;border-radius:50%;background:#eef2f7;color:#0d2137;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0;overflow:hidden}
+.df-file-photo img{width:100%;height:100%;object-fit:cover}
+.df-file-name{font-size:16px;font-weight:700;color:#0d2137}
+.df-file-sub{font-size:13px;color:#64748b}
+.df-file-open{margin-inline-start:auto;background:#1e5eff;color:#fff;border:none;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.df-file-counts{display:flex;gap:14px;font-size:13px;color:#64748b;border-top:1px solid #eef2f7;padding-top:10px}
+.df-file-counts b{color:#16283c}
+.df-file-back{background:#fff;border:1px solid #dbe4ee;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:700;color:#0d2137;margin-bottom:14px}
+.df-file-head{display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+.df-file-head h4{color:#0d2137;font-size:18px}
+.df-chip{background:#eef2f7;border-radius:999px;padding:4px 10px;font-size:12px;color:#475569}
 .doc-viewer{background:#eef1f4;border:1px solid #dde3e8;border-radius:8px;overflow:auto;max-height:420px;text-align:center;margin:10px 0}
 .doc-viewer img{max-width:none;display:block;margin:0 auto}
 .doc-viewer embed,.doc-viewer iframe{width:100%;height:400px;border:none}
@@ -489,6 +504,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           <input type="search" id="dfSearch" placeholder="بحث بالاسم أو رقم الهاتف أو رقم السائق…">
           <select id="dfTypeFilter" style="max-width:220px"><option value="">كل أنواع الوثائق</option><option value="licence">رخصة السياقة</option><option value="grey_card">البطاقة الرمادية</option><option value="insurance">التأمين</option><option value="technical_inspection">الفحص التقني</option><option value="personal_photo">صورة شخصية</option><option value="power_of_attorney">توكيل</option><option value="vehicle_photo">صورة المركبة</option></select>
           <select id="dfStatusFilter" style="max-width:200px"><option value="">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="approved">معتمدة</option><option value="rejected">مرفوضة</option></select>
+          <select id="dfSortFilter" style="max-width:200px"><option value="newest">الترتيب: الأحدث</option><option value="most">الترتيب: الأكثر وثائق</option><option value="name">الترتيب: الاسم</option></select>
         </div>
         <p class="muted" style="margin-bottom:14px">الإرسال بالبريد يفتح تطبيق البريد الخاص بك برسالة جاهزة — لا توجد قناة بريد من الخادم في لوحة التحكم.</p>
         <div id="dfContainer"></div>
@@ -2646,7 +2662,7 @@ function bindDocButtons() {
 }
 
 /* ================= ملفات السائقين (Driver files) ================= */
-let dfSearch = "", dfTypeFilter = "", dfStatusFilter = "";
+let dfSearch = "", dfTypeFilter = "", dfStatusFilter = "", dfSort = "newest", dfOpenDriverId = null;
 async function loadDriverFiles() {
   try {
     const [docsRes, driversRes] = await Promise.all([api("/api/admin/documents"), api("/api/admin/drivers")]);
@@ -2714,32 +2730,78 @@ function renderDriverFiles() {
   const q = dfSearch.trim();
   const byDriver = {};
   docs.forEach(doc => { (byDriver[doc.driver_id] = byDriver[doc.driver_id] || []).push(doc); });
-  const groups = Object.keys(byDriver).map(driverId => {
+  let groups = Object.keys(byDriver).map(driverId => {
     const gdocs = byDriver[driverId];
     const driver = cache.drivers.find(d => String(d.id) === String(driverId));
     const name = (driver && driver.name) || gdocs[0].driver_name || ("سائق #" + driverId);
     const phone = driver ? driver.phone : "";
+    const wilaya = driver ? driver.wilaya || "" : "";
+    const vehicle = driver ? driver.vehicle_type || "" : "";
     const filtered = gdocs.filter(d => (!dfTypeFilter || d.doc_type === dfTypeFilter) && (!dfStatusFilter || d.status === dfStatusFilter));
     const newest = Math.max(...gdocs.map(d => new Date(d.created_at || 0).getTime()));
-    return { driverId, driver, name, phone, docs: filtered, newest };
+    const approved = gdocs.filter(d => d.status === "approved").length;
+    const pending = gdocs.filter(d => d.status === "pending").length;
+    return { driverId, driver, name, phone, wilaya, vehicle, docs: filtered, total: gdocs.length, approved, pending, newest };
   }).filter(g => {
     if (!g.docs.length) return false;
     if (!q) return true;
     return String(g.name || "").includes(q) || String(g.phone || "").includes(q) || String(g.driverId).includes(q);
-  }).sort((a, b) => b.newest - a.newest);
-  $("#dfEmpty").classList.toggle("hidden", groups.length > 0);
-  $("#dfContainer").innerHTML = groups.map(g =>
-    '<div class="doc-driver card" id="df-driver-' + g.driverId + '">' +
-      "<h4>" + esc(g.name) + (g.phone ? " — <span dir=\"ltr\">" + esc(g.phone) + "</span>" : "") + ' <span class="muted">(#' + esc(String(g.driverId)) + ")</span></h4>" +
-      '<div class="muted">الوثائق المعروضة: ' + g.docs.length + "</div>" +
-      '<div class="doc-grid">' + g.docs.map(dfFileCardHtml).join("") + "</div>" +
-    "</div>").join("");
-  document.querySelectorAll("#sec-driverfiles .doc-card").forEach(card => {
-    const id = +card.dataset.doc;
-    const doc = cache.documents.find(d => d.id === id);
-    if (doc) dfLoadFile(doc, card);
   });
-  bindDriverFileButtons();
+  if (dfSort === "most") groups.sort((a, b) => b.total - a.total || b.newest - a.newest);
+  else if (dfSort === "name") groups.sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
+  else groups.sort((a, b) => b.newest - a.newest);
+
+  // Detail view: one open driver file (filters still apply to its docs).
+  if (dfOpenDriverId) {
+    const g = groups.find(x => String(x.driverId) === String(dfOpenDriverId));
+    const gdocs = g ? g.docs : (byDriver[dfOpenDriverId] || []).filter(d => (!dfTypeFilter || d.doc_type === dfTypeFilter) && (!dfStatusFilter || d.status === dfStatusFilter));
+    const driver = cache.drivers.find(d => String(d.id) === String(dfOpenDriverId));
+    const name = (driver && driver.name) || (gdocs[0] && gdocs[0].driver_name) || ("سائق #" + dfOpenDriverId);
+    const sub = driver ? [driver.wilaya, driver.vehicle_type].filter(Boolean).join(" — ") : "";
+    $("#dfEmpty").classList.toggle("hidden", gdocs.length > 0);
+    $("#dfContainer").innerHTML =
+      '<button class="df-file-back" id="dfBack">→ كل الملفات</button>' +
+      '<div class="doc-driver card">' +
+      '<div class="df-file-head"><div class="df-file-photo">' + esc(String(name).trim().charAt(0) || "?") + '</div><h4>' + esc(name) + (driver && driver.phone ? " — <span dir=\"ltr\">" + esc(driver.phone) + "</span>" : "") + ' <span class="muted">(#' + esc(String(dfOpenDriverId)) + ")</span></h4>" +
+      '<span class="df-chip">الوثائق: ' + gdocs.length + "</span></div>" +
+      (sub ? '<div class="muted">' + esc(sub) + "</div>" : "") +
+      '<div class="doc-grid">' + gdocs.map(dfFileCardHtml).join("") + "</div></div>";
+    document.querySelectorAll("#sec-driverfiles .doc-card").forEach(card => {
+      const id = +card.dataset.doc;
+      const doc = cache.documents.find(d => d.id === id);
+      if (doc) dfLoadFile(doc, card);
+    });
+    bindDriverFileButtons();
+    const back = $("#dfBack");
+    if (back) back.addEventListener("click", () => { dfOpenDriverId = null; renderDriverFiles(); });
+    return;
+  }
+
+  // Grid view: one file card per driver (Coursea/Mentors layout).
+  $("#dfEmpty").classList.toggle("hidden", groups.length > 0);
+  $("#dfContainer").innerHTML = '<div class="df-files-grid">' + groups.map(g => {
+    const initial = String(g.name || "?").trim().charAt(0) || "?";
+    const sub = [g.wilaya, g.vehicle].filter(Boolean).join(" — ") || "—";
+    return '<div class="df-file-card" data-driver="' + g.driverId + '">' +
+      '<div class="df-file-top"><div class="df-file-photo" data-photo-driver="' + g.driverId + '">' + esc(initial) + '</div>' +
+      '<div><div class="df-file-name">' + esc(g.name) + '</div><div class="df-file-sub">' + esc(sub) + "</div></div>" +
+      '<button class="df-file-open" data-driver="' + g.driverId + '">عرض الملف</button></div>' +
+      '<div class="df-file-counts"><span><b>' + g.total + "</b> وثائق</span><span><b>" + g.approved + "</b> معتمدة</span><span><b>" + g.pending + "</b> بانتظار المراجعة</span></div>" +
+      "</div>";
+  }).join("") + "</div>";
+  document.querySelectorAll("#sec-driverfiles .df-file-open").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); dfOpenDriverId = b.dataset.driver; renderDriverFiles(); }));
+  document.querySelectorAll("#sec-driverfiles .df-file-card").forEach(c => c.addEventListener("click", () => { dfOpenDriverId = c.dataset.driver; renderDriverFiles(); }));
+  // Lazy personal-photo thumbnails on the cards (initial letter otherwise).
+  groups.forEach(g => {
+    const photo = (byDriver[g.driverId] || []).find(d => d.doc_type === "personal_photo");
+    if (!photo) return;
+    const el = document.querySelector('#sec-driverfiles .df-file-photo[data-photo-driver="' + g.driverId + '"]');
+    if (!el) return;
+    apiBlob("/api/admin/doc-file/" + photo.id).then(blob => {
+      const url = URL.createObjectURL(blob);
+      el.innerHTML = '<img src="' + url + '" alt="">';
+    }).catch(() => {});
+  });
 }
 function bindDriverFileButtons() {
   const root = $("#sec-driverfiles");
@@ -3375,6 +3437,8 @@ function bindOnce() {
   if (dft) dft.addEventListener("change", e => { dfTypeFilter = e.target.value; renderDriverFiles(); });
   const dfst = $("#dfStatusFilter");
   if (dfst) dfst.addEventListener("change", e => { dfStatusFilter = e.target.value; renderDriverFiles(); });
+  const dfsort = $("#dfSortFilter");
+  if (dfsort) dfsort.addEventListener("change", e => { dfSort = e.target.value; renderDriverFiles(); });
   const dfu = $("#df-upload");
   if (dfu) dfu.addEventListener("click", async () => {
     const driverId = $("#df-driver").value, type = $("#df-type").value, f = $("#df-file").files[0];
