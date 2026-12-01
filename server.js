@@ -532,9 +532,11 @@ const server = http.createServer(async (req, res) => {
   const AUTO_SCAN_WEATHER_MS = 60 * 60 * 1000;
   const AUTO_SCAN_DOCS_MINUTES = 8 * 60 + 51; // 08:51 Africa/Algiers
   const AUTO_SCAN_OIL_MINUTES = 8 * 60 + 55; // 08:55 Africa/Algiers
+  const AUTO_SCAN_COMMISSION_MINUTES = 9 * 60; // 09:00 Africa/Algiers
   let autoScanWeatherRunning = false;
   let autoScanDocsRunning = false;
   let autoScanOilRunning = false;
+  let autoScanCommissionRunning = false;
   if (req.method === "OPTIONS") {
     return sendJson(res, 204, {}, origin || "*");
   }
@@ -1091,7 +1093,7 @@ const server = http.createServer(async (req, res) => {
   function ensureAdminCollections(db) {
     if (!db || typeof db !== "object") return db;
     const hadVehicleTypes = Array.isArray(db.vehicle_types);
-    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive"];
+    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive", "commission_requests"];
     for (const k of arrs) if (!Array.isArray(db[k])) db[k] = [];
     if (!db.calc_settings || typeof db.calc_settings !== "object") {
       db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000, commission_percent: 4 };
@@ -1099,8 +1101,13 @@ const server = http.createServer(async (req, res) => {
     // Backfill for existing stores created before commission_percent existed.
     if (db.calc_settings.commission_percent === undefined || db.calc_settings.commission_percent === null) db.calc_settings.commission_percent = 4;
     if (!db.app_settings || typeof db.app_settings !== "object") {
-      db.app_settings = { whatsapp_server_url: "", whatsapp_admin_key: "", gemini_api_key: "" };
+      db.app_settings = { whatsapp_server_url: "", whatsapp_admin_key: "", gemini_api_key: "", commission_threshold_dzd: 2000, commission_grace_days: 3, commission_baridimob: "", commission_ccp: "" };
     }
+    // Backfill for existing stores created before the collection settings.
+    if (db.app_settings.commission_threshold_dzd === undefined || db.app_settings.commission_threshold_dzd === null) db.app_settings.commission_threshold_dzd = 2000;
+    if (db.app_settings.commission_grace_days === undefined || db.app_settings.commission_grace_days === null) db.app_settings.commission_grace_days = 3;
+    if (typeof db.app_settings.commission_baridimob !== "string") db.app_settings.commission_baridimob = "";
+    if (typeof db.app_settings.commission_ccp !== "string") db.app_settings.commission_ccp = "";
     if (!db.next_ids || typeof db.next_ids !== "object") db.next_ids = {};
     const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", vehicle_type: "vehicle_types", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards" };
     for (const kind of Object.keys(collFor)) {
@@ -2620,35 +2627,36 @@ const server = http.createServer(async (req, res) => {
       }
       async function dailyTick(kind) {
         const isDocs = kind === "docs";
-        if (isDocs ? autoScanDocsRunning : autoScanOilRunning) return;
+        const isCommission = kind === "commission";
+        if (isDocs ? autoScanDocsRunning : isCommission ? autoScanCommissionRunning : autoScanOilRunning) return;
         const db = adminDbReload(); // fresh from disk — see note above
         if (!db) return;
         ensureAdminCollections(db);
         const s = db.app_settings || {};
-        const key = isDocs ? "auto_scan_docs_last_run" : "auto_scan_oil_last_run";
-        const target = isDocs ? AUTO_SCAN_DOCS_MINUTES : AUTO_SCAN_OIL_MINUTES;
+        const key = isDocs ? "auto_scan_docs_last_run" : isCommission ? "auto_scan_commission_last_run" : "auto_scan_oil_last_run";
+        const target = isDocs ? AUTO_SCAN_DOCS_MINUTES : isCommission ? AUTO_SCAN_COMMISSION_MINUTES : AUTO_SCAN_OIL_MINUTES;
         const now = algiersWallClock();
         if (now.minutes < target) return;
         if (s[key] === now.ymd) return; // already ran today
-        if (isDocs) autoScanDocsRunning = true; else autoScanOilRunning = true;
+        if (isDocs) autoScanDocsRunning = true; else if (isCommission) autoScanCommissionRunning = true; else autoScanOilRunning = true;
         try {
           // Mark the date first so a restart mid-scan cannot re-fire it.
           s[key] = now.ymd;
           db.app_settings = s;
           adminDbSave();
-          const r = await (isDocs ? runDocumentReminderScan(db) : runOilReminderScan(db));
+          const r = await (isDocs ? runDocumentReminderScan(db) : isCommission ? runCommissionScan(db) : runOilReminderScan(db));
           console.log(`auto ${kind} scan:`, JSON.stringify(r));
         } catch (e) {
           console.error(`auto ${kind} scan failed:`, e.message);
         } finally {
-          if (isDocs) autoScanDocsRunning = false; else autoScanOilRunning = false;
+          if (isDocs) autoScanDocsRunning = false; else if (isCommission) autoScanCommissionRunning = false; else autoScanOilRunning = false;
         }
       }
       // Weather: first run 60s after startup, then hourly.
       setTimeout(() => { weatherTick(); }, 60 * 1000).unref();
       setInterval(() => { weatherTick(); }, AUTO_SCAN_WEATHER_MS).unref();
       // Daily scans: checked every minute against the Algiers wall clock.
-      setInterval(() => { dailyTick("docs"); dailyTick("oil"); }, 60 * 1000).unref();
+      setInterval(() => { dailyTick("docs"); dailyTick("oil"); dailyTick("commission"); }, 60 * 1000).unref();
     }
     if (req.method === "POST" && adminPath === "/scan-weather") {
       const result = await runWeatherScan(db);
@@ -2767,6 +2775,9 @@ const server = http.createServer(async (req, res) => {
         try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
         const driver = (db.drivers || []).find((d) => d.id === Number(body.driver_id));
         if (!driver) return sendJson(res, 404, { ok: false, error: "driver_not_found" }, origin || "*");
+        // A suspended driver gets no orders (commission collection rule):
+        // assignment is refused until his account is reopened.
+        if (driver.status !== "available") return sendJson(res, 400, { ok: false, error: "driver_not_available", driver_status: driver.status || "" }, origin || "*");
         order.driver_id = driver.id;
         order.status = "assigned";
         order.updated_at = new Date().toISOString();
@@ -2840,6 +2851,9 @@ const server = http.createServer(async (req, res) => {
               }
             }
           }
+          // Collection: once the driver's pending commission reaches
+          // the threshold, ask him by WhatsApp to transfer it.
+          if (drv) { try { await sendCommissionRequest(db, drv); } catch (e) { console.error("Commission request failed:", e.message); } }
         }
         adminDbSave();
         return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
@@ -3351,6 +3365,103 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, sent: !!r.sentVia, error: r.error, recipient: rec }, origin || "*");
     }
 
+    // ---- Commission collection (user rule 2026-12-02): the driver
+    // collects the full trip price in cash; once his pending platform
+    // commission reaches the threshold (default 2000 DZD) he is asked
+    // by WhatsApp to transfer the platform's balance (bank / BaridiMob /
+    // CCP) with a grace period (default 3 days); past the deadline his
+    // account is suspended automatically until he pays; he sends the
+    // payment receipt, the manager verifies it by hand and confirms the
+    // payment in the dashboard, which marks the commissions paid and
+    // reopens the account. While suspended the driver gets no orders.
+    function commissionSettings(db) {
+      const s = (db.app_settings || {});
+      const threshold = Number(s.commission_threshold_dzd);
+      const grace = Number(s.commission_grace_days);
+      return {
+        threshold_dzd: Number.isFinite(threshold) && threshold > 0 ? threshold : 2000,
+        grace_days: Number.isFinite(grace) && grace >= 0 ? Math.floor(grace) : 3,
+        baridimob: String(s.commission_baridimob || "").trim(),
+        ccp: String(s.commission_ccp || "").trim(),
+      };
+    }
+    function pendingCommissionTotal(db, driverId) {
+      return (db.payments || []).filter((p) => p.kind === "platform_commission" && p.driver_id === driverId && p.status !== "paid").reduce((t, p) => t + (Number(p.amount_dzd) || 0), 0);
+    }
+    function openCommissionRequest(db, driverId) {
+      return (db.commission_requests || []).find((r) => r.driver_id === driverId && (r.status === "requested" || r.status === "suspended")) || null;
+    }
+    function commissionRequestText(db, driver, due, cfg, deadline) {
+      const rate = Number((db.calc_settings || {}).commission_percent);
+      const pct = Number.isFinite(rate) ? rate : 4;
+      const accounts = [];
+      if (cfg.baridimob) accounts.push("بريدي موب: " + cfg.baridimob);
+      if (cfg.ccp) accounts.push("الحساب البريدي الجاري CCP: " + cfg.ccp);
+      const accountsLine = accounts.length ? accounts.join(" — ") : "حساب المنصة (يُرسل لك عند الطلب)";
+      const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
+      return "مرحباً " + firstName + "،\nبلغ رصيد عمولة المنصة المستحق عليك " + due + " دج (" + pct + "% عن رحلاتك بعد الشهر المجاني).\nيرجى تحويل المبلغ إلى حساب المنصة: " + accountsLine + " (تحويل بنكي أو بريدي موب أو CCP).\nمهلة الدفع: " + cfg.grace_days + " أيام (حتى " + deadline + ")، وبعدها يتوقف حسابك مؤقتاً حتى الدفع.\nبعد التحويل أرسل لنا وصل الدفع هنا على واتساب. — فريق *كاميوني*";
+    }
+    async function sendCommissionRequest(db, driver) {
+      const cfg = commissionSettings(db);
+      const due = pendingCommissionTotal(db, driver.id);
+      if (!(due >= cfg.threshold_dzd)) return null;
+      if (openCommissionRequest(db, driver.id)) return null;
+      if (!driver.phone) return null;
+      const today = algiersTodayStr();
+      const deadline = addDaysYmd(today, cfg.grace_days);
+      let sent = false; let err = "";
+      try { await sendWhatsAppText(toIntlPhone(driver.phone), commissionRequestText(db, driver, due, cfg, deadline)); sent = true; } catch (e) { err = String((e && e.meta && e.meta.error && e.meta.error.message) || (e && e.message) || "send_failed"); }
+      const req = { id: adminNextId(db, "commission_request"), driver_id: driver.id, driver_name: driver.name || "", amount_dzd: due, requested_at: new Date().toISOString(), deadline, status: "requested", suspended_at: null, paid_at: null, paid_via: "", whatsapp_sent: sent, whatsapp_error: err };
+      db.commission_requests.push(req);
+      adminNotify(db, { title: "مطالبة بعمولة", body: driver.name + " — " + due + " دج (مهلة حتى " + deadline + ")", kind: "commission_request", driver_id: driver.id });
+      return req;
+    }
+    async function runCommissionScan(db) {
+      const cfg = commissionSettings(db);
+      const today = algiersTodayStr();
+      let requested = 0; let suspended = 0; let skipped = 0;
+      for (const driver of (db.drivers || [])) {
+        if (!driver || !driver.phone) { skipped++; continue; }
+        const due = pendingCommissionTotal(db, driver.id);
+        const open = openCommissionRequest(db, driver.id);
+        if (open) {
+          if (!open.whatsapp_sent && due > 0) {
+            // The request never reached the driver — retry the send and
+            // restart his grace period from the day he actually gets it.
+            try {
+              const newDeadline = addDaysYmd(today, cfg.grace_days);
+              await sendWhatsAppText(toIntlPhone(driver.phone), commissionRequestText(db, driver, due, cfg, newDeadline));
+              open.whatsapp_sent = true; open.whatsapp_error = "";
+              open.requested_at = new Date().toISOString();
+              open.deadline = newDeadline;
+              open.amount_dzd = due;
+            } catch (e) { open.whatsapp_error = String((e && e.meta && e.meta.error && e.meta.error.message) || (e && e.message) || "send_failed"); }
+          }
+          // Past the grace deadline with the balance still unpaid and
+          // the request actually delivered: suspend automatically.
+          if (open.status === "requested" && open.whatsapp_sent && today > open.deadline && due > 0) {
+            if (driver.status !== "blocked") {
+              if (driver.status !== "suspended") {
+                driver.status = "suspended";
+                const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
+                try { await sendWhatsAppText(toIntlPhone(driver.phone), "مرحباً " + firstName + "،\nانتهت مهلة دفع عمولة المنصة (" + open.amount_dzd + " دج) دون تحويل، فتم توقيف حسابك مؤقتاً.\nحوّل المبلغ وأرسل وصل الدفع هنا ليُعاد فتح حسابك فور التأكد. — فريق *كاميوني*"); } catch (e) { console.error("Commission suspension WhatsApp failed:", e.message); }
+              }
+              open.status = "suspended";
+              open.suspended_at = new Date().toISOString();
+              adminNotify(db, { title: "توقيف مؤقت — عمولة", body: driver.name + " — انتهت مهلة " + open.amount_dzd + " دج دون دفع", kind: "commission_suspended", driver_id: driver.id });
+              suspended++;
+            }
+          }
+          continue;
+        }
+        if (due >= cfg.threshold_dzd) {
+          const req = await sendCommissionRequest(db, driver);
+          if (req) requested++;
+        }
+      }
+      return { requested, suspended, skipped };
+    }
+
     // ---- payments & invoices (Muse) ----
     if (req.method === "GET" && adminPath === "/payments") {
       const payments = [...(db.payments || [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
@@ -3378,6 +3489,66 @@ const server = http.createServer(async (req, res) => {
       db.payments.push(p);
       adminDbSave();
       return sendJson(res, 200, { ok: true, payment: p }, origin || "*");
+    }
+    // ---- Commission collection settings & requests ----
+    if (req.method === "GET" && adminPath === "/commission-settings") {
+      return sendJson(res, 200, { ok: true, settings: commissionSettings(db) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/commission-settings") {
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const s = db.app_settings || {};
+      if (body.threshold_dzd !== undefined) { const v = Number(body.threshold_dzd); if (Number.isFinite(v) && v > 0) s.commission_threshold_dzd = v; }
+      if (body.grace_days !== undefined) { const v = Number(body.grace_days); if (Number.isFinite(v) && v >= 0) s.commission_grace_days = Math.floor(v); }
+      if (body.baridimob !== undefined) s.commission_baridimob = String(body.baridimob || "").trim();
+      if (body.ccp !== undefined) s.commission_ccp = String(body.ccp || "").trim();
+      db.app_settings = s;
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, settings: commissionSettings(db) }, origin || "*");
+    }
+    if (req.method === "GET" && adminPath === "/commission-requests") {
+      const list = [...(db.commission_requests || [])].sort((a, b) => (a.requested_at < b.requested_at ? 1 : -1)).map((r) => ({ ...r, pending_dzd: pendingCommissionTotal(db, r.driver_id) }));
+      return sendJson(res, 200, { ok: true, requests: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/scan-commission") {
+      const result = await runCommissionScan(db);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, ...result }, origin || "*");
+    }
+    const confirmMatch = adminPath.match(/^\/commission-requests\/(\d+)\/confirm$/);
+    if (req.method === "POST" && confirmMatch) {
+      const reqRow = (db.commission_requests || []).find((r) => r.id === Number(confirmMatch[1]));
+      if (!reqRow) return sendJson(res, 404, { ok: false, error: "request_not_found" }, origin || "*");
+      if (reqRow.status === "paid") return sendJson(res, 200, { ok: true, request: reqRow, paid_dzd: 0, already_paid: true }, origin || "*");
+      let body;
+      try { body = await readJsonBody(req); } catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const method = String(body.method || "").trim();
+      if (!["bank", "ccp", "baridimob", "edahabia"].includes(method)) return sendJson(res, 400, { ok: false, error: "invalid_method" }, origin || "*");
+      // Pay the oldest pending platform commissions until the requested
+      // amount is covered (newer commissions stay pending for the next
+      // request). Reopen the account only if THIS request suspended it.
+      const wasSuspended = reqRow.status === "suspended";
+      let remaining = Number(reqRow.amount_dzd) || 0;
+      let paid = 0;
+      for (const p of [...(db.payments || [])].sort((a, b) => a.id - b.id)) {
+        if (remaining <= 0) break;
+        if (p.kind !== "platform_commission" || p.driver_id !== reqRow.driver_id || p.status === "paid") continue;
+        p.status = "paid";
+        paid += Number(p.amount_dzd) || 0;
+        remaining -= Number(p.amount_dzd) || 0;
+      }
+      reqRow.status = "paid";
+      reqRow.paid_at = new Date().toISOString();
+      reqRow.paid_via = method;
+      const driver = db.drivers.find((d) => d.id === reqRow.driver_id);
+      if (driver && wasSuspended && driver.status === "suspended") driver.status = "available";
+      if (driver && driver.phone) {
+        const firstName = String(driver.name || "").split(/\s+/)[0] || driver.name;
+        try { await sendWhatsAppText(toIntlPhone(driver.phone), "مرحباً " + firstName + "،\nتم التأكد من دفع عمولة المنصة (" + paid + " دج) وأُعيد فتح حسابك — تصلك الطلبات من جديد. شكراً لك. — فريق *كاميوني*"); } catch (e) { console.error("Commission reopen WhatsApp failed:", e.message); }
+      }
+      adminNotify(db, { title: "دفع عمولة مؤكد", body: (driver ? driver.name : "سائق") + " — " + paid + " دج (" + method + ")", kind: "commission_paid", driver_id: reqRow.driver_id });
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, request: reqRow, paid_dzd: paid }, origin || "*");
     }
     const paymentIdMatch = adminPath.match(/^\/payments\/(\d+)(\/status)?$/);
     if (paymentIdMatch) {
