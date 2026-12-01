@@ -59,6 +59,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .stat-card .lbl{color:#64748b;font-size:13px;margin-top:4px}
 .stat-card.warn .num{color:#d9550f}
 .stat-card.bad .num{color:#d64545}
+.stat-card.clickable{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.stat-card.clickable:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.12);border-color:#f06414}
+.stat-card .go{display:block;margin-top:8px;font-size:12px;color:#d9550f}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .result{margin-top:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;font-size:14px;white-space:pre-wrap}
 /* ===== Drivers ===== */
@@ -712,8 +715,8 @@ function fillDriverSelects() {
 }
 
 /* ================= Dashboard ================= */
-function statCard(num, lbl, cls) {
-  return '<div class="stat-card ' + (cls || "") + '"><div class="num">' + num + '</div><div class="lbl">' + lbl + "</div></div>";
+function statCard(num, lbl, cls, target) {
+  return '<div class="stat-card ' + (cls || "") + (target ? " clickable" : "") + '"' + (target ? ' data-target="' + target + '"' : "") + '><div class="num">' + num + '</div><div class="lbl">' + lbl + "</div>" + (target ? '<span class="go">اضغط للعرض ←</span>' : "") + "</div>";
 }
 function renderOverview() {
   const o = cache.overview;
@@ -1368,15 +1371,17 @@ function renderOverview() {
   }
   const c = o.counts || { new: o.orders_new || 0, assigned: 0, in_progress: 0, delivered: 0, cancelled: 0, total: o.orders_total || 0 };
   $("#overviewCards").innerHTML =
-    statCard(o.drivers_total, "مجموع السائقين") +
-    statCard(o.drivers_available, "سائقون متاحون", "warn") +
-    statCard(o.drivers_suspended, "سائقون موقوفون مؤقتاً") +
-    statCard(o.docs_pending, "وثائق بانتظار المراجعة", "bad") +
-    statCard(o.notifications_unseen, "إشعارات غير مقروءة", "bad") +
-    statCard(o.alerts_active, "تنبيهات طريق نشطة", "warn") +
-    statCard(c.new, "طلبات جديدة") +
-    statCard(o.orders_total, "مجموع الطلبات") +
-    statCard(fmtNum(o.delivered_revenue_dzd || o.revenue_delivered || 0) + " دج", "إيرادات الطلبات المسلّمة");
+    statCard(o.drivers_total, "مجموع السائقين", "", "drivers") +
+    statCard(o.drivers_available, "سائقون متاحون", "warn", "drivers") +
+    statCard(o.drivers_suspended, "سائقون موقوفون مؤقتاً", "", "drivers") +
+    statCard(o.docs_pending, "وثائق بانتظار المراجعة", "bad", "docs") +
+    statCard(o.notifications_unseen, "إشعارات غير مقروءة", "bad", "notifications") +
+    statCard(o.alerts_active, "تنبيهات طريق نشطة", "warn", "road") +
+    statCard(c.new, "طلبات جديدة", "", "orders") +
+    statCard(o.orders_total, "مجموع الطلبات", "", "orders") +
+    statCard(fmtNum(o.delivered_revenue_dzd || o.revenue_delivered || 0) + " دج", "إيرادات الطلبات المسلّمة", "", "payments");
+  // One delegated click handler for all clickable stat cards (overview + fleet summary).
+  if (!window._statCardNavBound) { window._statCardNavBound = true; document.addEventListener("click", e => { const card = e.target.closest(".stat-card.clickable"); if (card && card.dataset.target) showSection(card.dataset.target); }); }
   const pipe = $("#dashPipeline");
   if (pipe) {
     pipe.innerHTML = "<span><b>مسار الطلبات:</b></span>" + Object.keys(ORDER_STATUS_META).map(k =>
@@ -1385,9 +1390,9 @@ function renderOverview() {
   }
   const fl = $("#dashFleetStats");
   if (fl && o.fleet) {
-    fl.innerHTML = '<div class="stat-card"><div class="num">' + o.fleet.total + '</div><div class="lbl">مركبة في الأسطول</div></div>' +
-      '<div class="stat-card"><div class="num">' + o.drivers_available + '</div><div class="lbl">سائق متاح</div></div>' +
-      '<div class="stat-card"><div class="num">' + o.fleet.maintenance + '</div><div class="lbl">في الصيانة</div></div>';
+    fl.innerHTML = '<div class="stat-card clickable" data-target="fleet"><div class="num">' + o.fleet.total + '</div><div class="lbl">مركبة في الأسطول</div><span class="go">اضغط للعرض ←</span></div>' +
+      '<div class="stat-card clickable" data-target="drivers"><div class="num">' + o.drivers_available + '</div><div class="lbl">سائق متاح</div><span class="go">اضغط للعرض ←</span></div>' +
+      '<div class="stat-card clickable" data-target="fleet"><div class="num">' + o.fleet.maintenance + '</div><div class="lbl">في الصيانة</div><span class="go">اضغط للعرض ←</span></div>';
   }
   const wh = $("#dashWorkHours");
   if (wh) {
