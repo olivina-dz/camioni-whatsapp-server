@@ -1792,7 +1792,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, document: doc, expiry_from_ai: expiryFromAi }, origin || "*");
     }
 
-    const docIdMatch = adminPath.match(/^\/documents\/(\d+)\/(status|expiry)$/);
+    const docIdMatch = adminPath.match(/^\/documents\/(\d+)\/(status|expiry|holder)$/);
     if (req.method === "POST" && docIdMatch) {
       const doc = db.documents.find((d) => d.id === Number(docIdMatch[1]));
       if (!doc) {
@@ -1838,12 +1838,17 @@ const server = http.createServer(async (req, res) => {
             }
           }
         }
-      } else {
+      } else if (docIdMatch[2] === "expiry") {
         const exp = String(body.expires_at || "").trim();
         if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) {
           return sendJson(res, 400, { ok: false, error: "invalid_date" }, origin || "*");
         }
         doc.expires_at = exp;
+      } else {
+        // Holder name typed by the manager in the dashboard. The
+        // licence-mismatch / توكيل check needs holder names, which the
+        // server import never carries. Empty clears the name.
+        doc.holder_name = String(body.holder_name || "").trim().slice(0, 120);
       }
       adminDbSave();
       return sendJson(res, 200, { ok: true, document: doc, ...(whatsappSent === null ? {} : { whatsapp_sent: whatsappSent, whatsapp_error: whatsappError }) }, origin || "*");
