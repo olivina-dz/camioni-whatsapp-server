@@ -536,7 +536,9 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
             <div><label>استهلاك الغاز GPL (لتر/100كم)</label><input id="csConsLpg" type="number" step="0.1"></div>
             <div><label>استهلاك الكهرباء</label><input id="csConsElectric" type="number" step="0.1"></div>
             <div><label>الأجر اليومي المعتاد (دج)</label><input id="csWage" type="number" step="1"></div>
+            <div><label>عمولة المنصة (%)</label><input id="csCommission" type="number" step="0.1" min="0" max="100"></div>
           </div>
+          <p class="muted">تُطبق بعد انتهاء الشهر المجاني للسائق (0% خلال فترته المجانية). تُحجز تلقائياً كدفعة «عمولة المنصة» معلّقة عند تسليم الطلب.</p>
           <div class="form-actions"><button class="btn" id="csSave">حفظ الإعدادات</button></div>
         </div>
         <div class="card">
@@ -631,6 +633,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
               <div><label>استهلاك البنزين (لتر/100كم)</label><input id="ocConsPetrol" type="number" step="0.1"></div>
               <div><label>استهلاك الغاز GPL (لتر/100كم)</label><input id="ocConsLpg" type="number" step="0.1"></div>
               <div><label>الأجر اليومي المعتاد (دج)</label><input id="ocWage" type="number" step="1"></div>
+              <div><label>عمولة المنصة (%)</label><input id="ocCommission" type="number" step="0.1" min="0" max="100"></div>
             </div>
             <div class="form-actions"><button class="btn" id="ocSave">حفظ الإعدادات</button></div>
           </div>
@@ -1577,6 +1580,7 @@ async function loadCalc() {
     $("#csConsLpg").value = s.consumption_lpg ?? "";
     $("#csConsElectric").value = s.consumption_electric ?? "";
     $("#csWage").value = s.daily_wage_dzd ?? "";
+    $("#csCommission").value = s.commission_percent ?? 4;
   } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
 }
 $("#csSave").addEventListener("click", async e => {
@@ -1587,7 +1591,7 @@ $("#csSave").addEventListener("click", async e => {
     price_lpg_dzd: num("#csLpg"), price_electric_dzd: num("#csElectric"),
     consumption_diesel: num("#csConsDiesel"), consumption_petrol: num("#csConsPetrol"),
     consumption_lpg: num("#csConsLpg"), consumption_electric: num("#csConsElectric"),
-    daily_wage_dzd: num("#csWage")
+    daily_wage_dzd: num("#csWage"), commission_percent: num("#csCommission")
   };
   Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
   try {
@@ -3399,7 +3403,7 @@ async function loadAll() {
 /* ================= Static bindings (once) ================= */
 function fillOffersCalc() {
   const s = cache.calc || {};
-  const map = [["#ocDiesel", "price_diesel_dzd"], ["#ocPetrol", "price_petrol_dzd"], ["#ocLpg", "price_lpg_dzd"], ["#ocConsDiesel", "consumption_diesel"], ["#ocConsPetrol", "consumption_petrol"], ["#ocConsLpg", "consumption_lpg"], ["#ocWage", "daily_wage_dzd"]];
+  const map = [["#ocDiesel", "price_diesel_dzd"], ["#ocPetrol", "price_petrol_dzd"], ["#ocLpg", "price_lpg_dzd"], ["#ocConsDiesel", "consumption_diesel"], ["#ocConsPetrol", "consumption_petrol"], ["#ocConsLpg", "consumption_lpg"], ["#ocWage", "daily_wage_dzd"], ["#ocCommission", "commission_percent"]];
   map.forEach(([sel, k]) => { const el = $(sel); if (el) el.value = s[k] ?? ""; });
 }
 function bindOnce() {
@@ -3620,7 +3624,7 @@ function bindOnce() {
   if (ocs) ocs.addEventListener("click", async e => {
     e.target.disabled = true;
     const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? undefined : v; };
-    const payload = { price_diesel_dzd: num("#ocDiesel"), price_petrol_dzd: num("#ocPetrol"), price_lpg_dzd: num("#ocLpg"), consumption_diesel: num("#ocConsDiesel"), consumption_petrol: num("#ocConsPetrol"), consumption_lpg: num("#ocConsLpg"), daily_wage_dzd: num("#ocWage") };
+    const payload = { price_diesel_dzd: num("#ocDiesel"), price_petrol_dzd: num("#ocPetrol"), price_lpg_dzd: num("#ocLpg"), consumption_diesel: num("#ocConsDiesel"), consumption_petrol: num("#ocConsPetrol"), consumption_lpg: num("#ocConsLpg"), daily_wage_dzd: num("#ocWage"), commission_percent: num("#ocCommission") };
     Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
     try { const r = await api("/api/admin/calc-settings", { method: "POST", body: JSON.stringify(payload) }); cache.calc = r.settings || payload; toast("تم حفظ الإعدادات", true); }
     catch (err) { if (err.message !== "unauthorized") toast(err.message); }
