@@ -761,6 +761,17 @@ const server = http.createServer(async (req, res) => {
         message: "الهاتف يجب أن يكون رقم هاتف جزائري يبدأ بـ 05 أو 06 أو 07 ويتكون من 10 أرقام",
       }, origin || "*");
     }
+    // One number = one account. If this phone already has a registration,
+    // refuse and say so plainly instead of creating a duplicate driver
+    // (duplicates used to pile up in the dashboards and need hand cleanup
+    // every time). The website shows the returned message as-is.
+    if (listRegistrations().some((r) => r.phone === phone)) {
+      return sendJson(res, 409, {
+        ok: false,
+        error: "phone_already_registered",
+        message: "هذا الرقم مربوط بحساب آخر",
+      }, origin || "*");
+    }
     const files = {};
     for (const field of DOC_FIELDS) {
       const file = parsed.files[field];
