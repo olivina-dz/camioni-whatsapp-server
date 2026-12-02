@@ -791,9 +791,15 @@ const server = http.createServer(async (req, res) => {
     // refuse and say so plainly instead of creating a duplicate driver
     // (duplicates used to pile up in the dashboards and need hand cleanup
     // every time). The website shows the returned message as-is.
-    // No exceptions: the test number 0555895441 is blocked too — it is
-    // kept only as the number tests are run with, never re-registered.
-    if (listRegistrations().some((r) => r.phone === phone)) {
+    // EXCEPTION (user order 2026-12-02): the owner's own number 0561555300
+    // ONLY may repeat — it is his test number (register, test, delete).
+    // Every other number stays blocked, including the test number
+    // 0555895441, which is kept only as the number tests are run with.
+    const OWNER_EXEMPT_PHONES = new Set(["0561555300", "213561555300"]);
+    if (
+      !OWNER_EXEMPT_PHONES.has(phone) &&
+      listRegistrations().some((r) => r.phone === phone)
+    ) {
       return sendJson(res, 409, {
         ok: false,
         error: "phone_already_registered",
@@ -2038,12 +2044,12 @@ const server = http.createServer(async (req, res) => {
       // Without this skip the re-import below recreates its driver
       // every time a new registration triggers an import.
       const NEVER_SYNC_REGISTRATIONS = new Set(["REGF12E91A2", "REGF3BE54FA"]);
-      const OWNER_TEST_PHONES = new Set(["0561555300", "213561555300"]);
-      // The owner's own number is test-only: every registration on it is
-      // one of his own tests (REGF12E91A2, REG8D68355D, REG90666890,
-      // REGC73FBD96, REG3434662E, ...), so none of them may sync here.
-      // Deleting the driver alone does not help — the next import just
-      // resurfaces the next test registration on the same number.
+      // EXCEPTION (user order 2026-12-02): the owner's own number 0561555300
+      // is NO LONGER skipped — its registrations DO sync here, so he can
+      // test the full flow (register → review in this dashboard) and the
+      // test registration is deleted afterwards. The old phone skip
+      // (OWNER_TEST_PHONES) was removed; only the by-ID set above remains,
+      // and both of its IDs are already deleted from the server.
       // A registration is picked up when this dashboard still has work to
       // do for it — not only while its status is "pending". The other
       // dashboard (Muse) marks a registration "imported" as soon as it
@@ -2054,7 +2060,6 @@ const server = http.createServer(async (req, res) => {
       // already-attached document → skip, welcome only for a new driver.
       const pending = listRegistrations().filter((r) => {
         if (NEVER_SYNC_REGISTRATIONS.has(r.id)) return false;
-        if (OWNER_TEST_PHONES.has(r.phone)) return false;
         if (r.status === "pending") return true;
         if (r.status !== "imported") return false;
         const drv = db.drivers.find((d) => d.phone === r.phone);
