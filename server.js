@@ -2234,6 +2234,10 @@ const server = http.createServer(async (req, res) => {
     async function roadAlertWarnDrivers(db, alert) {
       const center = WILAYA_COORDS[alert.wilaya];
       if (!center) return { matched: 0, sent: 0 };
+      // Absolute-close gate (Muse parity): when «النشر التلقائي» is OFF,
+      // drivers are still matched and recorded as pending recipients, but
+      // NO WhatsApp warning is sent by any path.
+      const autoOff = (db.app_settings || {}).road_auto_publish === false;
       const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
       let matched = 0;
       let sent = 0;
@@ -2271,14 +2275,16 @@ const server = http.createServer(async (req, res) => {
         };
         alert.recipients = alert.recipients || [];
         alert.recipients.push(rec);
-        rec.send_attempts += 1;
-        try {
-          // eslint-disable-next-line no-await-in-loop
-          const r = await adminSendOne(db, driver.phone, body, null);
-          if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; rec.send_error = ""; sent += 1; }
-          else rec.send_error = r.error || "send_failed";
-        } catch (e) {
-          rec.send_error = String(e.message || "send_failed");
+        if (!autoOff) {
+          rec.send_attempts += 1;
+          try {
+            // eslint-disable-next-line no-await-in-loop
+            const r = await adminSendOne(db, driver.phone, body, null);
+            if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; rec.send_error = ""; sent += 1; }
+            else rec.send_error = r.error || "send_failed";
+          } catch (e) {
+            rec.send_error = String(e.message || "send_failed");
+          }
         }
       }
       alert.recipients_total = matched;
@@ -2286,6 +2292,8 @@ const server = http.createServer(async (req, res) => {
       return { matched, sent };
     }
     async function roadAlertOwnerCopy(db, alert) {
+      // Absolute-close gate (Muse parity): no owner WhatsApp copy while «النشر التلقائي» is OFF.
+      if ((db.app_settings || {}).road_auto_publish === false) return false;
       if (alert.owner_copy_sent_at) return false;
       // Weather alerts never get an owner WhatsApp copy (parity #8): the
       // owner is not woken for fog/rain/snow/ice/flood/wind. Driver warnings
@@ -2419,6 +2427,10 @@ const server = http.createServer(async (req, res) => {
         adminDbSave();
         return sendJson(res, 200, { ok: true, recipient: rec }, origin || "*");
       }
+      // Absolute-close gate (Muse parity): per-recipient send-now is blocked while «النشر التلقائي» is OFF — the recipient stays pending.
+      if ((db.app_settings || {}).road_auto_publish === false) {
+        return sendJson(res, 200, { ok: true, sent: false, blocked: "road_auto_publish_off", recipient: rec }, origin || "*");
+      }
       const kindLabel = ROAD_KIND_LABELS[alert.kind] || alert.kind;
       const firstName = String(rec.driver_name || "").split(/\s+/)[0] || rec.driver_name;
       const nearText = rec.distance_km === 0
@@ -2444,6 +2456,10 @@ const server = http.createServer(async (req, res) => {
     // come within range of an active alert. Only drivers with no recipient
     // row for the alert are messaged (deduped — one row per driver).
     if (req.method === "POST" && adminPath === "/scan-road-alerts") {
+      // Absolute-close gate (Muse parity): while «النشر التلقائي» is OFF,
+      // newly in-range drivers are still matched and recorded as pending
+      // recipients, but no warning is sent.
+      const autoOff = (db.app_settings || {}).road_auto_publish === false;
       let warned = 0;
       const nowIso = new Date().toISOString();
       for (const alert of db.road_alerts || []) {
@@ -2485,11 +2501,13 @@ const server = http.createServer(async (req, res) => {
             created_at: new Date().toISOString(),
           };
           alert.recipients.push(rec);
-          const r = await adminSendOne(db, driver.phone, body, null);
-          rec.send_attempts = 1;
-          if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; }
-          else rec.send_error = r.error || "send_failed";
-          warned += 1;
+          if (!autoOff) {
+            const r = await adminSendOne(db, driver.phone, body, null);
+            rec.send_attempts = 1;
+            if (r.sentVia) { rec.sent_at = new Date().toISOString(); rec.sent_via = r.sentVia; }
+            else rec.send_error = r.error || "send_failed";
+            warned += 1;
+          }
         }
         alert.recipients_total = alert.recipients.length;
         alert.recipients_sent = alert.recipients.filter((x) => x.sent_at).length;
