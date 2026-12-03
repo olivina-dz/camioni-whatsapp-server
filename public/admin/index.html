@@ -845,11 +845,16 @@ function driverMatchesSearch(d, q) {
   const a = normDigits(q);
   if (!a) return true;
   const digits = a.replace(/\D/g, "");
-  if (digits && String(d.id).includes(digits)) return true;
+  // Pure number equal to a driver ID matches that driver only (not 115, 150…).
+  if (digits && a === digits && String(d.id) === digits) return true;
   if (normDigits(d.name).includes(a) || normDigits(d.registered_name).includes(a)) return true;
   if (digits.length >= 2) {
     const qv = phoneVariants(q), pv = phoneVariants(d.phone);
-    if (qv.some(x => pv.some(y => y.includes(x)))) return true;
+    // Phone matches from the start of the number; a short fragment like "15"
+    // must not match every phone that merely contains those digits. Longer
+    // fragments (4+ digits) may also match inside the number.
+    if (qv.some(x => pv.some(y => y.startsWith(x)))) return true;
+    if (digits.length >= 4 && qv.some(x => pv.some(y => y.includes(x)))) return true;
   }
   return false;
 }
@@ -2380,7 +2385,12 @@ function openCustomerForm(c) {
 function renderDrivers() {
   const q = ($("#driverSearch").value || "").trim();
   const wf = $("#driverWilayaFilter").value;
+  // Searching by driver number alone shows exactly that driver, even when a
+  // wilaya filter was left set from an earlier search.
+  const qd = normDigits(q).replace(/\D/g, "");
+  const exactId = (qd && normDigits(q) === qd) ? cache.drivers.find(d => String(d.id) === qd) : null;
   const list = cache.drivers.filter(d => {
+    if (exactId) return d.id === exactId.id;
     if (wf && d.wilaya !== wf) return false;
     if (q && !driverMatchesSearch(d, q)) return false;
     return true;
