@@ -1270,8 +1270,8 @@ function docCardHtml(doc) {
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
     '<div class="meta">اسم صاحب الوثيقة: <b>' + esc(doc.holder_name || "—") + "</b></div>" +
-    '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
-    '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>' +
+    (doc.doc_type === "grey_card" ? "" : '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
+    '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>') +
     (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
     '<div class="meta">أُضيفت: ' + fmtDate(doc.created_at) + "</div>" +
     '<div class="doc-viewer" id="viewer-' + doc.id + '"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
@@ -2611,7 +2611,9 @@ function renderDocs() {
       '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>" +
       (licenceMismatch ? '<div class="alert-line">🔴 اسم رخصة السياقة لا يطابق اسم السائق المسجل — رخصة السياقة («' + esc(licenceName) + '») / السائق المسجل («' + esc(registeredName) + '»)</div>' : "") +
       (mismatch.length && !hasApprovedPoa ? '<div class="warn-line">⚠️ يحتاج توكيلاً — اسم صاحب الوثيقة يختلف عن اسم صاحب رخصة القيادة («' + esc(licenceName) + '»). الوثائق المختلفة: ' + mismatch.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " («" + esc(d.holder_name) + "»)").join("، ") + "</div>" : "") +
-      '<div class="doc-grid">' + g.docs.map(docCardHtml).join("") + "</div>" +
+      // Review queue shows PENDING documents only — an approved document leaves
+      // the queue at once and lives in the driver's file (ملفات السائقين).
+      '<div class="doc-grid">' + g.docs.filter(d => d.status === "pending").map(docCardHtml).join("") + "</div>" +
       '<div class="row" style="margin-top:14px"><select id="up-type-' + g.driverId + '" style="width:auto">' +
         Object.keys(DOC_LABELS).map(k => '<option value="' + k + '">' + DOC_LABELS[k] + "</option>").join("") +
       '</select><input type="file" id="up-file-' + g.driverId + '" style="width:auto" accept="image/*,.pdf">' +
@@ -2702,7 +2704,7 @@ function bindDocButtons() {
       await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved" }) });
       const doc = cache.documents.find(d => d.id === id);
       if (doc) doc.status = "approved";
-      toast("تم اعتماد الوثيقة", true);
+      toast("تم اعتماد الوثيقة وحفظها في ملف السائق", true);
       renderDocs();
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
@@ -2743,7 +2745,7 @@ function dfFileCardHtml(doc) {
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
     '<div class="holder-row"><label>اسم صاحب الوثيقة:</label><input type="text" class="holder-input" data-doc="' + doc.id + '" value="' + esc(doc.holder_name || "") + '" placeholder="اكتب الاسم كما هو في الوثيقة"><button class="btn-ghost btn-small holder-save" data-doc="' + doc.id + '">حفظ الاسم</button></div>' +
-    (exp ? '<div class="meta">تاريخ الانتهاء: <b>' + esc(exp) + "</b></div>" : "") +
+    (exp && doc.doc_type !== "grey_card" ? '<div class="meta">تاريخ الانتهاء: <b>' + esc(exp) + "</b></div>" : "") +
     '<div class="meta">أُضيفت: ' + fmtDate(doc.created_at) + "</div>" +
     '<div class="doc-viewer"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
     '<div class="zoom-row"><button class="df-zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="df-zoom-in" data-doc="' + doc.id + '">+</button><button class="df-zoom-reset" data-doc="' + doc.id + '"' + (z === 100 ? ' style="display:none"' : '') + '>إعادة الحجم الطبيعي</button></div>' +
@@ -3032,8 +3034,8 @@ function docCardHtml(doc) {
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
     '<div class="holder-row"><label>اسم صاحب الوثيقة:</label><input type="text" class="holder-input" data-doc="' + doc.id + '" value="' + esc(doc.holder_name || "") + '" placeholder="اكتب الاسم كما هو في الوثيقة"><button class="btn-ghost btn-small holder-save" data-doc="' + doc.id + '">حفظ الاسم</button></div>' +
-    '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
-    '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>' +
+    (doc.doc_type === "grey_card" ? "" : '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
+    '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>') +
     (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
     '<div class="meta">أُضيفت: ' + fmtDate(doc.created_at) + "</div>" +
     '<div class="doc-viewer" id="viewer-' + doc.id + '"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +

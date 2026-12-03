@@ -1797,7 +1797,8 @@ const server = http.createServer(async (req, res) => {
       let aiExpiresAt = "";
       let expiryFromAi = false;
       const givenExpiry = String(parsed.fields.expires_at || "").trim();
-      if (!givenExpiry && /^image\//.test(file.mime)) {
+      // Grey cards never expire: never read or store an expiry date for them.
+      if (docType !== "grey_card" && !givenExpiry && /^image\//.test(file.mime)) {
         aiExpiresAt = await readExpiryViaGemini(db, docType, file.mime, file.data.toString("base64"));
         if (aiExpiresAt) expiryFromAi = true;
       }
@@ -1813,7 +1814,7 @@ const server = http.createServer(async (req, res) => {
         mime_type: file.mime,
         status: "pending",
         holder_name: "",
-        expires_at: givenExpiry || aiExpiresAt,
+        expires_at: docType === "grey_card" ? "" : (givenExpiry || aiExpiresAt),
         note: "",
         created_at: new Date().toISOString(),
         reminder_sent_at: null,
@@ -1877,11 +1878,16 @@ const server = http.createServer(async (req, res) => {
           }
         }
       } else if (docIdMatch[2] === "expiry") {
-        const exp = String(body.expires_at || "").trim();
-        if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) {
-          return sendJson(res, 400, { ok: false, error: "invalid_date" }, origin || "*");
+        // Grey cards never expire: no expiry date is ever stored for them.
+        if (doc.doc_type === "grey_card") {
+          doc.expires_at = "";
+        } else {
+          const exp = String(body.expires_at || "").trim();
+          if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) {
+            return sendJson(res, 400, { ok: false, error: "invalid_date" }, origin || "*");
+          }
+          doc.expires_at = exp;
         }
-        doc.expires_at = exp;
       } else {
         // Holder name typed by the manager in the dashboard. The
         // licence-mismatch / توكيل check needs holder names, which the
