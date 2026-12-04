@@ -16,6 +16,9 @@
 //                      driver fields + document photos -> stored on disk and
 //                      forwarded to the owner on WhatsApp
 //   GET  /api/pending-registrations (header x-admin-key)
+//   GET  /api/all-registrations (header x-admin-key) — pending + imported,
+//                      so the other dashboard can sync registrations the
+//                      first importer already marked imported
 //   GET  /api/registrations/:id/file/:field (header x-admin-key)
 //   POST /api/registrations/:id/imported (header x-admin-key)
 //   /api/admin/* (header x-admin-key)
@@ -917,6 +920,48 @@ const server = http.createServer(async (req, res) => {
           ])
         ),
       }));
+    return sendJson(res, 200, { ok: true, count: regs.length, registrations: regs }, origin || "*");
+  }
+
+  // GET /api/all-registrations — EVERY stored registration (pending AND
+  // already marked imported), same shape as /api/pending-registrations
+  // plus each registration's status. The two dashboards share the single
+  // "imported" flag: whichever dashboard imports a registration first
+  // marks it imported, and from that moment the pending list hides it
+  // from the other dashboard forever — its driver and documents never
+  // arrived there (this is exactly how a real registration, Amir
+  // Boulbina's, reached admin.camioni.app but never the Muse
+  // dashboard). This endpoint lets a dashboard reconcile: it reads the
+  // imported registrations too and syncs whichever ones it still lacks
+  // (driver missing, or documents missing), deduping per piece on its
+  // side. It changes nothing on the server.
+  if (req.method === "GET" && url.pathname === "/api/all-registrations") {
+    const auth = checkAdminKey(req);
+    if (auth === "not_configured") {
+      return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+    }
+    if (auth !== "ok") {
+      return sendJson(res, 401, { ok: false, error: "unauthorized" }, origin || "*");
+    }
+    const regs = listRegistrations().map((r) => ({
+      id: r.id,
+      first_name: r.first_name,
+      last_name: r.last_name,
+      phone: r.phone,
+      vehicle_type: r.vehicle_type,
+      wilaya: r.wilaya,
+      commune: r.commune,
+      referral_code: r.referral_code,
+      own_referral_code: r.own_referral_code || null,
+      created_at: r.created_at,
+      status: r.status,
+      files: Object.fromEntries(
+        Object.entries(r.files || {}).map(([field, info]) => [
+          field,
+          { ...info, download: `/api/registrations/${r.id}/file/${field}` },
+        ])
+      ),
+    }));
     return sendJson(res, 200, { ok: true, count: regs.length, registrations: regs }, origin || "*");
   }
 
