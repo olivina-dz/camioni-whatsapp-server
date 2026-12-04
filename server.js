@@ -1796,6 +1796,16 @@ const server = http.createServer(async (req, res) => {
         if (body.free_months_total !== undefined) {
           driver.free_months_total = Number(body.free_months_total) || 0;
         }
+        if (body.referral_code !== undefined) {
+          const code = String(body.referral_code).trim().toUpperCase();
+          if (code && !/^CAM-[A-Z0-9]{6}$/.test(code)) {
+            return sendJson(res, 400, { ok: false, error: "invalid_referral_code" }, origin || "*");
+          }
+          if (code && db.drivers.some((d) => d.id !== id && d.referral_code === code)) {
+            return sendJson(res, 400, { ok: false, error: "duplicate_referral_code" }, origin || "*");
+          }
+          driver.referral_code = code;
+        }
         adminDbSave();
         return sendJson(res, 200, { ok: true, driver }, origin || "*");
       }
@@ -2177,6 +2187,13 @@ const server = http.createServer(async (req, res) => {
           });
         } else {
           skippedExisting += 1;
+          // Adopt the registration's own referral code for an existing
+          // driver: the code the driver was given (and shares) must be
+          // the one the dashboard credits. Only when no other driver
+          // already uses it.
+          if (reg.own_referral_code && !db.drivers.some((d) => d.id !== driver.id && d.referral_code === reg.own_referral_code)) {
+            driver.referral_code = reg.own_referral_code;
+          }
         }
         let attached = 0;
         for (const [field, info] of Object.entries(reg.files || {})) {
