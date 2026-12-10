@@ -772,9 +772,9 @@ html[data-theme="dark"] .theme-btn{color:#ffd98a}
 @media (max-width:1080px){.header-in{flex-wrap:wrap}}
 
 /* ---------- الشريط العلوي: أخبار وإعلانات متحركة ---------- */
-.tickerbar{overflow:hidden;padding-top:3px;padding-bottom:3px}
-.ticker-viewport{overflow:hidden}
-.ticker-track{display:inline-flex;white-space:nowrap;animation:tickmove 55s linear infinite;will-change:transform}
+.tickerbar{overflow:hidden;overflow:clip;contain:paint;max-width:100vw;padding-top:3px;padding-bottom:3px}
+.ticker-viewport{overflow:hidden;overflow:clip;contain:paint;position:relative;height:26px}
+.ticker-track{display:inline-flex;white-space:nowrap;animation:tickmove 55s linear infinite;will-change:transform;position:absolute;top:0;left:0}
 .ticker-set{display:inline-flex;align-items:center}
 .tick-item{display:inline-flex;align-items:center;direction:rtl;color:#dbe7f7;font-weight:700;padding-inline:4px}
 .tick-sep{display:inline-flex;align-items:center;margin-inline:38px;flex-shrink:0;color:var(--orange);font-weight:900;letter-spacing:.03em}
@@ -3441,16 +3441,62 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
       verifyBox.scrollIntoView({behavior: "smooth", block: "center"});
       setTimeout(function(){ if (otpDigits[0]) otpDigits[0].focus(); }, 350);
     }
-    function completeOrder(){
-      var ref = "KM-" + new Date().getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000);
+    var MSG_ORDER_FAIL = "تعذّر إرسال طلبك إلى المنصة الآن. تحقق من الاتصال واضغط «تأكيد وإرسال الطلب» مرة أخرى — بياناتك محفوظة كما هي.";
+    var MSG_ORDER_NOT_VERIFIED = "انتهت صلاحية رمز التأكيد. اطلب رمزاً جديداً ثم أكّد من جديد.";
+    var MSG_ORDER_TOO_MANY = "أرسلت طلبات كثيرة في وقت قصير — انتظر قليلاً ثم حاول مرة أخرى.";
+    var orderVerifiedPhone = "";
+    function orderPayload(){
+      var kg = weightKg();
+      if (kg === null) kg = weightKg1();
+      return {
+        customer_phone: intlPhone(val("oPhone")),
+        shipment_type: val("oCat"),
+        vehicle_type: val("oVeh"),
+        from_wilaya: val("oFromW"),
+        from_commune: val("oFromD"),
+        to_wilaya: val("oToW"),
+        to_commune: val("oToD"),
+        goods_description: val("oGoods"),
+        weight_kg: kg,
+        schedule_type: val("oWhen") === "لاحقاً" ? "later" : "now",
+        scheduled_date: val("oDate"),
+        time_slot: val("oPeriod"),
+        helpers_needed: parseInt(val("oHelpers"), 10) || 0
+      };
+    }
+    function showOrderSuccess(refText){
       var refEl = document.getElementById("orderRef");
-      if (refEl) refEl.textContent = ref;
+      if (refEl) refEl.textContent = refText;
       var sb = document.getElementById("orderSubmitBtn");
       if (sb) { sb.style.display = ""; sb.disabled = true; sb.textContent = "تم التأكيد ✓"; }
       if (verifyBox) verifyBox.hidden = true;
       var box = document.getElementById("orderSuccess");
       box.classList.add("show");
       box.scrollIntoView({behavior: "smooth", block: "center"});
+    }
+    function completeOrder(){
+      if (!CAMIONI_API_BASE) {
+        showOrderSuccess("KM-" + new Date().getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000));
+        return;
+      }
+      var cbtn = document.getElementById("otpConfirmBtn");
+      if (cbtn) cbtn.disabled = true;
+      apiPost("/api/orders", orderPayload()).then(function(r){
+        if (cbtn) cbtn.disabled = false;
+        if (r && r.ok && r.data && r.data.ok && r.data.order && r.data.order.id) {
+          showOrderSuccess("CM-" + r.data.order.id);
+          return;
+        }
+        var err = r && r.data ? String(r.data.error || "") : "";
+        if (err === "not_verified") { orderVerifiedPhone = ""; showOtpErr(MSG_ORDER_NOT_VERIFIED); }
+        else if (r && r.status === 429) { showOtpErr(MSG_ORDER_TOO_MANY); }
+        else { showOtpErr(MSG_ORDER_FAIL); }
+        if (verifyBox) verifyBox.hidden = false;
+      }).catch(function(){
+        if (cbtn) cbtn.disabled = false;
+        showOtpErr(MSG_ORDER_FAIL);
+        if (verifyBox) verifyBox.hidden = false;
+      });
     }
     function confirmOtp(){
       var code = otpDigits.map(function(d){ return d.value; }).join("");
@@ -3463,6 +3509,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
         return;
       }
       if (otpErr) otpErr.classList.remove("show");
+      if (orderVerifiedPhone && orderVerifiedPhone === intlPhone(val("oPhone"))) { completeOrder(); return; }
       if (!CAMIONI_API_BASE) { completeOrder(); return; }
       /* الخادم مضبوط: لا يكتمل الطلب إلا إذا أكّد الخادم الرمز (verified: true)،
          والزر معطّل أثناء الانتظار حتى لا يُرسل التحقق مرتين */
@@ -3471,7 +3518,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
       if (cbtn) cbtn.disabled = true;
       apiPost("/api/verify-code", {phone: intlPhone(val("oPhone")), code: code}).then(function(r){
         if (cbtn) cbtn.disabled = false;
-        if (r && r.ok && r.data && r.data.verified === true) { completeOrder(); return; }
+        if (r && r.ok && r.data && r.data.verified === true) { orderVerifiedPhone = intlPhone(val("oPhone")); completeOrder(); return; }
         showOtpErr(MSG_CODE_BAD);
         otpDigits.forEach(function(d){ d.classList.add("bad"); });
       }).catch(function(){
@@ -3592,6 +3639,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
     });
     var newBtn = document.getElementById("orderNew");
     if (newBtn) newBtn.addEventListener("click", function(){
+      orderVerifiedPhone = "";
       orderForm.reset();
       orderForm.querySelectorAll(".cat-chip.sel, .veh-opt.sel").forEach(function(c){ c.classList.remove("sel"); });
       var oc = document.getElementById("oCat"); if (oc) oc.value = "";
@@ -6860,5 +6908,3 @@ goTo(1,false);
 </script>
 </body>
 </html>
-
-<!-- v271 redeploy trigger 2026-12-07 10:20 CET -->
