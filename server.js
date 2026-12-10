@@ -144,6 +144,18 @@ const MAX_ATTEMPTS = 5;
 // phone (213...) -> { code, expiresAt, attempts, lastSentAt, sentAtList, burstResends }
 const codes = new Map();
 
+// ---- public customer orders (website "طلب جديد") ----
+// phone (213...) -> timestamp of the last successful /api/verify-code for
+// that phone. Set ONLY server-side by verify-code on a correct code; the
+// public POST /api/orders accepts an order only while this is recent.
+// A verification stays good for one 15-minute window (not consumed, so a
+// failed POST can be retried without asking the customer for a new code).
+const verifiedPhones = new Map();
+const ORDER_VERIFIED_TTL_MS = 15 * 60 * 1000;
+// phone (213...) -> [timestamps] of public orders, for the per-phone limit.
+const publicOrderSends = new Map();
+const MAX_PUBLIC_ORDERS_PER_HOUR = 5;
+
 function normalizePhone(input) {
   if (typeof input !== "string") return null;
   let p = input.replace(/[\s\-()]/g, "");
@@ -638,6 +650,9 @@ const server = http.createServer(async (req, res) => {
       crypto.timingSafeEqual(Buffer.from(entry.code), Buffer.from(code));
     if (match) {
       codes.delete(phone);
+      // Record the verification server-side: the public order endpoint
+      // trusts ONLY this record, never anything the browser claims.
+      verifiedPhones.set(phone, Date.now());
       return sendJson(res, 200, { verified: true }, origin || "*");
     }
     return sendJson(res, 200, { verified: false, error: "wrong_code", attemptsLeft: MAX_ATTEMPTS - entry.attempts }, origin || "*");
@@ -4084,6 +4099,73 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { ok: false, error: "admin_not_found" }, origin || "*");
   }
 
+  // ---- public customer order (website "طلب جديد") ----
+  // POST /api/orders { customer_phone, shipment_type, from_wilaya,
+  //   to_wilaya, ... } -> { ok: true, order }. No admin key, and no
+  // client-side flag is trusted: the ONLY gate is a WhatsApp code this
+  // server verified for the same phone in the last 15 minutes (see
+  // verifiedPhones above). Same order shape/validation as the admin
+  // POST /api/admin/orders, status "new". Rate-limited to 5 orders per
+  // phone per hour. The website form collects no customer name, so
+  // customer_name falls back to the customer's own phone number — the
+  // only identifier he gave — never an invented name.
+  // NOTE: this lives AFTER the admin block on purpose — adminDbLoad()
+  // reads `let adminDb`, which is only initialised once the request
+  // handler reaches the admin declarations above; a route placed before
+  // them would crash on the temporal dead zone.
+  if (req.method === "POST" && url.pathname === "/api/orders") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+    }
+    const phoneIntl = normalizePhone(body.customer_phone);
+    const phone = phoneIntl ? normalizeLocalPhone(phoneIntl) : null;
+    const fromWilaya = String(body.from_wilaya || "").trim();
+    const toWilaya = String(body.to_wilaya || "").trim();
+    const shipmentType = String(body.shipment_type || "").trim();
+    if (!phone || !fromWilaya || !toWilaya || !shipmentType) {
+      return sendJson(res, 400, { ok: false, error: "invalid_input" }, origin || "*");
+    }
+    const verifiedAt = verifiedPhones.get(phoneIntl);
+    if (!verifiedAt || Date.now() - verifiedAt > ORDER_VERIFIED_TTL_MS) {
+      return sendJson(res, 403, { ok: false, error: "not_verified" }, origin || "*");
+    }
+    const nowMs = Date.now();
+    const recentSends = (publicOrderSends.get(phoneIntl) || []).filter((t) => nowMs - t < 60 * 60 * 1000);
+    if (recentSends.length >= MAX_PUBLIC_ORDERS_PER_HOUR) {
+      return sendJson(res, 429, { ok: false, error: "too_many_requests" }, origin || "*");
+    }
+    const db = adminDbLoad();
+    if (!db) {
+      return sendJson(res, 503, { ok: false, error: "admin_not_seeded" }, origin || "*");
+    }
+    const customerName = String(body.customer_name || "").trim() || phone;
+    const now = new Date().toISOString();
+    const order = {
+      id: adminNextId(db, "order"), customer_name: customerName, customer_phone: phone,
+      shipment_type: shipmentType, vehicle_type: String(body.vehicle_type || "").trim(),
+      from_wilaya: fromWilaya, from_commune: String(body.from_commune || "").trim(),
+      to_wilaya: toWilaya, to_commune: String(body.to_commune || "").trim(),
+      goods_description: String(body.goods_description || "").trim(),
+      weight_kg: body.weight_kg == null || body.weight_kg === "" ? null : Number(body.weight_kg),
+      schedule_type: body.schedule_type === "later" ? "later" : "now",
+      scheduled_date: String(body.scheduled_date || "").trim(),
+      time_slot: String(body.time_slot || "").trim(),
+      helpers_needed: Number(body.helpers_needed) || 0,
+      status: "new", driver_id: null, price_dzd: null,
+      delivery_code: String(1000 + Math.floor(Math.random() * 9000)),
+      notes: String(body.notes || "").trim(), created_at: now, updated_at: now,
+    };
+    db.orders.push(order);
+    adminDbSave();
+    recentSends.push(nowMs);
+    publicOrderSends.set(phoneIntl, recentSends);
+    console.log(`Public order ${order.id} created for ${phone} (${shipmentType} ${fromWilaya} -> ${toWilaya})`);
+    return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
+  }
+
   // Static sites, chosen by Host: admin.camioni.app serves the standalone
   // admin dashboard (public/admin/); camioni.tech serves the driver
   // registration page (public/driver/); every other host serves the
@@ -4107,6 +4189,14 @@ setInterval(() => {
   const now = Date.now();
   for (const [phone, entry] of codes) {
     if (now > entry.expiresAt) codes.delete(phone);
+  }
+  for (const [phone, at] of verifiedPhones) {
+    if (now - at > ORDER_VERIFIED_TTL_MS) verifiedPhones.delete(phone);
+  }
+  for (const [phone, list] of publicOrderSends) {
+    const kept = list.filter((t) => now - t < 60 * 60 * 1000);
+    if (kept.length) publicOrderSends.set(phone, kept);
+    else publicOrderSends.delete(phone);
   }
 }, 5 * 60 * 1000).unref();
 
