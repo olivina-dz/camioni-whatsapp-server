@@ -814,16 +814,9 @@ const server = http.createServer(async (req, res) => {
     // Every other number stays blocked, including the test number
     // 0555895441, which is kept only as the number tests are run with.
     const OWNER_EXEMPT_PHONES = new Set(["0561555300", "213561555300"]);
-    if (
-      !OWNER_EXEMPT_PHONES.has(phone) &&
-      listRegistrations().some((r) => r.phone === phone)
-    ) {
-      return sendJson(res, 409, {
-        ok: false,
-        error: "phone_already_registered",
-        message: "هذا الرقم مربوط بحساب آخر",
-      }, origin || "*");
-    }
+    const existingReg = OWNER_EXEMPT_PHONES.has(phone)
+      ? null
+      : listRegistrations().find((r) => r.phone === phone) || null;
     const files = {};
     for (const field of DOC_FIELDS) {
       const file = parsed.files[field];
@@ -838,6 +831,47 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { ok: false, error: "file_too_large", field, message: "حجم الملف يتجاوز 10MB" }, origin || "*");
       }
       files[field] = file;
+    }
+    // A driver who first registered without documents (#/register) must be
+    // able to come back and upload them with the SAME number. The old
+    // blanket duplicate refusal rejected exactly that upload with
+    // «هذا الرقم مربوط بحساب آخر», so his documents never reached the
+    // server (Abdessalam Meddi, 2026-12-11). Merge the files into his
+    // existing registration instead; refuse only a repeat with no files.
+    if (existingReg) {
+      if (!Object.keys(files).length) {
+        return sendJson(res, 409, {
+          ok: false,
+          error: "phone_already_registered",
+          message: "هذا الرقم مربوط بحساب آخر",
+        }, origin || "*");
+      }
+      const dir = path.join(UPLOADS_DIR, existingReg.id);
+      fs.mkdirSync(dir, { recursive: true });
+      existingReg.files = existingReg.files || {};
+      for (const [field, file] of Object.entries(files)) {
+        const storedName = field + safeExt(file.filename, file.mime);
+        fs.writeFileSync(path.join(dir, storedName), file.data);
+        existingReg.files[field] = {
+          fileName: storedName,
+          originalName: file.filename,
+          mime: file.mime,
+          size: file.data.length,
+        };
+      }
+      existingReg.vehicle_type = String(f.vehicle_type).trim() || existingReg.vehicle_type;
+      existingReg.wilaya = String(f.wilaya).trim() || existingReg.wilaya;
+      existingReg.commune = String(f.commune).trim() || existingReg.commune;
+      existingReg.status = "pending";
+      fs.writeFileSync(path.join(dir, "registration.json"), JSON.stringify(existingReg, null, 2));
+      console.log(`Driver registration ${existingReg.id} updated with ${Object.keys(files).length} files`);
+      return sendJson(res, 200, {
+        ok: true,
+        registrationId: existingReg.id,
+        own_referral_code: existingReg.own_referral_code || null,
+        files: Object.keys(existingReg.files),
+        updated: true,
+      }, origin || "*");
     }
     const registrationId = "REG" + crypto.randomBytes(4).toString("hex").toUpperCase();
     // The driver's OWN referral code is created here, at registration time,
