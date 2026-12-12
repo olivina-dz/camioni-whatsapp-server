@@ -218,7 +218,52 @@ const STATIC_MIME = {
 // maps to <dir>/index.html. Returns true when the request was answered
 // (file found or plain 404), false when the path escapes the directory
 // (path traversal) so the caller can answer with its own 404.
+// Link-preview crawlers (WhatsApp, Facebook, X, Telegram…) get a tiny
+// OG-only page instead of the 7 MB single-file app: their fetchers abort
+// on huge HTML and fall back to a bare-domain preview with no image.
+// Search engines are deliberately excluded so indexing keeps the real page.
+// The stub's script sends any real browser to /?app=1, which serves the app.
+const PREVIEW_CRAWLERS = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|redditbot/i;
+const PREVIEW_STUB = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق</title>
+<meta name="description" content="كاميوني Camioni — منصة جزائرية للنقل والشحن. اطلب نقل بضاعتك مباشرة من الموقع بدون تحميل التطبيق، عبر 69 ولاية وبكل أنواع المركبات حتى 60 طن." />
+<meta property="og:title" content="كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق" />
+<meta property="og:description" content="كاميوني Camioni — منصة جزائرية للنقل والشحن. اطلب نقل بضاعتك مباشرة من الموقع بدون تحميل التطبيق، عبر 69 ولاية وبكل أنواع المركبات حتى 60 طن." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://camioni.app/" />
+<meta property="og:image" content="https://camioni.app/assets/og-image.jpg" />
+<meta property="og:image:secure_url" content="https://camioni.app/assets/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:site_name" content="كاميوني Camioni" />
+<meta property="og:locale" content="ar_DZ" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق" />
+<meta name="twitter:description" content="كاميوني Camioni — منصة جزائرية للنقل والشحن. اطلب نقل بضاعتك مباشرة من الموقع بدون تحميل التطبيق، عبر 69 ولاية وبكل أنواع المركبات حتى 60 طن." />
+<meta name="twitter:image" content="https://camioni.app/assets/og-image.jpg" />
+<link rel="canonical" href="https://camioni.app/" />
+<script>location.replace("/?app=1");</script>
+</head>
+<body><a href="/?app=1">كاميوني Camioni</a></body>
+</html>`;
+
 function sendStatic(req, res, baseDir, pathname) {
+  if (
+    pathname === "/" &&
+    PREVIEW_CRAWLERS.test(req.headers["user-agent"] || "") &&
+    !/[?&]app=/.test(req.url || "")
+  ) {
+    res.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Length": Buffer.byteLength(PREVIEW_STUB),
+    });
+    res.end(PREVIEW_STUB);
+    return true;
+  }
   let rel;
   try {
     rel = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
