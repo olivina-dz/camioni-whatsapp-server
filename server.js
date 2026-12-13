@@ -223,8 +223,14 @@ const STATIC_MIME = {
 // on huge HTML and fall back to a bare-domain preview with no image.
 // Search engines are deliberately excluded so indexing keeps the real page.
 // The stub's script sends any real browser to /?app=1, which serves the app.
-const PREVIEW_CRAWLERS = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|redditbot/i;
-const PREVIEW_STUB = `<!DOCTYPE html>
+const PREVIEW_CRAWLERS = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|redditbot|SkypeUriPreview|Viber/i;
+function previewStub(reqUrl) {
+  // Echo the requested URL in og:url: Meta canonicalizes previews to
+  // og:url, and the bare camioni.app preview cached before this fix
+  // would otherwise swallow fresh cache-busted URLs too.
+  const safe = String(reqUrl || "/").replace(/["<>]/g, "");
+  const canonical = "https://camioni.app" + (safe.startsWith("/") ? safe : "/");
+  return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
@@ -233,7 +239,7 @@ const PREVIEW_STUB = `<!DOCTYPE html>
 <meta property="og:title" content="كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق" />
 <meta property="og:description" content="كاميوني Camioni — منصة جزائرية للنقل والشحن. اطلب نقل بضاعتك مباشرة من الموقع بدون تحميل التطبيق، عبر 69 ولاية وبكل أنواع المركبات حتى 60 طن." />
 <meta property="og:type" content="website" />
-<meta property="og:url" content="https://camioni.app/" />
+<meta property="og:url" content="${canonical}" />
 <meta property="og:image" content="https://camioni.app/assets/og-image.jpg" />
 <meta property="og:image:secure_url" content="https://camioni.app/assets/og-image.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -245,11 +251,12 @@ const PREVIEW_STUB = `<!DOCTYPE html>
 <meta name="twitter:title" content="كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق" />
 <meta name="twitter:description" content="كاميوني Camioni — منصة جزائرية للنقل والشحن. اطلب نقل بضاعتك مباشرة من الموقع بدون تحميل التطبيق، عبر 69 ولاية وبكل أنواع المركبات حتى 60 طن." />
 <meta name="twitter:image" content="https://camioni.app/assets/og-image.jpg" />
-<link rel="canonical" href="https://camioni.app/" />
+<link rel="canonical" href="${canonical}" />
 <script>location.replace("/?app=1");</script>
 </head>
 <body><a href="/?app=1">كاميوني Camioni</a></body>
 </html>`;
+}
 
 function sendStatic(req, res, baseDir, pathname) {
   if (
@@ -257,12 +264,17 @@ function sendStatic(req, res, baseDir, pathname) {
     PREVIEW_CRAWLERS.test(req.headers["user-agent"] || "") &&
     !/[?&]app=/.test(req.url || "")
   ) {
+    console.log("[preview-crawler]", req.method, req.url, "|", req.headers["user-agent"]);
+    const stub = previewStub(req.url);
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Length": Buffer.byteLength(PREVIEW_STUB),
+      "Content-Length": Buffer.byteLength(stub),
     });
-    res.end(PREVIEW_STUB);
+    res.end(stub);
     return true;
+  }
+  if (pathname === "/" && /bot|crawl|spider|preview|fetch|whatsapp|facebook|meta/i.test(req.headers["user-agent"] || "")) {
+    console.log("[root-bot-like]", req.method, req.url, "|", req.headers["user-agent"]);
   }
   let rel;
   try {
