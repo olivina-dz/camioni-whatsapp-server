@@ -726,6 +726,10 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-share-alt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .drv-share-alt[hidden]{display:none}
 .drv-ref-bonus{display:none;background:#e9f9f0;border:1.5px solid #9fe0ba;color:#0d6e38;border-radius:12px;padding:11px 14px;font-weight:800;font-size:.93rem;margin:12px auto 0;max-width:420px;text-align:center}
+.drv-ref-link{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px auto 4px;max-width:420px}
+.drv-ref-link input{border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:1rem;background:#fff;color:var(--ink);min-height:50px;text-align:center;letter-spacing:.14em;font-weight:800;max-width:220px;width:100%}
+.drv-ref-link input:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)}
+html[data-theme="dark"] .drv-ref-link input{background:#0d1522;color:var(--ink)}
 .drv-ref-bonus.show{display:block}
 html[data-theme="dark"] .drv-box{background:#111e31}
 html[data-theme="dark"] .drv-box h3,html[data-theme="dark"] .drv-doc .t b{color:#f2f6fc}
@@ -2995,12 +2999,6 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
         <select id="dVehicle"><option value="">— اختر نوع مركبتك —</option></select>
         <span class="err">اختر نوع المركبة من فضلك.</span>
       </div>
-      <div class="field" id="df-referral">
-        <label for="dReferral">رمز الإحالة — إن دعاك سائق آخر (اختياري)</label>
-        <input type="text" id="dReferral" autocomplete="off" dir="ltr" placeholder="CAM-K43TY3" style="text-align:center;letter-spacing:.14em;font-weight:800" />
-        <span class="hint">أدخل رمز السائق الذي دعاك فقط: كل سائق له رمز إحالة عشوائي مختلف خاص به وحده، وهذا الرمز يربط تسجيلك به.</span>
-        <span class="err">صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد.</span>
-      </div>
       <label class="drv-declare" id="dd-car">
         <input type="checkbox" id="dHasCar" />
         <span>نعم، لديّ مركبة</span>
@@ -3053,6 +3051,15 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
       <h3 style="margin:0 0 6px;padding:0">تم إرسال ملفك بنجاح</h3>
       <p style="color:var(--muted);margin:0 auto 6px;max-width:400px">أهلاً بك في كاميوني! وصل ملفك إلى فريقنا وهو الآن بانتظار المراجعة. إذا كانت وثائقك سليمة سنعتمد حسابك ويُفتح لك مباشرة، ويصلك إشعار بذلك على واتساب.</p>
       <div class="drv-ref-bonus" id="drvRefBonus">✓ سجّلت برمز إحالة: رُبط تسجيلك بالسائق الذي دعاك — وعندما تُكمل أنت 5 رحلات ناجحة يحصل هو على شهر مجاني (0% عمولة).</div>
+      <div class="drv-ref-link" id="drvRefLink" hidden>
+        <div class="drv-ref-label">إن دعاك سائق آخر — رمز إحالته (اختياري)</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+          <input type="text" id="drvRefInput" autocomplete="off" dir="ltr" placeholder="CAM-K43TY3" />
+          <button type="button" class="btn btn-orange btn-sm" id="drvRefLinkBtn">ربط تسجيلي به</button>
+        </div>
+        <span class="hint">أدخل رمز السائق الذي دعاك فقط: كل سائق له رمز إحالة عشوائي مختلف خاص به وحده، وهذا الرمز يربط تسجيلك به.</span>
+        <p class="drv-line-err" id="drvRefLinkErr"></p>
+      </div>
       <div class="drv-ref">
         <div class="drv-ref-label">رمز الإحالة الخاص بك</div>
         <div class="drv-ref-code" id="drvOwnCode" dir="ltr" hidden></div>
@@ -5987,10 +5994,10 @@ goTo(1,false);
    3) الوثائق الخمس بالكاميرا (رخصة السياقة الوجهان، البطاقة الرمادية،
       التأمين، الفحص التقني)، ثم إرسال الملف كاملاً إلى /api/driver-register
       ليصل إلى لوحة التحكم مصنّفاً بولاية السائق بانتظار المراجعة والاعتماد.
-   الإحالة: حقل اختياري واحد «رمز الإحالة» في المرحلة 1 — رمز السائق الذي دعا
-   المسجِّل (صيغة CAM-XXXXXX). يُرسل مع الملف في حقل referral_code إلى
-   /api/driver-register، فيربط الخادم/لوحة التحكم المسجِّل بصاحب الرمز
-   (referredById) عند التسجيل فقط. رمز كل سائق يولّده الخادم عشوائياً وفريداً
+   الإحالة (قرار المالك 2026-12-15): لا حقل إحالة في المرحلة 1. رمز السائق
+   الذي دعا المسجِّل (صيغة CAM-XXXXXX) يُدخل في المرحلة 4، بعد إرسال
+   الوثائق، فيرسله الموقع إلى /api/referral-link فيربط الخادم المسجِّل
+   بصاحب الرمز (referredById). رمز كل سائق يولّده الخادم عشوائياً وفريداً
    (لا يولّد الموقع أي رمز ولا يعرض إلا ما يعيده الخادم). توقيت الشهر المجاني
    شأن لوحة التحكم وحدها — يُمنح للمرسِل بعد إتمام المدعو 5 رحلات ناجحة —
    فلا يوجد في الموقع أي منطق لمنح الشهر المجاني. */
@@ -6010,6 +6017,7 @@ goTo(1,false);
     "رمز الإحالة الخاص بك":"Votre code de parrainage",
     "يصلك رمز الإحالة الخاص بك في إشعار واتساب عند اعتماد حسابك — رمز خاص بك وحدك، مختلف عن رمز أي سائق آخر.":"Votre code de parrainage vous parviendra dans la notification WhatsApp lors de la validation de votre compte — un code qui vous est propre, différent de celui de tout autre chauffeur.",
     "شاركه مع سائق آخر: عندما يُكمل 5 رحلات ناجحة تحصل أنت على شهر مجاني إضافي (0% عمولة). الرمز صالح لخمسة سائقين كحد أقصى.":"Partagez-le avec un autre chauffeur : lorsqu'il réalise 5 transports réussis, vous obtenez un mois gratuit (0 % de commission).",
+    "إن دعاك سائق آخر — رمز إحالته (اختياري)":"Code de parrainage — si un autre chauffeur vous a invité (facultatif)","ربط تسجيلي به":"Lier mon inscription","هذا رمزك أنت — أدخل رمز السائق الذي دعاك.":"C'est votre propre code — saisissez le code du chauffeur qui vous a invité.","تعذّر الربط — تأكد من الرمز وحاول مرة أخرى.":"Liaison impossible — vérifiez le code et réessayez.","أدخل الرمز في المرحلة الأخيرة من تسجيلك، بعد إرسال وثائقك: هذا الرمز يربط تسجيلك بي، وعندما تُكمل أنت 5 رحلات ناجحة أحصل أنا على شهر مجاني بدون عمولة (0%).":"Saisis le code à la dernière étape de ton inscription, après l'envoi de tes documents : ce code relie ton inscription à la mienne, et lorsque tu auras réalisé 5 transports réussis, j'obtiendrai un mois gratuit sans commission (0 %).",
     "مشاركة رمز الإحالة":"Partager le code de parrainage","نسخ الرسالة":"Copier le message","تم النسخ ✓":"Copié ✓",
     "واتساب":"WhatsApp","رسالة SMS":"Par SMS",
     "أدعوك للتسجيل كسائق في كاميوني — منصة نقل البضائع في الجزائر. استخدم رمز الإحالة الخاص بي عند التسجيل:":"Je t'invite à t'inscrire comme chauffeur sur Camioni — la plateforme de transport de marchandises en Algérie. Utilise mon code de parrainage lors de ton inscription :",
@@ -6057,6 +6065,7 @@ goTo(1,false);
     "رمز الإحالة الخاص بك":"Your referral code",
     "يصلك رمز الإحالة الخاص بك في إشعار واتساب عند اعتماد حسابك — رمز خاص بك وحدك، مختلف عن رمز أي سائق آخر.":"Your referral code will reach you in the WhatsApp notification when your account is approved — a code that is yours alone, different from every other driver's code.",
     "شاركه مع سائق آخر: عندما يُكمل 5 رحلات ناجحة تحصل أنت على شهر مجاني إضافي (0% عمولة). الرمز صالح لخمسة سائقين كحد أقصى.":"Share it with another driver: when they complete 5 successful trips, you get a free month (0% commission).",
+    "إن دعاك سائق آخر — رمز إحالته (اختياري)":"Referral code — if another driver invited you (optional)","ربط تسجيلي به":"Link my registration","هذا رمزك أنت — أدخل رمز السائق الذي دعاك.":"That is your own code — enter the code of the driver who invited you.","تعذّر الربط — تأكد من الرمز وحاول مرة أخرى.":"Could not link — check the code and try again.","أدخل الرمز في المرحلة الأخيرة من تسجيلك، بعد إرسال وثائقك: هذا الرمز يربط تسجيلك بي، وعندما تُكمل أنت 5 رحلات ناجحة أحصل أنا على شهر مجاني بدون عمولة (0%).":"Enter the code at the last step of your registration, after sending your documents: this code links your registration to me, and when you complete 5 successful trips, I get a free month with no commission (0%).",
     "مشاركة رمز الإحالة":"Share referral code","نسخ الرسالة":"Copy message","تم النسخ ✓":"Copied ✓",
     "واتساب":"WhatsApp","رسالة SMS":"By SMS",
     "أدعوك للتسجيل كسائق في كاميوني — منصة نقل البضائع في الجزائر. استخدم رمز الإحالة الخاص بي عند التسجيل:":"I invite you to register as a driver on Camioni — the freight transport platform in Algeria. Use my referral code when you register:",
@@ -6224,7 +6233,7 @@ goTo(1,false);
   var shownOwnCode = "";
   function referralShareText(code){
     return T("أدعوك للتسجيل كسائق في كاميوني — منصة نقل البضائع في الجزائر. استخدم رمز الإحالة الخاص بي عند التسجيل:") + " " + code + "\n" +
-      T("أدخل الرمز في خانة «رمز الإحالة» عند تسجيلك: هذا الرمز يربط تسجيلك بي، وعندما تُكمل أنت 5 رحلات ناجحة أحصل أنا على شهر مجاني بدون عمولة (0%).") + "\n" +
+      T("أدخل الرمز في المرحلة الأخيرة من تسجيلك، بعد إرسال وثائقك: هذا الرمز يربط تسجيلك بي، وعندما تُكمل أنت 5 رحلات ناجحة أحصل أنا على شهر مجاني بدون عمولة (0%).") + "\n" +
       T("سجّل الآن من موقع المنصة:") + " https://camioni.app";
   }
   function showSuccess(r){
@@ -6242,8 +6251,34 @@ goTo(1,false);
       $("drvShareSms").href = "sms:?&body=" + msg;
     }
     $("drvRefBonus").classList.toggle("show", !!driver.referredBy);
+    /* رمز الداعي يُدخل هنا في المرحلة 4 (قرار المالك 2026-12-15): لا حقل
+       إحالة في المرحلة 1؛ بعد إرسال الوثائق يظهر رمزه الخاص، ومن دعاه
+       سائق آخر يدخل رمز داعيه هنا فيربطه الخادم به. */
+    $("drvRefLink").hidden = !!driver.referredBy || !API;
     goPane(4);
   }
+  var refLinkBtn = $("drvRefLinkBtn");
+  refLinkBtn.addEventListener("click", function(){
+    var errEl = $("drvRefLinkErr");
+    var code = normReferralCode($("drvRefInput").value);
+    if (!/^CAM-[A-Z0-9]{6}$/.test(code)) { errEl.textContent = T("صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد."); return; }
+    if (shownOwnCode && code === shownOwnCode) { errEl.textContent = T("هذا رمزك أنت — أدخل رمز السائق الذي دعاك."); return; }
+    errEl.textContent = "";
+    refLinkBtn.disabled = true;
+    apiPost("/api/referral-link", {phone: driver.phoneIntl, code: code}).then(function(r){
+      refLinkBtn.disabled = false;
+      if (r && r.ok) {
+        driver.referredBy = code;
+        $("drvRefBonus").classList.add("show");
+        $("drvRefLink").hidden = true;
+        return;
+      }
+      errEl.textContent = (r && r.message) ? r.message : T("تعذّر الربط — تأكد من الرمز وحاول مرة أخرى.");
+    }).catch(function(){
+      refLinkBtn.disabled = false;
+      errEl.textContent = T("تعذّر الربط — تأكد من الرمز وحاول مرة أخرى.");
+    });
+  });
   var shareBtn = $("drvShareCode");
   shareBtn.addEventListener("click", function(){
     if (!shownOwnCode) return;
@@ -6353,9 +6388,6 @@ goTo(1,false);
     chk("df-wilaya", $("dWilaya"), !!$("dWilaya").value);
     chk("df-commune", $("dCommune"), !!$("dCommune").value);
     chk("df-vehicle", $("dVehicle"), !!$("dVehicle").value);
-    /* رمز الإحالة اختياري: فارغ = بلا داعٍ، وإلا يجب أن يطابق صيغة CAM-XXXXXX */
-    var refRaw = normReferralCode($("dReferral").value);
-    chk("df-referral", $("dReferral"), refRaw === "" || /^CAM-[A-Z0-9]{6}$/.test(refRaw));
     [["dHasCar", "dd-car"], ["dHasLic", "dd-lic"], ["dTerms", "dd-terms"]].forEach(function(pair){
       var c = $(pair[0]);
       var bad = !c.checked;
@@ -6377,7 +6409,7 @@ goTo(1,false);
       wilaya: $("dWilaya").value.split(" - ").slice(1).join(" - "),
       commune: $("dCommune").value,
       vehicle: $("dVehicle").value,
-      referredBy: refRaw
+      referredBy: ""
     };
     hideLineErr(sendErr);
     if (!API) { showSent(); return; }
@@ -6395,7 +6427,7 @@ goTo(1,false);
     });
   });
   /* إزالة حالة الخطأ عند التصحيح */
-  [["dLast", "df-last"], ["dFirst", "df-first"], ["dPhone", "df-phone"], ["dWilaya", "df-wilaya"], ["dCommune", "df-commune"], ["dVehicle", "df-vehicle"], ["dReferral", "df-referral"]].forEach(function(pair){
+  [["dLast", "df-last"], ["dFirst", "df-first"], ["dPhone", "df-phone"], ["dWilaya", "df-wilaya"], ["dCommune", "df-commune"], ["dVehicle", "df-vehicle"]].forEach(function(pair){
     var el = $(pair[0]);
     if (!el) return;
     var clear = function(){ setInvalid(pair[1], false); hideLineErr(sendErr); };
@@ -6579,8 +6611,8 @@ goTo(1,false);
     fd.append("vehicle_type", driver.vehicle);
     fd.append("wilaya", driver.wilaya);
     fd.append("commune", driver.commune);
-    /* الإحالة: referral_code = رمز السائق الذي دعا هذا المسجِّل (فارغ إن لم
-       يدعُه أحد) — يربط الخادم المسجِّل بصاحب الرمز عند التسجيل فقط، ومنح
+    /* الإحالة: referral_code يُرسل فارغاً — رمز الداعي يُدخل في المرحلة 4
+       بعد الإرسال عبر /api/referral-link (قرار المالك 2026-12-15)، ومنح
        الشهر المجاني لاحقاً (بعد 5 رحلات ناجحة) شأن لوحة التحكم، لا الموقع. */
     fd.append("referral_code", driver.referredBy || "");
     fd.append("referred_by", driver.referredBy || "");
