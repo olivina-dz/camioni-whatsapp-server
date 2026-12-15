@@ -3010,6 +3010,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
         <span>نعم، لديّ رخصة قيادة صالحة لمدة سنتين على الأقل</span>
       </label>
       <p class="drv-line-err" id="drvSendErr" style="margin:0 0 10px"></p>
+      <p class="drv-returning" id="drvReturning" style="display:none;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#e8f7ee;color:#146c2e;font-weight:700;font-size:.92rem;text-align:center"></p>
       <button type="submit" class="btn btn-orange drv-wide" id="drvRegisterBtn">سجّل الآن</button>
       <div class="drv-terms-row" id="dd-terms">
         <input type="checkbox" id="dTerms" />
@@ -6295,6 +6296,42 @@ goTo(1,false);
   /* ---------- المرحلة 1: البيانات ---------- */
   var driver = {};
   var sendErr = $("drvSendErr");
+  /* السائق العائد بلا وثائق: كي يدخل رقمو نتعرفو عليه، نرحبو بيه
+     ونعمرولو بياناتو من تسجيلو الأول، ويروح يكمل وثائقو برك. */
+  var returningBox = $("drvReturning");
+  var lastCheckedPhone = "";
+  function checkReturningDriver(){
+    var local = normDigits($("dPhone").value);
+    if (!/^0[567]\d{8}$/.test(local) || local === lastCheckedPhone) return;
+    lastCheckedPhone = local;
+    apiPost("/api/driver-check", {phone: intlPhone($("dPhone").value)}).then(function(r){
+      if (!r || !r.ok) return;
+      if (r.state === "returning_no_docs" && r.driver) {
+        var d = r.driver;
+        if (d.first) $("dFirst").value = d.first;
+        if (d.last) $("dLast").value = d.last;
+        if (d.vehicle) $("dVehicle").value = d.vehicle;
+        if (d.wilaya) {
+          var wsel = $("dWilaya");
+          for (var i = 0; i < wsel.options.length; i++) {
+            if (wsel.options[i].value.split(" - ").slice(1).join(" - ") === d.wilaya) { wsel.value = wsel.options[i].value; break; }
+          }
+          wsel.dispatchEvent(new Event("change", {bubbles: true}));
+          if (d.commune) $("dCommune").value = d.commune;
+        }
+        returningBox.textContent = "مرحباً بعودتك" + (d.first ? " يا " + d.first : "") + " — تسجيلك موجود عندنا، أكمل وثائقك برك باش يتفعّل حسابك.";
+        returningBox.style.display = "block";
+        hideLineErr(sendErr);
+      } else if (r.state === "complete") {
+        returningBox.style.display = "none";
+        showLineErr(sendErr, "هذا الرقم سبق أن سجل في كاميوني. إذا كنت صاحب الحساب وعندك مشكلة، تواصل معنا في واتساب.");
+      } else {
+        returningBox.style.display = "none";
+      }
+    }).catch(function(){});
+  }
+  $("dPhone").addEventListener("change", checkReturningDriver);
+  $("dPhone").addEventListener("blur", checkReturningDriver);
   function setInvalid(fieldId, bad){
     var f = $(fieldId);
     if (f) f.classList.toggle("invalid", bad);
