@@ -120,13 +120,15 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per document
 const MAX_TOTAL_UPLOAD_BYTES = 75 * 1024 * 1024; // 7 files + fields
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5MB per image sent via /api/send-media
 const ALLOWED_MEDIA_MIME = ["image/jpeg", "image/png", "image/webp"];
-const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "insurance", "technical_inspection", "personal_photo", "power_of_attorney"];
+const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "grey_card_back", "insurance", "technical_inspection", "vehicle_photo", "personal_photo", "power_of_attorney"];
 const DOC_LABELS = {
   licence_front: "رخصة السياقة - الوجه الأمامي",
   licence_back: "رخصة السياقة - الوجه الخلفي",
-  grey_card: "البطاقة الرمادية",
+  grey_card: "البطاقة الرمادية - الوجه الأمامي",
+  grey_card_back: "البطاقة الرمادية - الوجه الخلفي",
   insurance: "وثيقة التأمين",
   technical_inspection: "الفحص التقني",
+  vehicle_photo: "صورة المركبة",
   personal_photo: "الصورة الشخصية",
   power_of_attorney: "توكيل المركبة",
 };
@@ -2198,8 +2200,10 @@ const server = http.createServer(async (req, res) => {
         licence_front: "licence",
         licence_back: "licence",
         grey_card: "grey_card",
+        grey_card_back: "grey_card",
         insurance: "insurance",
         technical_inspection: "technical_inspection",
+        vehicle_photo: "vehicle_photo",
         personal_photo: "personal_photo",
         power_of_attorney: "power_of_attorney",
       };
