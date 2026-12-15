@@ -312,6 +312,13 @@ function corsOrigin(req) {
   return null;
 }
 
+// Owner order 2026-12-15: no automatic WhatsApp message goes out on its
+// own — only messages the operator (Muse, with the owner's approval)
+// deliberately sends. Automatic welcomes/notices below are OFF; flip a
+// flag only on the owner's explicit order. Verification codes are exempt
+// (the user requests them by registering).
+const AUTO_WELCOME_SENDS = false;
+
 async function sendWhatsAppText(to, text) {
   if (MOCK_SEND) {
     console.log("[MOCK] would send text to", to, ":", text);
@@ -2765,7 +2772,7 @@ const server = http.createServer(async (req, res) => {
         } catch (e) {
           console.error("Could not mark registration imported:", reg.id, e.message);
         }
-        if (isNew) {
+        if (isNew && AUTO_WELCOME_SENDS) {
           const welcome =
             `مرحباً ${reg.first_name}، 👋\n` +
             `شكراً لتسجيلك في *كاميوني* — ملفك وصلنا بنجاح ✅\n` +
@@ -3466,7 +3473,7 @@ const server = http.createServer(async (req, res) => {
                 if (credited.length + 1 >= 5) ref.referral_exhausted = true;
                 adminNotify(db, { title: "مكافأة إحالة", body: `${ref.name} ربح شهراً مجانياً إضافياً — السائق ${drv.name} الذي سجل برمز إحالته أكمل 5 رحلات ناجحة.`, kind: "referral_reward" });
                 const rw = db.referral_rewards[db.referral_rewards.length - 1];
-                try {
+                if (AUTO_WELCOME_SENDS) try {
                   await sendWhatsAppText(toIntlPhone(ref.phone), `🎁 مبروك ${ref.name}!\nالسائق الذي دعوته برمز الإحالة تاعك أكمل 5 رحلات ناجحة مع *كاميوني* ✅\nربحت شهراً مجانياً إضافياً بدون عمولة حتى ${freeUntil}.\nشكراً لثقتك — فريق *كاميوني*`);
                   rw.notified = 1;
                 } catch (e) { console.error("Referral congratulation failed:", e.message); }
@@ -3518,7 +3525,7 @@ const server = http.createServer(async (req, res) => {
       db.customers.push(customer);
       adminNotify(db, { title: "زبون جديد سجّل", body: `${name} — ${customer.wilaya} (${phone})`, kind: "new_customer", customer_id: customer.id });
       let welcomeSent = false, welcomeError = "";
-      try {
+      if (AUTO_WELCOME_SENDS) try {
         await sendWhatsAppText(toIntlPhone(phone), `مرحباً ${name}، 👋\nأهلاً بك في *كاميوني* — منصتك لنقل البضائع عبر كل الولايات.\nاطلب نقل بضاعتك في دقائق وتصلك عروض السائقين مباشرة.\nفريق *كاميوني*`);
         welcomeSent = true;
       } catch (e) { welcomeError = String(e.message || "send_failed"); }
