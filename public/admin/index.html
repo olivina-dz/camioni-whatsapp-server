@@ -427,6 +427,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           <div id="docRemindersList"></div>
         </div>
         <div id="docsExpiring"></div>
+        <div id="docsIncomplete"></div>
         <div id="docsContainer"></div>
         <div class="empty hidden" id="docsEmpty">لا توجد وثائق بعد</div>
       </section>
@@ -1202,8 +1203,13 @@ function renderDrivers() {
   $("#driversEmpty").classList.toggle("hidden", list.length > 0);
   $("#driverGrid").innerHTML = list.map(d => {
     const isNew = isNewDriver(d);
+    // A new driver with documents awaiting review «يحتاج مراجعة»; a new driver
+    // who uploaded nothing yet is «بلا وثائق» — he appears in the incomplete
+    // panel of the verification section, not in the review queue.
+    const hasPendingDocs = (cache.documents || []).some(doc => String(doc.driver_id) === String(d.id) && doc.status === "pending");
+    const badgeText = hasPendingDocs ? "جديد — يحتاج مراجعة" : "جديد — بلا وثائق";
     return '<div class="driver-card' + (isNew ? " is-new" : "") + '" data-id="' + d.id + '">' +
-      (isNew ? '<span class="new-badge">جديد — يحتاج مراجعة</span>' : "") +
+      (isNew ? '<span class="new-badge">' + badgeText + "</span>" : "") +
       '<div class="driver-head">' + photoHtml(d) +
         '<div><div class="name">' + esc(d.name) + '</div><div class="phone">' + esc(d.phone) + "</div></div></div>" +
       "<dl>" +
@@ -2670,6 +2676,34 @@ function fillDocDriverPicker(q) {
   const hint = $("#du-driver-hint");
   if (hint) hint.textContent = q && !list.length ? "لا يوجد سائق يطابق «" + q + "» — جرّب رقم السائق أو الاسم أو رقم الهاتف." : "";
 }
+// Drivers who registered on the website but have not completed their
+// documents never reach the review queue (nothing uploaded to review) —
+// list them here so this section matches the «جديد — بلا وثائق» badge in
+// the drivers section. Required: licence front+back (2 approved), grey
+// card front, insurance, technical inspection, vehicle photo.
+function renderIncompleteDocs(docs) {
+  const REQUIRED_DOCS = [["licence", 2, "رخصة القيادة (وجه وظهر)"], ["grey_card", 1, "البطاقة الرمادية"], ["insurance", 1, "التأمين"], ["technical_inspection", 1, "الفحص التقني للسيارة (سكانير)"], ["vehicle_photo", 1, "صورة المركبة"]];
+  const incomplete = (cache.drivers || []).filter(d => d.source_registration && d.status !== "available").map(d => {
+    const mine = docs.filter(doc => String(doc.driver_id) === String(d.id));
+    const missing = REQUIRED_DOCS.filter(([type, need]) => mine.filter(doc => doc.doc_type === type && doc.status === "approved").length < need).map(([, , label]) => label);
+    return { driver: d, missing, uploaded: mine.length };
+  }).filter(x => x.missing.length > 0).sort((a, b) => new Date(b.driver.created_at || 0) - new Date(a.driver.created_at || 0));
+  const incBox = $("#docsIncomplete");
+  if (incBox) {
+    incBox.innerHTML = incomplete.length ? '<div class="card" style="margin-bottom:16px"><h4>سائقون سجّلوا ولم يكملوا وثائقهم (' + incomplete.length + ')</h4>' +
+      '<div class="muted" style="margin-bottom:10px">هؤلاء سجّلوا من الموقع ولم يرفعوا وثائقهم كاملة بعد — لن يظهر لهم شيء في قائمة المراجعة حتى يرفعوا وثائقهم. تواصل معهم لإكمالها.</div>' +
+      incomplete.map(x => {
+        const d = x.driver;
+        const intl = String(d.phone || "").replace(/^0/, "213");
+        return '<div class="row" style="justify-content:space-between;border-top:1px solid #eee;padding:10px 0;flex-wrap:wrap;gap:8px">' +
+          "<div><strong>" + esc(d.name) + '</strong> — <span dir="ltr">' + esc(d.phone || "") + "</span>" +
+          '<div class="muted">' + esc(d.vehicle_type || "—") + " — " + esc(d.wilaya || "—") + " — سجّل في " + fmtDate(d.created_at) + " — وثائق مرفوعة: " + x.uploaded + "</div>" +
+          '<div class="warn-line">ناقص: ' + x.missing.map(esc).join("، ") + "</div></div>" +
+          '<a class="btn btn-small" target="_blank" rel="noopener" href="https://wa.me/' + esc(intl) + '">فتح واتساب</a></div>';
+      }).join("") + "</div>" : "";
+  }
+  return incomplete.length;
+}
 function renderDocs() {
   const docs = cache.documents;
   $("#docsEmpty").classList.toggle("hidden", docs.length > 0);
@@ -2688,7 +2722,7 @@ function renderDocs() {
       (soon.length && week.length ? " — " : "") +
       (week.length ? week.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " (" + esc(d.driver_name || "") + ") — تنتهي في " + esc(d.expires_at)).join("، ") : "") + "</div>" : "";
   }
-  if (!docs.length) { $("#docsContainer").innerHTML = ""; return; }
+  if (!docs.length) { $("#docsContainer").innerHTML = ""; const n = renderIncompleteDocs(docs); $("#docsEmpty").classList.toggle("hidden", n > 0); return; }
   const byDriver = {};
   docs.forEach(doc => { (byDriver[doc.driver_id] = byDriver[doc.driver_id] || []).push(doc); });
   const groups = Object.keys(byDriver).map(driverId => {
@@ -2710,8 +2744,9 @@ function renderDocs() {
   // AND no (unapproved) power of attorney is required. A driver with all documents
   // approved but a name mismatch and no approved توكيل stays in the queue.
   const queue = groups.filter(g => g.hasPending || g.poaRequired);
-  $("#docsEmpty").classList.toggle("hidden", queue.length > 0);
-  if (!queue.length) $("#docsEmpty").textContent = docs.length ? "لا توجد وثائق بانتظار المراجعة — جميع السائقين معتمدون" : "لا توجد وثائق بعد";
+  const incompleteCount = renderIncompleteDocs(docs);
+  $("#docsEmpty").classList.toggle("hidden", queue.length > 0 || incompleteCount > 0);
+  if (!queue.length && !incompleteCount) $("#docsEmpty").textContent = docs.length ? "لا توجد وثائق بانتظار المراجعة — جميع السائقين معتمدون" : "لا توجد وثائق بعد";
   // Review queue: only drivers with ≥1 pending document or an unapproved توكيل requirement.
   $("#docsContainer").innerHTML = queue.map(g => {
     const name = (g.driver && g.driver.name) || g.docs[0].driver_name || ("سائق #" + g.driverId);
