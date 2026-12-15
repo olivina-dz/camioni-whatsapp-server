@@ -160,9 +160,10 @@ const MAX_PUBLIC_ORDERS_PER_HOUR = 5;
 
 function normalizePhone(input) {
   if (typeof input !== "string") return null;
-  let p = input.replace(/[\s\-()]/g, "");
+  let p = input.replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[\s\-()]/g, "");
   if (p.startsWith("+")) p = p.slice(1);
-  if (p.startsWith("0") && p.length === 10) p = "213" + p.slice(1);
+  if (p.startsWith("00213")) p = p.slice(2);
+  else if (p.startsWith("0") && p.length === 10) p = "213" + p.slice(1);
   if (!/^213[567]\d{8}$/.test(p)) return null;
   return p;
 }
