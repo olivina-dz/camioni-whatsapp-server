@@ -2401,10 +2401,10 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
               </div>
               <p class="verify-sub">أدخل الرمز المكوّن من 4 أرقام الذي أرسلناه عبر واتساب.</p>
               <div class="otp-row" role="group" aria-label="رمز التأكيد">
-                <input type="text" class="otp-digit" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="خانة الرقم 1" />
-                <input type="text" class="otp-digit" inputmode="numeric" maxlength="1" aria-label="خانة الرقم 2" />
-                <input type="text" class="otp-digit" inputmode="numeric" maxlength="1" aria-label="خانة الرقم 3" />
-                <input type="text" class="otp-digit" inputmode="numeric" maxlength="1" aria-label="خانة الرقم 4" />
+                <input type="text" class="otp-digit" inputmode="numeric" autocomplete="one-time-code" aria-label="خانة الرقم 1" />
+                <input type="text" class="otp-digit" inputmode="numeric" aria-label="خانة الرقم 2" />
+                <input type="text" class="otp-digit" inputmode="numeric" aria-label="خانة الرقم 3" />
+                <input type="text" class="otp-digit" inputmode="numeric" aria-label="خانة الرقم 4" />
               </div>
               <span class="verify-err" id="otpErr">أدخل الأرقام الأربعة كاملة.</span>
               <button type="button" class="otp-confirm" id="otpConfirmBtn">تأكيد وإرسال الطلب</button>
@@ -3536,9 +3536,20 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
         otpDigits.forEach(function(d){ d.classList.add("bad"); });
       });
     }
+    function fillOtp(text, startAt){
+      var t = otpNorm(text).slice(0, otpDigits.length);
+      if (!t) return;
+      var start = (t.length >= otpDigits.length) ? 0 : (startAt || 0);
+      t.split("").forEach(function(ch, j){ var box = otpDigits[start + j]; if (box) { box.value = ch; box.classList.remove("bad"); } });
+      if (otpErr) otpErr.classList.remove("show");
+      var nxt = otpDigits[Math.min(start + t.length, otpDigits.length - 1)];
+      if (nxt) nxt.focus();
+    }
     otpDigits.forEach(function(d, i){
       d.addEventListener("input", function(){
-        d.value = otpNorm(d.value).slice(-1);
+        var v = otpNorm(d.value);
+        if (v.length > 1) { fillOtp(v, i); return; }
+        d.value = v.slice(-1);
         d.classList.remove("bad");
         if (otpErr) otpErr.classList.remove("show");
         if (d.value && i < otpDigits.length - 1) otpDigits[i + 1].focus();
@@ -3549,11 +3560,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
       });
       d.addEventListener("paste", function(e){
         e.preventDefault();
-        var t = otpNorm((e.clipboardData || window.clipboardData).getData("text")).slice(0, 4);
-        t.split("").forEach(function(ch, j){ if (otpDigits[j]) { otpDigits[j].value = ch; otpDigits[j].classList.remove("bad"); } });
-        if (otpErr) otpErr.classList.remove("show");
-        var nxt = otpDigits[Math.min(t.length, otpDigits.length - 1)];
-        if (nxt) nxt.focus();
+        fillOtp((e.clipboardData || window.clipboardData).getData("text"), i);
       });
     });
     var otpConfirmBtn = document.getElementById("otpConfirmBtn");
@@ -6395,9 +6402,19 @@ goTo(1,false);
       digits.forEach(function(d){ d.classList.add("bad"); });
     });
   }
+  function fillDigits(list, text, startAt){
+    var t = normDigits(text).slice(0, list.length);
+    if (!t) return;
+    var start = (t.length >= list.length) ? 0 : (startAt || 0);
+    t.split("").forEach(function(ch, j){ var box = list[start + j]; if (box) { box.value = ch; box.classList.remove("bad"); } });
+    var nxt = list[Math.min(start + t.length, list.length - 1)];
+    if (nxt) nxt.focus();
+  }
   digits.forEach(function(d, i){
     d.addEventListener("input", function(){
-      d.value = normDigits(d.value).slice(-1);
+      var v = normDigits(d.value);
+      if (v.length > 1) { fillDigits(digits, v, i); hideLineErr(otpErr); return; }
+      d.value = v.slice(-1);
       d.classList.remove("bad");
       hideLineErr(otpErr);
       if (d.value && i < digits.length - 1) digits[i + 1].focus();
@@ -6408,11 +6425,8 @@ goTo(1,false);
     });
     d.addEventListener("paste", function(e){
       e.preventDefault();
-      var t = normDigits((e.clipboardData || window.clipboardData).getData("text")).slice(0, 4);
-      t.split("").forEach(function(ch, j){ if (digits[j]) { digits[j].value = ch; digits[j].classList.remove("bad"); } });
+      fillDigits(digits, (e.clipboardData || window.clipboardData).getData("text"), i);
       hideLineErr(otpErr);
-      var nxt = digits[Math.min(t.length, digits.length - 1)];
-      if (nxt) nxt.focus();
     });
   });
   $("drvConfirmBtn").addEventListener("click", confirmCode);
