@@ -2738,6 +2738,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
         </div>
         <button type="submit" class="btn btn-wa lp-wa-btn" id="lpSubmit"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg><span id="lpSubmitTxt">إرسال طلب التسجيل عبر واتساب</span></button>
         <p class="lp-saving" id="lpSaving">جارٍ حفظ بياناتك عندنا أولاً، ثم نفتح لك واتساب…</p>
+        <p class="lp-dup-err" id="lpDupErr" hidden style="color:#c0392b;font-weight:700;margin-top:10px"></p>
         <p class="lp-note">بالضغط على الزر تُحفظ بياناتك عندنا أولاً، ثم تُفتح محادثة واتساب مع فريق كاميوني وبطاقتك جاهزة فيها — اضغط «إرسال» هناك لإتمام طلب التسجيل.</p>
       </form>
 
@@ -6346,9 +6347,10 @@ goTo(1,false);
     var btn = $("drvRegisterBtn");
     if (btn.disabled) return;
     btn.disabled = true;
-    apiPost("/api/send-code", {phone: driver.phoneIntl}).then(function(r){
+    apiPost("/api/send-code", {phone: driver.phoneIntl, purpose: "driver_registration"}).then(function(r){
       btn.disabled = false;
       if (r && r.ok) { showSent(); return; }
+      if (r && r.error === "phone_already_registered") { showLineErr(sendErr, r.message || "هذا الرقم سبق أن سجل في كاميوني."); return; }
       showLineErr(sendErr, apiCooldown(r) ? MSG_WAIT : MSG_SEND_FAIL);
     }).catch(function(){
       btn.disabled = false;
@@ -6440,7 +6442,7 @@ goTo(1,false);
       return;
     }
     resendBtn.disabled = true;
-    apiPost("/api/send-code", {phone: driver.phoneIntl}).then(function(r){
+    apiPost("/api/send-code", {phone: driver.phoneIntl, purpose: "driver_registration"}).then(function(r){
       if (r && r.ok) {
         digits.forEach(function(d){ d.value = ""; d.classList.remove("bad"); });
         hideLineErr(otpErr);
@@ -6878,6 +6880,15 @@ goTo(1,false);
     }).then(function(r){
       if (timer) clearTimeout(timer);
       if (r && r.ok && r.data && r.data.ok !== false) { finish(true); return; }
+      if (r && r.data && r.data.error === "phone_already_registered") {
+        lpBusy = false;
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitTxt) submitTxt.textContent = "إرسال طلب التسجيل عبر واتساب";
+        if (savingEl) savingEl.classList.remove("show");
+        var dupErr = $("lpDupErr");
+        if (dupErr) { dupErr.textContent = r.data.message || "هذا الرقم سبق أن سجل في كاميوني."; dupErr.hidden = false; }
+        return;
+      }
       finish(false);
     }).catch(function(){
       if (timer) clearTimeout(timer);
