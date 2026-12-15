@@ -538,6 +538,74 @@ function checkAdminKey(req) {
   }
 }
 
+// ---- admin users & permissions (owner order 2026-12-15) ----
+// Named admin accounts with per-section permissions, beside the master
+// ADMIN_KEY (which stays the protected SUPER access). A signed-in admin
+// sends x-admin-token; every /api/admin route names the permission it
+// needs and the server refuses (403) when the admin lacks it.
+const ADMIN_PERMISSIONS = [
+  { id: "manage_drivers", label: "إدارة السائقين", category: "المستخدمون" },
+  { id: "manage_customers", label: "إدارة العملاء", category: "المستخدمون" },
+  { id: "manage_orders", label: "إدارة الطلبات", category: "الطلبات" },
+  { id: "review_documents", label: "مراجعة الوثائق", category: "الوثائق" },
+  { id: "finance_settings", label: "الإعدادات المالية", category: "المالية" },
+  { id: "manage_finance", label: "إدارة المالية", category: "المالية" },
+  { id: "activity_logs", label: "سجلات النشاط", category: "النظام" },
+  { id: "manage_settings", label: "إدارة الإعدادات", category: "النظام" },
+  { id: "view_analytics", label: "عرض التحليلات والتقارير", category: "التقارير" },
+  { id: "view_audit", label: "عرض سجل التدقيق", category: "التقارير" },
+  { id: "manage_fleet", label: "إدارة الأسطول", category: "الأسطول" },
+  { id: "manage_vehicle_categories", label: "إدارة فئات المركبات", category: "الأسطول" },
+  { id: "manage_offers", label: "إدارة العروض", category: "العروض" },
+  { id: "manage_safety", label: "إدارة السلامة", category: "السلامة" },
+];
+const ADMIN_PERMISSION_IDS = new Set(ADMIN_PERMISSIONS.map((p) => p.id));
+function hashAdminPassword(pw) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const h = crypto.scryptSync(String(pw), salt, 64).toString("hex");
+  return `scrypt:${salt}:${h}`;
+}
+function verifyAdminPassword(pw, stored) {
+  try {
+    const parts = String(stored || "").split(":");
+    if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+    const calc = crypto.scryptSync(String(pw == null ? "" : pw), parts[1], 64);
+    const orig = Buffer.from(parts[2], "hex");
+    return calc.length === orig.length && crypto.timingSafeEqual(calc, orig);
+  } catch {
+    return false;
+  }
+}
+function sanitizeAdminUser(u) {
+  return {
+    id: u.id, name: u.name, username: u.username, role: u.role || "مسؤول",
+    protected: !!u.protected, active: u.active !== false,
+    permissions: Array.isArray(u.permissions) ? u.permissions : [],
+    created_at: u.created_at || "",
+  };
+}
+// The permission an /api/admin route needs; null = any signed-in admin.
+function requiredPermission(adminPath, method) {
+  const p = adminPath;
+  if (p === "/login" || p === "/me" || p === "/permissions" || p === "/logout") return null;
+  if (p.startsWith("/users")) return "manage_settings";
+  if (p.startsWith("/drivers") || p.startsWith("/import-drivers") || p.startsWith("/registrations") || p.startsWith("/import-registrations") || p.startsWith("/last-import")) return "manage_drivers";
+  if (p.startsWith("/documents") || p.startsWith("/doc-file") || p.startsWith("/photo") || p.startsWith("/read-expiry") || p.startsWith("/document-reminders") || p.startsWith("/scan-document-reminders")) return "review_documents";
+  if (p.startsWith("/customers") || p.startsWith("/tickets")) return "manage_customers";
+  if (p.startsWith("/orders")) return "manage_orders";
+  if (p.startsWith("/payments") || p.startsWith("/commission-requests") || p.startsWith("/scan-commission") || p.startsWith("/referral-rewards")) return "manage_finance";
+  if (p.startsWith("/commission-settings") || p.startsWith("/calc-settings")) return method === "GET" ? "manage_finance" : "finance_settings";
+  if (p.startsWith("/calc-earnings")) return "view_analytics";
+  if (p.startsWith("/vehicles") || p.startsWith("/oil-reminders") || p.startsWith("/scan-oil-reminders") || p.startsWith("/oil-changed-today") || p.startsWith("/oil-reply")) return "manage_fleet";
+  if (p.startsWith("/vehicle-types")) return "manage_vehicle_categories";
+  if (p.startsWith("/offers") || p.startsWith("/offer-image") || p.startsWith("/broadcasts")) return "manage_offers";
+  if (p.startsWith("/road-alerts") || p.startsWith("/scan-road-alerts") || p.startsWith("/scan-weather")) return "manage_safety";
+  if (p.startsWith("/overview") || p.startsWith("/reports") || p.startsWith("/ratings") || p.startsWith("/rating-requests") || p.startsWith("/notifications")) return "view_analytics";
+  if (p.startsWith("/worklogs")) return "activity_logs";
+  if (p.startsWith("/deleted")) return "view_audit";
+  return "manage_settings";
+}
+
 function readRegistration(id) {
   try {
     return JSON.parse(fs.readFileSync(path.join(UPLOADS_DIR, id, "registration.json"), "utf8"));
@@ -597,6 +665,14 @@ function loadAdminDbTop() {
   } catch (e) {
     return null;
   }
+}
+function saveAdminDbTop(db) {
+  const dir = path.join(UPLOADS_DIR, "admin");
+  fs.mkdirSync(dir, { recursive: true });
+  const target = path.join(dir, "db.json");
+  const tmp = target + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(db));
+  fs.renameSync(tmp, target);
 }
 function phoneAlreadyRegistered(phone) {
   if (OWNER_EXEMPT_PHONES.has(phone)) return false;
@@ -706,6 +782,62 @@ const server = http.createServer(async (req, res) => {
     }
     const out = driverStateForPhone(phone);
     return sendJson(res, 200, { ok: true, state: out.state, driver: out.driver || null }, origin || "*");
+  }
+
+  // Stage-4 referral linking (owner order 2026-12-15): the inviter-code
+  // field no longer sits in stage 1 of registration. After his documents
+  // are sent, the new driver sees his OWN referral code on the success
+  // screen and may enter his inviter's code there; this endpoint links
+  // his registration (and his driver record, if already imported) to the
+  // code's owner. Same caps as import-time linking: a code that already
+  // earned its five referral months stops linking new registrations.
+  if (req.method === "POST" && url.pathname === "/api/referral-link") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+    }
+    const code = String((body && body.code) || "").trim().toUpperCase();
+    const phone = normalizePhone(body && body.phone);
+    if (!phone) {
+      return sendJson(res, 400, { ok: false, error: "invalid_phone", message: "رقم الهاتف غير صحيح." }, origin || "*");
+    }
+    if (!/^CAM-[A-Z0-9]{6}$/.test(code)) {
+      return sendJson(res, 400, { ok: false, error: "invalid_code", message: "صيغة الرمز غير صحيحة — مثال: CAM-K43TY3." }, origin || "*");
+    }
+    const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+    const samePhone = (p) => p === local || p === phone;
+    const db = loadAdminDbTop();
+    const ref = db ? (db.drivers || []).find((d) => d.referral_code === code) : null;
+    if (!ref) {
+      return sendJson(res, 404, { ok: false, error: "code_not_found", message: "هذا الرمز غير موجود — تأكد منه وحاول مرة أخرى." }, origin || "*");
+    }
+    if (samePhone(ref.phone)) {
+      return sendJson(res, 400, { ok: false, error: "own_code", message: "هذا رمزك أنت — أدخل رمز السائق الذي دعاك." }, origin || "*");
+    }
+    const credited = (db.referral_rewards || []).filter((r) => r.referrer_id === ref.id && r.months === 1).length;
+    if (ref.referral_exhausted || credited >= 5) {
+      return sendJson(res, 409, { ok: false, error: "code_exhausted", message: "هذا الرمز أكمل حدّه الأقصى ولم يعد يقبل ربطاً جديداً." }, origin || "*");
+    }
+    const reg = listRegistrations().find((r) => samePhone(r.phone));
+    const drv = (db.drivers || []).find((d) => samePhone(d.phone));
+    if (!reg && !drv) {
+      return sendJson(res, 404, { ok: false, error: "not_registered", message: "لم نجد تسجيلاً بهذا الرقم." }, origin || "*");
+    }
+    if ((reg && reg.referral_code) || (drv && drv.referred_by_id)) {
+      return sendJson(res, 409, { ok: false, error: "already_linked", message: "تسجيلك مربوط أصلاً بسائق دعاك." }, origin || "*");
+    }
+    if (reg) {
+      reg.referral_code = code;
+      fs.writeFileSync(path.join(UPLOADS_DIR, reg.id, "registration.json"), JSON.stringify(reg, null, 2));
+    }
+    if (drv) {
+      drv.referred_by_id = ref.id;
+      drv.referred_by_name = ref.name;
+      saveAdminDbTop(db);
+    }
+    return sendJson(res, 200, { ok: true, linked: true }, origin || "*");
   }
 
   if (req.method === "POST" && url.pathname === "/api/send-code") {
@@ -1357,7 +1489,7 @@ const server = http.createServer(async (req, res) => {
   function ensureAdminCollections(db) {
     if (!db || typeof db !== "object") return db;
     const hadVehicleTypes = Array.isArray(db.vehicle_types);
-    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive", "commission_requests"];
+    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive", "commission_requests", "admin_users", "admin_sessions"];
     for (const k of arrs) if (!Array.isArray(db[k])) db[k] = [];
     if (!db.calc_settings || typeof db.calc_settings !== "object") {
       db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000, commission_percent: 4 };
@@ -1373,7 +1505,7 @@ const server = http.createServer(async (req, res) => {
     if (typeof db.app_settings.commission_baridimob !== "string") db.app_settings.commission_baridimob = "";
     if (typeof db.app_settings.commission_ccp !== "string") db.app_settings.commission_ccp = "";
     if (!db.next_ids || typeof db.next_ids !== "object") db.next_ids = {};
-    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", vehicle_type: "vehicle_types", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards" };
+    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", vehicle_type: "vehicle_types", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards", admin_user: "admin_users" };
     for (const kind of Object.keys(collFor)) {
       if (!db.next_ids[kind]) {
         const coll = collFor[kind];
@@ -1752,14 +1884,61 @@ const server = http.createServer(async (req, res) => {
 
   // ---- /api/admin/* (header x-admin-key) ----
   if (url.pathname.startsWith("/api/admin/")) {
-    const auth = checkAdminKey(req);
-    if (auth === "not_configured") {
-      return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+    const adminPath = url.pathname.slice("/api/admin".length);
+    // Admin login (username + password) — the only unauthenticated
+    // /api/admin route. Issues the session token used as x-admin-token.
+    if (req.method === "POST" && adminPath === "/login") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const ldb = adminDbLoad();
+      if (!ldb) {
+        return sendJson(res, 503, { ok: false, error: "admin_store_unavailable" }, origin || "*");
+      }
+      ensureAdminCollections(ldb);
+      const username = String((body && body.username) || "").trim();
+      const user = (ldb.admin_users || []).find((u) => u.username === username && u.active !== false);
+      if (!user || !verifyAdminPassword(body && body.password, user.password_hash)) {
+        return sendJson(res, 401, { ok: false, error: "invalid_credentials", message: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin || "*");
+      }
+      const token = crypto.randomBytes(32).toString("hex");
+      const now = Date.now();
+      ldb.admin_sessions = (ldb.admin_sessions || []).filter((s) => new Date(s.expires_at).getTime() > now);
+      ldb.admin_sessions.push({ token_hash: crypto.createHash("sha256").update(token).digest("hex"), user_id: user.id, created_at: new Date(now).toISOString(), expires_at: new Date(now + 12 * 60 * 60 * 1000).toISOString() });
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, token, user: sanitizeAdminUser(user) }, origin || "*");
     }
-    if (auth !== "ok") {
+    // Master key (SUPER) or a named admin's session token.
+    const auth = checkAdminKey(req);
+    let adminActor = null;
+    if (auth === "ok") {
+      adminActor = { kind: "key" };
+    } else {
+      const token = req.headers["x-admin-token"];
+      if (typeof token === "string" && token) {
+        const tdb = loadAdminDbTop();
+        const th = crypto.createHash("sha256").update(token).digest("hex");
+        const sess = tdb ? (tdb.admin_sessions || []).find((s) => s.token_hash === th && new Date(s.expires_at).getTime() > Date.now()) : null;
+        const user = sess ? (tdb.admin_users || []).find((u) => u.id === sess.user_id && u.active !== false) : null;
+        if (user) adminActor = { kind: "user", user };
+      }
+    }
+    if (!adminActor) {
+      if (auth === "not_configured") {
+        return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+      }
       return sendJson(res, 401, { ok: false, error: "unauthorized" }, origin || "*");
     }
-    const adminPath = url.pathname.slice("/api/admin".length);
+    if (adminActor.kind === "user") {
+      const need = requiredPermission(adminPath, req.method);
+      if (need && !(adminActor.user.permissions || []).includes(need)) {
+        const perm = ADMIN_PERMISSIONS.find((p) => p.id === need);
+        return sendJson(res, 403, { ok: false, error: "forbidden", permission: need, message: `ليست لديك صلاحية «${perm ? perm.label : need}».` }, origin || "*");
+      }
+    }
 
     // One-time seed (writes the DB only when it does not exist yet).
     if (req.method === "POST" && adminPath === "/seed") {
@@ -1790,6 +1969,90 @@ const server = http.createServer(async (req, res) => {
     const db = adminDbOr503(res, origin);
     if (!db) return;
     ensureAdminCollections(db);
+
+    // ---- admin users & permissions (owner order 2026-12-15) ----
+    if (req.method === "GET" && adminPath === "/permissions") {
+      return sendJson(res, 200, { ok: true, permissions: ADMIN_PERMISSIONS }, origin || "*");
+    }
+    if (req.method === "GET" && adminPath === "/me") {
+      if (adminActor.kind === "key") {
+        return sendJson(res, 200, { ok: true, kind: "key", user: { id: 0, name: "مدير النظام", username: "مفتاح الإدارة", role: "SUPER USER", protected: true, active: true, permissions: ADMIN_PERMISSIONS.map((p) => p.id) } }, origin || "*");
+      }
+      return sendJson(res, 200, { ok: true, kind: "user", user: sanitizeAdminUser(adminActor.user) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/logout") {
+      if (adminActor.kind === "user") {
+        const th = crypto.createHash("sha256").update(String(req.headers["x-admin-token"] || "")).digest("hex");
+        db.admin_sessions = (db.admin_sessions || []).filter((s) => s.token_hash !== th);
+        adminDbSave();
+      }
+      return sendJson(res, 200, { ok: true }, origin || "*");
+    }
+    if (req.method === "GET" && adminPath === "/users") {
+      const list = (db.admin_users || []).map(sanitizeAdminUser);
+      list.unshift({ id: 0, name: "مدير النظام", username: "مفتاح الإدارة", role: "SUPER USER", protected: true, active: true, permissions: ADMIN_PERMISSIONS.map((p) => p.id), created_at: "" });
+      return sendJson(res, 200, { ok: true, users: list }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/users") {
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      const name = String((body && body.name) || "").trim();
+      const usernameRaw = String((body && body.username) || "").replace(/\D/g, "");
+      const username = usernameRaw.startsWith("213") ? "0" + usernameRaw.slice(3) : usernameRaw;
+      const password = String((body && body.password) || "");
+      const permissions = [...new Set((Array.isArray(body && body.permissions) ? body.permissions : []).filter((p) => ADMIN_PERMISSION_IDS.has(p)))];
+      if (name.length < 2) return sendJson(res, 400, { ok: false, error: "invalid_name", message: "أدخل اسم المسؤول." }, origin || "*");
+      if (!/^0[567]\d{8}$/.test(username)) return sendJson(res, 400, { ok: false, error: "invalid_username", message: "اسم المستخدم يجب أن يكون رقم هاتف صحيحاً." }, origin || "*");
+      if ((db.admin_users || []).some((u) => u.username === username)) return sendJson(res, 409, { ok: false, error: "username_taken", message: "هذا الرقم مستعمل لمسؤول آخر." }, origin || "*");
+      if (password.length < 6) return sendJson(res, 400, { ok: false, error: "weak_password", message: "كلمة المرور 6 أحرف على الأقل." }, origin || "*");
+      if (!permissions.length) return sendJson(res, 400, { ok: false, error: "no_permissions", message: "اختر صلاحية واحدة على الأقل." }, origin || "*");
+      const user = { id: adminNextId(db, "admin_user"), name, username, password_hash: hashAdminPassword(password), permissions, role: "مسؤول", protected: false, active: true, created_at: new Date().toISOString() };
+      db.admin_users.push(user);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, user: sanitizeAdminUser(user) }, origin || "*");
+    }
+    const adminUserMatch = adminPath.match(/^\/users\/(\d+)$/);
+    if (adminUserMatch && (req.method === "PATCH" || req.method === "DELETE")) {
+      const uid = Number(adminUserMatch[1]);
+      if (uid === 0) return sendJson(res, 400, { ok: false, error: "protected", message: "مدير النظام محمي ولا يمكن تعديله أو حذفه." }, origin || "*");
+      const user = (db.admin_users || []).find((u) => u.id === uid);
+      if (!user) return sendJson(res, 404, { ok: false, error: "not_found" }, origin || "*");
+      if (req.method === "DELETE") {
+        db.admin_users = db.admin_users.filter((u) => u.id !== uid);
+        db.admin_sessions = (db.admin_sessions || []).filter((s) => s.user_id !== uid);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, deleted: true }, origin || "*");
+      }
+      let body;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+      }
+      if (body && body.name !== undefined) {
+        const name = String(body.name || "").trim();
+        if (name.length < 2) return sendJson(res, 400, { ok: false, error: "invalid_name", message: "أدخل اسم المسؤول." }, origin || "*");
+        user.name = name;
+      }
+      if (body && body.permissions !== undefined) {
+        const permissions = [...new Set((Array.isArray(body.permissions) ? body.permissions : []).filter((p) => ADMIN_PERMISSION_IDS.has(p)))];
+        if (!permissions.length) return sendJson(res, 400, { ok: false, error: "no_permissions", message: "اختر صلاحية واحدة على الأقل." }, origin || "*");
+        user.permissions = permissions;
+      }
+      if (body && body.active !== undefined) user.active = !!body.active;
+      if (body && body.password) {
+        const password = String(body.password);
+        if (password.length < 6) return sendJson(res, 400, { ok: false, error: "weak_password", message: "كلمة المرور 6 أحرف على الأقل." }, origin || "*");
+        user.password_hash = hashAdminPassword(password);
+        db.admin_sessions = (db.admin_sessions || []).filter((s) => s.user_id !== uid);
+      }
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, user: sanitizeAdminUser(user) }, origin || "*");
+    }
     // Start the automatic-scans scheduler once (parity #6/#7). This must
     // live inside the /api/admin block: the scan functions are declared
     // here, so they are only visible inside it. The dashboard polls these
