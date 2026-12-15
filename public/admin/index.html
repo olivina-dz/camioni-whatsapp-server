@@ -269,6 +269,13 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
 .expiry3 label{display:block;font-size:12px;color:#374151;margin-bottom:4px;font-weight:700}
 .progress-line{height:8px;background:#eef1f4;border-radius:4px;overflow:hidden;margin-top:6px}
 .progress-line>i{display:block;height:100%;background:#1e9e6a}
+.login-switch{margin-top:14px;text-align:center}
+.login-switch button{background:none;border:0;color:var(--orange,#e8720c);font-weight:700;cursor:pointer;font-size:.95rem}
+.perm-cat{margin:10px 0 4px;font-weight:800;color:#33475f}
+.perm-grid{display:flex;flex-wrap:wrap;gap:8px 16px}
+.perm-grid label{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.perm-chip{display:inline-block;background:#eef4fb;color:#1c4d7a;border-radius:999px;padding:1px 9px;font-size:.8rem;font-weight:700;margin:1px 2px}
+.badge-protected{background:#fdeeda;color:#9a5a00;border-radius:999px;padding:1px 9px;font-size:.8rem;font-weight:800}
 
 </style>
 </head>
@@ -278,12 +285,19 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
 <div id="loginScreen">
   <div class="login-card">
     <h1>كاميوني</h1>
-    <p>لوحة تحكم الإدارة — أدخل مفتاح الإدارة للدخول</p>
+    <p id="loginHint">لوحة تحكم الإدارة — أدخل مفتاح الإدارة للدخول</p>
     <form id="loginForm">
       <input type="password" id="adminKeyInput" placeholder="مفتاح الإدارة" autocomplete="current-password" required>
       <div class="login-error" id="loginError"></div>
       <button type="submit" class="btn" style="width:100%">دخول</button>
     </form>
+    <form id="userLoginForm" class="hidden">
+      <input type="tel" id="adminUserInput" placeholder="رقم الهاتف (اسم المستخدم)" autocomplete="username" required style="margin-bottom:8px">
+      <input type="password" id="adminPassInput" placeholder="كلمة المرور" autocomplete="current-password" required>
+      <div class="login-error" id="userLoginError"></div>
+      <button type="submit" class="btn" style="width:100%">دخول</button>
+    </form>
+    <div class="login-switch"><button type="button" id="loginModeToggle">الدخول كمسؤول (رقم الهاتف وكلمة المرور)</button></div>
   </div>
 </div>
 
@@ -309,6 +323,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
       <button data-section="reports">التقارير والإحصائيات</button>
       <button data-section="driverfiles">ملفات السائقين</button>
       <button data-section="settings">الإعدادات</button>
+      <button data-section="admins">المسؤولون والصلاحيات</button>
     </nav>
     <div class="logout"><button id="logoutBtn">تسجيل الخروج</button></div>
   </aside>
@@ -565,6 +580,29 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
       </section>
 
 
+      <section id="sec-admins" class="section">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="margin:0">المسؤولون والصلاحيات</h3>
+            <button class="btn" id="addAdminBtn">إضافة مسؤول</button>
+          </div>
+          <p class="muted" style="margin:8px 0 12px">كل مسؤول يدخل برقم هاتفه وكلمة مروره، ولا يرى إلا الأقسام التي تمنحه صلاحياتها — والخادم نفسه يرفض أي قسم بلا صلاحية. مدير النظام (مفتاح الإدارة) محمي وله كل الصلاحيات.</p>
+          <div id="adminsTableWrap"></div>
+        </div>
+        <div class="card hidden" id="adminFormCard">
+          <h3 id="adminFormTitle">إضافة مسؤول</h3>
+          <div class="form-grid">
+            <div><label>اسم المسؤول</label><input id="afName" placeholder="مثال: مسؤول العمليات"></div>
+            <div><label>اسم المستخدم (رقم الهاتف)</label><input id="afUsername" placeholder="0551234567" dir="ltr" style="text-align:right"></div>
+            <div><label id="afPassLabel">كلمة المرور (6 أحرف على الأقل)</label><input id="afPassword" type="password" autocomplete="new-password"></div>
+            <div><label>الحالة</label><select id="afActive"><option value="1">مفعّل</option><option value="0">موقوف</option></select></div>
+          </div>
+          <div id="afPerms" style="margin-top:6px"></div>
+          <div class="form-actions"><button class="btn" id="afSave">حفظ المسؤول</button><button class="btn-ghost" id="afCancel">إلغاء</button></div>
+          <div class="login-error" id="afError"></div>
+        </div>
+      </section>
+
       <section id="sec-fleet" class="section">
         <div class="drv-intro">
           <h2>إدارة الأسطول</h2>
@@ -732,7 +770,25 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
 /* ================= Helpers ================= */
 const $ = s => document.querySelector(s);
 const KEY = "camioni_admin_key";
+const TOKEN_KEY = "camioni_admin_token";
 let adminKey = sessionStorage.getItem(KEY) || "";
+let adminToken = sessionStorage.getItem(TOKEN_KEY) || "";
+let me = null;
+let permCatalogue = null;
+function authHeaders() { return adminToken ? { "x-admin-token": adminToken } : { "x-admin-key": adminKey }; }
+const SECTION_PERMISSIONS = { dashboard: "view_analytics", fleet: "manage_fleet", vehicletypes: "manage_vehicle_categories", road: "manage_safety", orders: "manage_orders", customers: "manage_customers", drivers: "manage_drivers", docs: "review_documents", offers: "manage_offers", payments: "manage_finance", ratings: "view_analytics", support: "manage_customers", wilayas: "manage_settings", reports: "view_analytics", driverfiles: "manage_drivers", settings: "manage_settings", admins: "manage_settings", notifications: "view_analytics" };
+function hasPerm(p) { return !me || me.kind === "key" || ((me.user && me.user.permissions) || []).includes(p); }
+function applyPermissions() {
+  document.querySelectorAll("#sideNav button").forEach(b => {
+    const need = SECTION_PERMISSIONS[b.dataset.section];
+    b.style.display = (!need || hasPerm(need)) ? "" : "none";
+  });
+  const bell = $("#bellBtn"); if (bell) bell.style.display = hasPerm("view_analytics") ? "" : "none";
+}
+function firstAllowedSection() {
+  const order = ["dashboard", "drivers", "docs", "orders", "customers", "offers", "payments", "fleet", "vehicletypes", "road", "ratings", "support", "reports", "wilayas", "driverfiles", "settings", "admins"];
+  return order.find(nm => hasPerm(SECTION_PERMISSIONS[nm])) || "dashboard";
+}
 let cache = { drivers: [], documents: [], notifications: [], alerts: [], wilayas: [], overview: null, calc: null, orders: [], customers: [] };
 let toastTimer = null;
 
@@ -880,7 +936,7 @@ function isNewDriver(d) {
 /* ================= API ================= */
 async function api(path, opts) {
   opts = opts || {};
-  const headers = { "x-admin-key": adminKey };
+  const headers = authHeaders();
   if (opts.body && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
   let res;
   try {
@@ -893,7 +949,7 @@ async function api(path, opts) {
   try { data = await res.json(); } catch (e) { /* non-JSON (file bytes handled elsewhere) */ }
   if (!res.ok || (data && data.ok === false)) {
     const code = (data && data.error) || ("خطأ " + res.status);
-    throw new Error(apiErrorMessage(code));
+    throw new Error((data && data.message) || apiErrorMessage(code));
   }
   return data;
 }
@@ -914,7 +970,7 @@ function apiErrorMessage(code) {
   return map[code] || ("حدث خطأ: " + code);
 }
 async function apiBlob(path) {
-  const res = await fetch(path, { headers: { "x-admin-key": adminKey } });
+  const res = await fetch(path, { headers: authHeaders() });
   if (res.status === 401) { logout(); throw new Error("unauthorized"); }
   if (!res.ok) throw new Error("تعذر تحميل الملف");
   return res.blob();
@@ -930,10 +986,14 @@ function showApp() {
   $("#app").classList.remove("hidden");
 }
 function logout() {
-  adminKey = "";
+  if (adminToken) { fetch("/api/admin/logout", { method: "POST", headers: authHeaders() }).catch(() => {}); }
+  adminKey = ""; adminToken = ""; me = null;
   sessionStorage.removeItem(KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  applyPermissions();
   showLogin();
   $("#loginError").textContent = "";
+  const ue = $("#userLoginError"); if (ue) ue.textContent = "";
 }
 $("#loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -942,11 +1002,14 @@ $("#loginForm").addEventListener("submit", async e => {
   const btn = e.target.querySelector("button");
   btn.disabled = true;
   $("#loginError").textContent = "";
-  adminKey = key;
+  adminKey = key; adminToken = "";
   try {
     const data = await api("/api/admin/overview");
     cache.overview = data.overview;
     sessionStorage.setItem(KEY, key);
+    sessionStorage.removeItem(TOKEN_KEY);
+    me = await api("/api/admin/me").catch(() => ({ kind: "key" }));
+    applyPermissions();
     showApp();
     await loadAll();
     renderOverview();
@@ -957,6 +1020,36 @@ $("#loginForm").addEventListener("submit", async e => {
   } finally { btn.disabled = false; }
 });
 $("#logoutBtn").addEventListener("click", logout);
+$("#loginModeToggle").addEventListener("click", () => {
+  const userMode = $("#userLoginForm").classList.contains("hidden");
+  $("#userLoginForm").classList.toggle("hidden", !userMode);
+  $("#loginForm").classList.toggle("hidden", userMode);
+  $("#loginHint").textContent = userMode ? "لوحة تحكم الإدارة — دخول المسؤولين" : "لوحة تحكم الإدارة — أدخل مفتاح الإدارة للدخول";
+  $("#loginModeToggle").textContent = userMode ? "الدخول بمفتاح الإدارة (مدير النظام)" : "الدخول كمسؤول (رقم الهاتف وكلمة المرور)";
+});
+$("#userLoginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const username = $("#adminUserInput").value.trim();
+  const password = $("#adminPassInput").value;
+  const btn = e.target.querySelector("button");
+  btn.disabled = true;
+  $("#userLoginError").textContent = "";
+  try {
+    const res = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) throw new Error((data && data.message) || "اسم المستخدم أو كلمة المرور غير صحيحة");
+    adminToken = data.token; adminKey = "";
+    sessionStorage.setItem(TOKEN_KEY, adminToken);
+    sessionStorage.removeItem(KEY);
+    me = { kind: "user", user: data.user };
+    applyPermissions();
+    showApp();
+    await loadAll();
+    showSection(firstAllowedSection());
+  } catch (err) {
+    $("#userLoginError").textContent = err.message;
+  } finally { btn.disabled = false; }
+});
 $("#bellBtn").addEventListener("click", () => showSection("notifications"));
 
 const SECTION_TITLES = {
@@ -964,14 +1057,16 @@ const SECTION_TITLES = {
   orders: "الطلبات", customers: "الزبائن", drivers: "السائقون",
   docs: "توثيق السائقين", offers: "العروض والرسائل", payments: "المدفوعات والفواتير",
   ratings: "التقييمات", support: "الدعم والنزاعات", wilayas: "الولايات",
-  reports: "التقارير والإحصائيات", driverfiles: "ملفات السائقين", settings: "الإعدادات", notifications: "الإشعارات"
+  reports: "التقارير والإحصائيات", driverfiles: "ملفات السائقين", settings: "الإعدادات", admins: "المسؤولون والصلاحيات", notifications: "الإشعارات"
 };
 function showSection(name) {
+  const needPerm = SECTION_PERMISSIONS[name];
+  if (needPerm && !hasPerm(needPerm)) { toast("ليست لديك صلاحية هذا القسم"); return; }
   document.querySelectorAll("#sideNav button").forEach(b => b.classList.toggle("active", b.dataset.section === name));
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   $("#sec-" + name).classList.add("active");
   $("#sectionTitle").textContent = SECTION_TITLES[name] || "";
-  const loaders = { dashboard: loadOverview, fleet: loadFleet, vehicletypes: loadVehicleTypes, road: loadRoad, orders: loadOrders, customers: loadCustomers, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, offers: loadOffers, payments: loadPayments, ratings: loadRatings, support: loadSupport, wilayas: loadWilayas, reports: renderReports, driverfiles: loadDriverFiles, settings: loadSettings };
+  const loaders = { dashboard: loadOverview, fleet: loadFleet, vehicletypes: loadVehicleTypes, road: loadRoad, orders: loadOrders, customers: loadCustomers, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, offers: loadOffers, payments: loadPayments, ratings: loadRatings, support: loadSupport, wilayas: loadWilayas, reports: renderReports, driverfiles: loadDriverFiles, settings: loadSettings, admins: loadAdmins };
   if (loaders[name]) loaders[name]();
   document.querySelector(".sidebar").classList.remove("open");
   const _bd = $("#sideBackdrop"); if (_bd) _bd.classList.remove("show");
@@ -3517,9 +3612,10 @@ async function loadSettings() {
 }
 async function loadAll() {
   try {
+    const apiSafe = p => api(p).catch(() => ({}));
     const [d, n, a, w] = await Promise.all([
-      api("/api/admin/drivers"), api("/api/admin/notifications"),
-      api("/api/admin/road-alerts"), api("/api/admin/wilayas")
+      apiSafe("/api/admin/drivers"), apiSafe("/api/admin/notifications"),
+      apiSafe("/api/admin/road-alerts"), apiSafe("/api/admin/wilayas")
     ]);
     cache.drivers = d.drivers || [];
     cache.notifications = n.notifications || [];
@@ -3866,15 +3962,98 @@ function bindOnce() {
 bindOnce();
 
 
+/* ================= Admins & permissions ================= */
+let editingAdminId = null;
+function escHtml(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+async function loadPermCatalogue() {
+  if (permCatalogue) return permCatalogue;
+  const d = await api("/api/admin/permissions");
+  permCatalogue = d.permissions || [];
+  return permCatalogue;
+}
+function permLabel(id) { const p = (permCatalogue || []).find(x => x.id === id); return p ? p.label : id; }
+async function loadAdmins() {
+  try {
+    await loadPermCatalogue();
+    const d = await api("/api/admin/users");
+    const users = d.users || [];
+    const rows = users.map(u => {
+      const chips = (u.permissions || []).map(pid => `<span class="perm-chip">${escHtml(permLabel(pid))}</span>`).join("");
+      const actions = u.protected
+        ? `<span class="badge-protected">محمي</span>`
+        : `<button class="btn-ghost" data-admin-edit="${u.id}">تعديل</button> <button class="btn-ghost" data-admin-del="${u.id}">حذف</button>`;
+      return `<tr><td>${escHtml(u.name)}</td><td dir="ltr" style="text-align:right">${escHtml(u.username)}</td><td>${escHtml(u.role || "مسؤول")}</td><td>${u.active === false ? "موقوف" : "مفعّل"}</td><td>${chips}</td><td>${actions}</td></tr>`;
+    }).join("");
+    $("#adminsTableWrap").innerHTML = `<table class="table"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>${rows}</tbody></table>`;
+    document.querySelectorAll("[data-admin-edit]").forEach(b => b.addEventListener("click", () => openAdminForm(users.find(u => u.id === Number(b.dataset.adminEdit)))));
+    document.querySelectorAll("[data-admin-del]").forEach(b => b.addEventListener("click", async () => {
+      const u = users.find(x => x.id === Number(b.dataset.adminDel));
+      if (!confirm(`حذف المسؤول «${u ? u.name : ""}» نهائياً؟`)) return;
+      try { await api("/api/admin/users/" + b.dataset.adminDel, { method: "DELETE" }); toast("حُذف المسؤول", true); loadAdmins(); }
+      catch (e) { toast(e.message); }
+    }));
+  } catch (e) { toast(e.message); }
+}
+function renderPermCheckboxes(selected) {
+  const cats = {};
+  (permCatalogue || []).forEach(p => { (cats[p.category] = cats[p.category] || []).push(p); });
+  $("#afPerms").innerHTML = Object.keys(cats).map(cat =>
+    `<div class="perm-cat">${escHtml(cat)}</div><div class="perm-grid">` +
+    cats[cat].map(p => `<label><input type="checkbox" data-perm="${p.id}" ${selected.includes(p.id) ? "checked" : ""}> ${escHtml(p.label)}</label>`).join("") +
+    `</div>`).join("");
+}
+async function openAdminForm(u) {
+  await loadPermCatalogue();
+  editingAdminId = u ? u.id : null;
+  $("#adminFormTitle").textContent = u ? "تعديل مسؤول" : "إضافة مسؤول";
+  $("#afName").value = u ? u.name : "";
+  $("#afUsername").value = u ? u.username : "";
+  $("#afUsername").disabled = !!u;
+  $("#afPassword").value = "";
+  $("#afPassLabel").textContent = u ? "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)" : "كلمة المرور (6 أحرف على الأقل)";
+  $("#afActive").value = (!u || u.active !== false) ? "1" : "0";
+  $("#afError").textContent = "";
+  renderPermCheckboxes(u ? (u.permissions || []) : []);
+  $("#adminFormCard").classList.remove("hidden");
+  $("#adminFormCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("#addAdminBtn").addEventListener("click", () => openAdminForm(null));
+$("#afCancel").addEventListener("click", () => { $("#adminFormCard").classList.add("hidden"); editingAdminId = null; });
+$("#afSave").addEventListener("click", async () => {
+  const permissions = [...document.querySelectorAll("#afPerms input[data-perm]:checked")].map(c => c.dataset.perm);
+  const body = { name: $("#afName").value.trim(), permissions, active: $("#afActive").value === "1" };
+  const pw = $("#afPassword").value;
+  $("#afError").textContent = "";
+  try {
+    if (editingAdminId) {
+      if (pw) body.password = pw;
+      await api("/api/admin/users/" + editingAdminId, { method: "PATCH", body: JSON.stringify(body) });
+      toast("حُفظت التعديلات", true);
+    } else {
+      body.username = $("#afUsername").value.trim();
+      body.password = pw;
+      await api("/api/admin/users", { method: "POST", body: JSON.stringify(body) });
+      toast("أُضيف المسؤول", true);
+    }
+    $("#adminFormCard").classList.add("hidden");
+    editingAdminId = null;
+    loadAdmins();
+  } catch (e) { $("#afError").textContent = e.message; }
+});
+
 /* ================= Init ================= */
 (async function init() {
-  if (!adminKey) { showLogin(); return; }
+  if (!adminKey && !adminToken) { showLogin(); return; }
   try {
-    const data = await api("/api/admin/overview");
-    cache.overview = data.overview;
+    me = await api("/api/admin/me");
+    applyPermissions();
     showApp();
+    if (hasPerm("view_analytics")) {
+      try { const data = await api("/api/admin/overview"); cache.overview = data.overview; } catch (e) { /* limited admin */ }
+    }
     await loadAll();
-    renderOverview();
+    if (hasPerm("view_analytics")) { try { renderOverview(); } catch (e) { /* overview optional */ } }
+    else showSection(firstAllowedSection());
   } catch (e) {
     showLogin();
   }
