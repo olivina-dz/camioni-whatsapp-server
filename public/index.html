@@ -3034,7 +3034,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
       <p class="drv-center" style="margin:8px 0 0">لم يصلك الرمز؟ <button type="button" class="drv-linklike" id="drvResend">إرسال رمز جديد</button></p>
     </div>
 
-    <!-- المرحلة 3: الوثائق الخمس -->
+    <!-- المرحلة 3: الوثائق الست -->
     <div class="drv-pane" id="drvPane3" hidden>
       <p style="margin-top:0">رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:</p>
       <div id="drvDocs"></div>
@@ -6025,7 +6025,7 @@ goTo(1,false);
     "إرسال رمز جديد":"Envoyer un nouveau code","تم إرسال رمز جديد":"Nouveau code envoyé",
     "رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:":"Votre numéro est confirmé ✓ — photographiez maintenant vos documents ou choisissez-les depuis votre téléphone :",
     "رخصة السياقة — الوجه الأمامي":"Permis de conduire — recto","رخصة السياقة — الوجه الخلفي":"Permis de conduire — verso",
-    "البطاقة الرمادية":"Carte grise","شهادة التأمين":"Attestation d'assurance","المراقبة التقنية":"Contrôle technique",
+    "البطاقة الرمادية":"Carte grise","شهادة التأمين":"Attestation d'assurance","المراقبة التقنية":"Contrôle technique","صورة المركبة":"Photo du véhicule","البطاقة الرمادية — الوجه الأمامي":"Carte grise — recto","البطاقة الرمادية — الوجه الخلفي (اختياري)":"Carte grise — verso (optionnel)","اختياري — ظهر البطاقة الرمادية إذا توفر عندك":"Optionnel — verso de la carte grise si disponible",
     "توكيل المركبة (اختياري)":"Procuration du véhicule (facultatif)",
     "اختياري — فقط إذا لم تكن المركبة باسمك: صوّر التوكيل الذي يخوّلك سياقتها أو اختر صورة/PDF":"Facultatif — uniquement si le véhicule n'est pas à votre nom : photographiez la procuration qui vous autorise à le conduire, ou choisissez une image/PDF",
     "اضغط للتصوير أو اختيار صورة":"Touchez pour photographier ou choisir une image",
@@ -6446,18 +6446,20 @@ goTo(1,false);
     });
   });
 
-  /* ---------- المرحلة 3: الوثائق الخمس ---------- */
+  /* ---------- المرحلة 3: الوثائق الست ---------- */
   var DOCS = [
     {field: "licence_front", name: "رخصة السياقة — الوجه الأمامي"},
     {field: "licence_back", name: "رخصة السياقة — الوجه الخلفي"},
-    {field: "grey_card", name: "البطاقة الرمادية"},
+    {field: "grey_card", name: "البطاقة الرمادية — الوجه الأمامي"},
     {field: "insurance", name: "شهادة التأمين"},
-    {field: "technical_inspection", name: "المراقبة التقنية"}
+    {field: "technical_inspection", name: "المراقبة التقنية"},
+    {field: "vehicle_photo", name: "صورة المركبة"}
   ];
   /* خانة اختيارية واحدة: توكيل المركبة باسم السائق يخوّله سياقتها — مطلوب
      فقط ممن ليست المركبة باسمه؛ أصحاب مركباتهم الخاصة لا يحتاجونه. لا يُحتسب
-     ضمن الوثائق الخمس الإلزامية ولا يمنع الإرسال إن تُرك فارغاً (0 أو 1 ملف). */
+     ضمن الوثائق الست الإلزامية ولا يمنع الإرسال إن تُرك فارغاً (0 أو 1 ملف). */
   var OPTIONAL_DOCS = [
+    {field: "grey_card_back", name: "البطاقة الرمادية — الوجه الخلفي (اختياري)", optional: true, hint: "اختياري — ظهر البطاقة الرمادية إذا توفر عندك"},
     {field: "power_of_attorney", name: "توكيل المركبة (اختياري)", optional: true, hint: "اختياري — فقط إذا لم تكن المركبة باسمك: صوّر التوكيل الذي يخوّلك سياقتها أو اختر صورة/PDF"}
   ];
   var docFiles = {};
