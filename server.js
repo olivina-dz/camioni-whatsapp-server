@@ -577,6 +577,28 @@ function pruneOldSends(entry, now) {
   entry.sentAtList = entry.sentAtList.filter((t) => now - t < 60 * 60 * 1000);
 }
 
+// One number = one driver account (owner order 2026-12-15). True when
+// this phone already has a COMPLETED driver registration: a website
+// registration with documents, or a dashboard driver who already has
+// documents or is active. A registration/driver WITHOUT documents is
+// NOT blocked — he may come back and complete them with the same
+// number. The owner's test number 0561555300 is always exempt.
+const OWNER_EXEMPT_PHONES = new Set(["0561555300", "213561555300"]);
+function phoneAlreadyRegistered(phone) {
+  if (OWNER_EXEMPT_PHONES.has(phone)) return false;
+  const reg = listRegistrations().find((r) => r.phone === phone);
+  if (reg && reg.files && Object.keys(reg.files).length) return true;
+  const db = adminDbLoad();
+  if (db) {
+    const drv = (db.drivers || []).find((d) => d.phone === phone);
+    if (drv) {
+      const hasDocs = (db.documents || []).some((d) => d.driver_id === drv.id);
+      if (hasDocs || drv.status === "available") return true;
+    }
+  }
+  return false;
+}
+
 // A driver's own referral code (CAM-XXXXXX). Same alphabet as the admin
 // genReferralCode, but usable before the admin-db helpers are initialised
 // (the registration handler runs before them). Uniqueness against existing
@@ -630,6 +652,20 @@ const server = http.createServer(async (req, res) => {
     const phone = normalizePhone(body.phone);
     if (!phone) {
       return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+    }
+    // One number = one driver account (owner order 2026-12-15): a driver
+    // registration with an already-registered number is refused HERE, at
+    // phone entry, before any code is sent — the driver is told plainly
+    // that the number already registered. A registration WITHOUT
+    // documents (short form) may still come back and complete them, and
+    // the owner's own test number 0561555300 is always exempt. Order
+    // codes (purpose absent or "order") are never blocked by this.
+    if (body.purpose === "driver_registration" && phoneAlreadyRegistered(phone)) {
+      return sendJson(res, 409, {
+        ok: false,
+        error: "phone_already_registered",
+        message: "هذا الرقم سبق أن سجل في كاميوني. إذا كنت صاحب الحساب وحبيت تكمل وثائقك أو عندك مشكلة، تواصل معنا في واتساب.",
+      }, origin || "*");
     }
     const now = Date.now();
     const existing = codes.get(phone);
@@ -872,7 +908,6 @@ const server = http.createServer(async (req, res) => {
     // ONLY may repeat — it is his test number (register, test, delete).
     // Every other number stays blocked, including the test number
     // 0555895441, which is kept only as the number tests are run with.
-    const OWNER_EXEMPT_PHONES = new Set(["0561555300", "213561555300"]);
     const existingReg = OWNER_EXEMPT_PHONES.has(phone)
       ? null
       : listRegistrations().find((r) => r.phone === phone) || null;
@@ -896,13 +931,17 @@ const server = http.createServer(async (req, res) => {
     // blanket duplicate refusal rejected exactly that upload with
     // «هذا الرقم مربوط بحساب آخر», so his documents never reached the
     // server (Abdessalam Meddi, 2026-12-11). Merge the files into his
-    // existing registration instead; refuse only a repeat with no files.
+    // existing registration instead. BUT (owner order 2026-12-15): a
+    // registration that ALREADY has documents is complete — a repeat
+    // submission is refused with «هذا الرقم سبق أن سجل» instead of
+    // silently overwriting the reviewed documents.
     if (existingReg) {
-      if (!Object.keys(files).length) {
+      const existingHasDocs = existingReg.files && Object.keys(existingReg.files).length > 0;
+      if (existingHasDocs || !Object.keys(files).length) {
         return sendJson(res, 409, {
           ok: false,
           error: "phone_already_registered",
-          message: "هذا الرقم مربوط بحساب آخر",
+          message: "هذا الرقم سبق أن سجل في كاميوني. إذا كنت صاحب الحساب وحبيت تكمل وثائقك أو عندك مشكلة، تواصل معنا في واتساب.",
         }, origin || "*");
       }
       const dir = path.join(UPLOADS_DIR, existingReg.id);
@@ -1817,6 +1856,16 @@ const server = http.createServer(async (req, res) => {
         orders_count: (db.orders || []).filter((o) => o.driver_id === d.id).length,
         referrals_count: (db.drivers || []).filter((x) => x.referred_by_id === d.id).length,
         avg_rating: driverAvgRating(d.id),
+        // Same vehicle registered twice (owner order 2026-12-15): another
+        // driver sharing this chassis number (VIN) or plate number. The
+        // document reviewer sees this warning and must not approve until
+        // the duplicate is resolved.
+        vin_duplicate_with: (db.drivers || [])
+          .filter((x) => x.id !== d.id && (
+            (d.vin && String(d.vin).length >= 6 && x.vin === d.vin) ||
+            (d.plate_number && String(d.plate_number).length >= 4 && x.plate_number === d.plate_number)
+          ))
+          .map((x) => ({ id: x.id, name: x.name, phone: x.phone })),
       }));
       return sendJson(res, 200, { ok: true, drivers }, origin || "*");
     }
@@ -1895,6 +1944,12 @@ const server = http.createServer(async (req, res) => {
         for (const k of ["name", "wilaya", "commune", "vehicle_type", "notes", "free_months_until"]) {
           if (body[k] !== undefined) driver[k] = String(body[k]);
         }
+        // Vehicle identity from the grey card (owner order 2026-12-15):
+        // the reviewer records the chassis number (VIN) and the plate
+        // number; duplicates across drivers surface as vin_duplicate_with
+        // in GET /drivers so the reviewer is warned before approving.
+        if (body.vin !== undefined) driver.vin = String(body.vin).toUpperCase().replace(/[\s\-]/g, "").slice(0, 32);
+        if (body.plate_number !== undefined) driver.plate_number = String(body.plate_number).trim().slice(0, 32);
         if (body.status !== undefined) {
           if (!["available", "suspended", "blocked"].includes(body.status)) {
             return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
@@ -2011,6 +2066,24 @@ const server = http.createServer(async (req, res) => {
       if (docIdMatch[2] === "status") {
         if (!["approved", "rejected", "pending"].includes(body.status)) {
           return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        }
+        // Same vehicle registered twice (owner order 2026-12-15): while
+        // this driver's chassis number (VIN) or plate matches another
+        // driver's, his documents cannot be approved — the reviewer
+        // rejects with «المركبة مسجلة سابقاً» or corrects the number.
+        if (body.status === "approved") {
+          const drv = db.drivers.find((d) => d.id === doc.driver_id);
+          const dup = drv && (db.drivers || []).find((x) => x.id !== drv.id && (
+            (drv.vin && String(drv.vin).length >= 6 && x.vin === drv.vin) ||
+            (drv.plate_number && String(drv.plate_number).length >= 4 && x.plate_number === drv.plate_number)
+          ));
+          if (dup) {
+            return sendJson(res, 409, {
+              ok: false,
+              error: "vin_duplicate",
+              message: `تنبيه: رقم هيكل هذه المركبة مسجل سابقاً عند سائق آخر (${dup.name} — ${dup.phone}). لا يمكن اعتماد الوثائق قبل حل التكرار.`,
+            }, origin || "*");
+          }
         }
         // The rejection reason (picked from the dropdown in the UI, or
         // free text for "أخرى") is stored as the document note.
