@@ -603,6 +603,35 @@ function phoneAlreadyRegistered(phone) {
   return false;
 }
 
+// Registration state for a phone, for the «مرحباً بعودتك» completion flow
+// (owner order 2026-12-15): "complete" = already registered WITH
+// documents (refuse); "returning_no_docs" = registered but documents
+// still missing (welcome back, prefill, go straight to upload); "new"
+// otherwise. Prefill fields come from the registration, else the
+// dashboard driver. The owner's test number always reads "new".
+function driverStateForPhone(phone) {
+  if (OWNER_EXEMPT_PHONES.has(phone)) return { state: "new" };
+  const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+  if (OWNER_EXEMPT_PHONES.has(local)) return { state: "new" };
+  const reg = listRegistrations().find((r) => r.phone === local || r.phone === phone);
+  const db = adminDbLoad();
+  const drv = db ? (db.drivers || []).find((d) => d.phone === local || d.phone === phone) : null;
+  const regHasDocs = !!(reg && reg.files && Object.keys(reg.files).length);
+  const drvHasDocs = !!(drv && db && (db.documents || []).some((d) => d.driver_id === drv.id));
+  if (regHasDocs || drvHasDocs || (drv && drv.status === "available")) return { state: "complete" };
+  if (!reg && !drv) return { state: "new" };
+  let first = "", last = "", wilaya = "", commune = "", vehicle = "";
+  if (reg) {
+    first = reg.first_name || ""; last = reg.last_name || "";
+    wilaya = reg.wilaya || ""; commune = reg.commune || ""; vehicle = reg.vehicle_type || "";
+  } else if (drv) {
+    const parts = String(drv.name || "").trim().split(/\s+/);
+    first = parts[0] || ""; last = parts.slice(1).join(" ");
+    wilaya = drv.wilaya || ""; commune = drv.commune || ""; vehicle = drv.vehicle_type || "";
+  }
+  return { state: "returning_no_docs", driver: { first, last, wilaya, commune, vehicle } };
+}
+
 // A driver's own referral code (CAM-XXXXXX). Same alphabet as the admin
 // genReferralCode, but usable before the admin-db helpers are initialised
 // (the registration handler runs before them). Uniqueness against existing
@@ -644,6 +673,25 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/health") {
     return sendJson(res, 200, { ok: true, mock: MOCK_SEND }, origin || "*");
+  }
+
+  // Read-only phone lookup for the registration form: tells the page
+  // whether this number is new, a returning driver who still owes his
+  // documents (prefill + welcome back), or already fully registered.
+  // Sends nothing.
+  if (req.method === "POST" && url.pathname === "/api/driver-check") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+    }
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+    }
+    const out = driverStateForPhone(phone);
+    return sendJson(res, 200, { ok: true, state: out.state, driver: out.driver || null }, origin || "*");
   }
 
   if (req.method === "POST" && url.pathname === "/api/send-code") {
