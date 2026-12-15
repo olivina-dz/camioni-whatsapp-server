@@ -1267,10 +1267,16 @@ function renderDocs() {
 function docCardHtml(doc) {
   const z = zoomState[doc.id] || 100;
   const exp = doc.expires_at ? String(doc.expires_at).slice(0, 10) : "";
+  const drv = cache.drivers.find(d => d.id === doc.driver_id) || {};
+  const vinDup = (drv.vin_duplicate_with || []);
+  const vinDupHtml = vinDup.length ? '<div class="meta" style="background:#fdecea;border:1px solid #d64545;color:#a11;border-radius:8px;padding:8px 10px;font-weight:700">⚠ تنبيه: رقم هيكل هذه المركبة مسجل سابقاً عند سائق آخر (' + vinDup.map(x => esc(x.name) + " — " + esc(x.phone)).join("، ") + '). لا تعتمد الوثائق قبل حل التكرار — ارفض بـ«المركبة مسجلة سابقاً» أو صحّح الرقم.</div>' : "";
+  const vinRow = doc.doc_type === "grey_card" ? '<div class="expiry-row"><label>رقم الهيكل (VIN):</label><input type="text" class="vin-input" data-driver="' + doc.driver_id + '" value="' + esc(drv.vin || "") + '" placeholder="من البطاقة الرمادية" style="max-width:200px"><label>رقم التسجيل:</label><input type="text" class="plate-input" data-driver="' + doc.driver_id + '" value="' + esc(drv.plate_number || "") + '" placeholder="لوحة المركبة" style="max-width:140px"><button class="btn-ghost btn-small vin-save" data-driver="' + doc.driver_id + '">حفظ رقم المركبة</button></div>' : "";
   return '<div class="doc-card st-' + esc(doc.status) + '" data-doc="' + doc.id + '">' +
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
+    vinDupHtml +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
     '<div class="meta">اسم صاحب الوثيقة: <b>' + esc(doc.holder_name || "—") + "</b></div>" +
+    vinRow +
     (doc.doc_type === "grey_card" ? "" : '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
     '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>') +
     (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
@@ -1278,7 +1284,7 @@ function docCardHtml(doc) {
     '<div class="doc-viewer" id="viewer-' + doc.id + '"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
     '<div class="zoom-row"><button class="zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="zoom-in" data-doc="' + doc.id + '">+</button><button class="zoom-reset" data-doc="' + doc.id + '">إعادة الضبط</button></div>' +
     '<div class="row">' +
-      (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '">اعتماد</button>' : "") +
+      (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '"' + (vinDup.length ? ' disabled title="رقم هيكل مكرر — حل التكرار أولاً"' : "") + '>اعتماد</button>' : "") +
       (doc.status !== "rejected" ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
     "</div></div>";
 }
@@ -1335,6 +1341,19 @@ function bindDocButtons() {
       const doc = cache.documents.find(d => d.id === id);
       if (doc) doc.expires_at = input.value || "";
       toast("تم حفظ تاريخ الانتهاء", true);
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  document.querySelectorAll(".vin-save").forEach(b => b.addEventListener("click", async () => {
+    const driverId = +b.dataset.driver;
+    const card = b.closest(".doc-card");
+    const vin = card ? card.querySelector(".vin-input").value : "";
+    const plate = card ? card.querySelector(".plate-input").value : "";
+    try {
+      await api("/api/admin/drivers/" + driverId, { method: "PATCH", body: JSON.stringify({ vin, plate_number: plate }) });
+      toast("تم حفظ رقم المركبة", true);
+      const d = await api("/api/admin/drivers");
+      cache.drivers = d.drivers || [];
+      renderDocs();
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
   document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
@@ -2699,6 +2718,19 @@ function bindDocButtons() {
       renderDocs();
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
+  document.querySelectorAll(".vin-save").forEach(b => b.addEventListener("click", async () => {
+    const driverId = +b.dataset.driver;
+    const card = b.closest(".doc-card");
+    const vin = card ? card.querySelector(".vin-input").value : "";
+    const plate = card ? card.querySelector(".plate-input").value : "";
+    try {
+      await api("/api/admin/drivers/" + driverId, { method: "PATCH", body: JSON.stringify({ vin, plate_number: plate }) });
+      toast("تم حفظ رقم المركبة", true);
+      const d = await api("/api/admin/drivers");
+      cache.drivers = d.drivers || [];
+      renderDocs();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
   document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
     const id = +b.dataset.doc;
     try {
@@ -3031,10 +3063,16 @@ function renderRoad() {
 function docCardHtml(doc) {
   const z = zoomState[doc.id] || 100;
   const exp = doc.expires_at ? String(doc.expires_at).slice(0, 10) : "";
+  const drv = cache.drivers.find(d => d.id === doc.driver_id) || {};
+  const vinDup = (drv.vin_duplicate_with || []);
+  const vinDupHtml = vinDup.length ? '<div class="meta" style="background:#fdecea;border:1px solid #d64545;color:#a11;border-radius:8px;padding:8px 10px;font-weight:700">⚠ تنبيه: رقم هيكل هذه المركبة مسجل سابقاً عند سائق آخر (' + vinDup.map(x => esc(x.name) + " — " + esc(x.phone)).join("، ") + '). لا تعتمد الوثائق قبل حل التكرار — ارفض بـ«المركبة مسجلة سابقاً» أو صحّح الرقم.</div>' : "";
+  const vinRow = doc.doc_type === "grey_card" ? '<div class="expiry-row"><label>رقم الهيكل (VIN):</label><input type="text" class="vin-input" data-driver="' + doc.driver_id + '" value="' + esc(drv.vin || "") + '" placeholder="من البطاقة الرمادية" style="max-width:200px"><label>رقم التسجيل:</label><input type="text" class="plate-input" data-driver="' + doc.driver_id + '" value="' + esc(drv.plate_number || "") + '" placeholder="لوحة المركبة" style="max-width:140px"><button class="btn-ghost btn-small vin-save" data-driver="' + doc.driver_id + '">حفظ رقم المركبة</button></div>' : "";
   return '<div class="doc-card st-' + esc(doc.status) + '" data-doc="' + doc.id + '">' +
     "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + ' <span class="doc-status ' + esc(doc.status) + '">(' + DOC_STATUS_LABELS[doc.status] + ")</span></h5>" +
+    vinDupHtml +
     '<div class="meta">الملف: <b>' + esc(doc.file_name || "—") + "</b></div>" +
     '<div class="holder-row"><label>اسم صاحب الوثيقة:</label><input type="text" class="holder-input" data-doc="' + doc.id + '" value="' + esc(doc.holder_name || "") + '" placeholder="اكتب الاسم كما هو في الوثيقة"><button class="btn-ghost btn-small holder-save" data-doc="' + doc.id + '">حفظ الاسم</button></div>' +
+    vinRow +
     (doc.doc_type === "grey_card" ? "" : '<div class="expiry-row"><label>تاريخ الانتهاء:</label><input type="date" class="expiry-input" data-doc="' + doc.id + '" value="' + esc(exp) + '">' +
     '<button class="btn-ghost btn-small expiry-save" data-doc="' + doc.id + '">حفظ التاريخ</button></div>') +
     (doc.note ? '<div class="meta">ملاحظة: ' + esc(doc.note) + "</div>" : "") +
@@ -3042,7 +3080,7 @@ function docCardHtml(doc) {
     '<div class="doc-viewer" id="viewer-' + doc.id + '"><div class="muted" style="padding:24px">جارٍ تحميل الملف...</div></div>' +
     '<div class="zoom-row"><button class="zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="zoom-in" data-doc="' + doc.id + '">+</button><button class="zoom-reset" data-doc="' + doc.id + '"' + (z === 100 ? ' style="display:none"' : '') + '>إعادة الحجم الطبيعي</button></div>' +
     '<div class="row">' +
-      (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '">اعتماد</button>' : "") +
+      (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '"' + (vinDup.length ? ' disabled title="رقم هيكل مكرر — حل التكرار أولاً"' : "") + '>اعتماد</button>' : "") +
       (doc.status !== "rejected" ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
       '<button class="btn-ghost btn-small doc-delete-btn" data-doc="' + doc.id + '">حذف الوثيقة</button>' +
     "</div></div>";
