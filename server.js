@@ -584,6 +584,20 @@ function pruneOldSends(entry, now) {
 // NOT blocked — he may come back and complete them with the same
 // number. The owner's test number 0561555300 is always exempt.
 const OWNER_EXEMPT_PHONES = new Set(["0561555300", "213561555300"]);
+// Top-level admin-DB read for the registration guards below. The admin
+// block's adminDbLoad() lives inside the request handler and is NOT in
+// scope here — calling it from these helpers crashed send-code with a
+// ReferenceError (found 2026-12-15 via /api/driver-check 502s). Read
+// db.json directly instead; read-only, never cached across requests.
+function loadAdminDbTop() {
+  try {
+    const p = path.join(UPLOADS_DIR, "admin", "db.json");
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, "utf8"));
+  } catch (e) {
+    return null;
+  }
+}
 function phoneAlreadyRegistered(phone) {
   if (OWNER_EXEMPT_PHONES.has(phone)) return false;
   // Registrations and dashboard drivers store the LOCAL 0… form, while
@@ -592,7 +606,7 @@ function phoneAlreadyRegistered(phone) {
   if (OWNER_EXEMPT_PHONES.has(local)) return false;
   const reg = listRegistrations().find((r) => r.phone === local || r.phone === phone);
   if (reg && reg.files && Object.keys(reg.files).length) return true;
-  const db = adminDbLoad();
+  const db = loadAdminDbTop();
   if (db) {
     const drv = (db.drivers || []).find((d) => d.phone === local || d.phone === phone);
     if (drv) {
@@ -614,7 +628,7 @@ function driverStateForPhone(phone) {
   const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
   if (OWNER_EXEMPT_PHONES.has(local)) return { state: "new" };
   const reg = listRegistrations().find((r) => r.phone === local || r.phone === phone);
-  const db = adminDbLoad();
+  const db = loadAdminDbTop();
   const drv = db ? (db.drivers || []).find((d) => d.phone === local || d.phone === phone) : null;
   const regHasDocs = !!(reg && reg.files && Object.keys(reg.files).length);
   const drvHasDocs = !!(drv && db && (db.documents || []).some((d) => d.driver_id === drv.id));
