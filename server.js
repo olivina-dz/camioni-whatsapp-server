@@ -586,11 +586,15 @@ function pruneOldSends(entry, now) {
 const OWNER_EXEMPT_PHONES = new Set(["0561555300", "213561555300"]);
 function phoneAlreadyRegistered(phone) {
   if (OWNER_EXEMPT_PHONES.has(phone)) return false;
-  const reg = listRegistrations().find((r) => r.phone === phone);
+  // Registrations and dashboard drivers store the LOCAL 0… form, while
+  // normalizePhone returns the 213… form — compare in local form.
+  const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+  if (OWNER_EXEMPT_PHONES.has(local)) return false;
+  const reg = listRegistrations().find((r) => r.phone === local || r.phone === phone);
   if (reg && reg.files && Object.keys(reg.files).length) return true;
   const db = adminDbLoad();
   if (db) {
-    const drv = (db.drivers || []).find((d) => d.phone === phone);
+    const drv = (db.drivers || []).find((d) => d.phone === local || d.phone === phone);
     if (drv) {
       const hasDocs = (db.documents || []).some((d) => d.driver_id === drv.id);
       if (hasDocs || drv.status === "available") return true;
@@ -2354,7 +2358,10 @@ const server = http.createServer(async (req, res) => {
           };
           if (reg.referral_code) {
             const ref = db.drivers.find((d) => d.referral_code === reg.referral_code);
-            if (ref) {
+            // A code that already earned its five referral months stops
+            // linking new registrations (owner rule 2026-12-15).
+            const refCredited = ref ? (db.referral_rewards || []).filter((r) => r.referrer_id === ref.id && r.months === 1).length : 0;
+            if (ref && !ref.referral_exhausted && refCredited < 5) {
               driver.referred_by_id = ref.id;
               driver.referred_by_name = ref.name;
             }
@@ -3105,35 +3112,37 @@ const server = http.createServer(async (req, res) => {
               drv.free_months_until = addDaysYmd(algiersTodayStr(), 30);
             }
           }
-          // Referral reward — NEW rule (user 2026-12-03): a referrer earns
-          // THREE free months when FIVE drivers who registered with his
-          // referral code have EACH completed 3 delivered orders. A driver
-          // is marked qualified on his 3rd delivered order; the reward is
-          // granted once per referrer, never twice. Old per-driver +1-month
-          // entries (months: 1) stay as history and do not count as this
-          // reward.
+          // Referral reward — rule clarified by the owner 2026-12-15:
+          // EACH driver who registered with the referrer's code and
+          // completes FIVE delivered orders earns the referrer ONE extra
+          // free month (30 days), granted immediately at the 5th trip.
+          // The code is valid for at most FIVE credited invitees; after
+          // the fifth credit the code stops earning (referral_exhausted)
+          // and new registrations with it are no longer linked. Months
+          // stack onto the current free period when one is running.
           if (drv && drv.referred_by_id) {
             const deliveredOf = (driverId) => (db.orders || []).filter((o) => o.driver_id === driverId && o.status === "delivered").length;
             const deliveredCount = deliveredOf(drv.id);
-            if (deliveredCount >= 3 && !drv.referral_qualified) {
+            if (deliveredCount >= 5 && !drv.referral_qualified) {
               drv.referral_qualified = true;
               drv.referral_qualified_at = new Date().toISOString();
             }
             const ref = db.drivers.find((d) => d.id === drv.referred_by_id);
-            if (ref) {
-              const qualified = (db.drivers || []).filter((d) => d.referred_by_id === ref.id && (d.referral_qualified || deliveredOf(d.id) >= 3));
-              const alreadyRewarded = (db.referral_rewards || []).some((r) => r.referrer_id === ref.id && r.months === 3);
-              if (qualified.length >= 5 && !alreadyRewarded) {
+            if (ref && drv.referral_qualified) {
+              const credited = (db.referral_rewards || []).filter((r) => r.referrer_id === ref.id && r.months === 1);
+              const alreadyForThis = credited.some((r) => r.referred_driver_id === drv.id);
+              if (!alreadyForThis && credited.length < 5) {
                 const today = algiersTodayStr();
                 const base = ref.free_months_until && ref.free_months_until > today ? ref.free_months_until : today;
-                const freeUntil = addDaysYmd(base, 90);
-                ref.free_months_total = (ref.free_months_total || 0) + 3;
+                const freeUntil = addDaysYmd(base, 30);
+                ref.free_months_total = (ref.free_months_total || 0) + 1;
                 ref.free_months_until = freeUntil;
-                db.referral_rewards.push({ id: adminNextId(db, "referral_reward"), referrer_id: ref.id, referred_driver_id: drv.id, months: 3, free_until: freeUntil, notified: 0, qualified_driver_ids: qualified.map((d) => d.id), created_at: new Date().toISOString() });
-                adminNotify(db, { title: "مكافأة إحالة", body: `${ref.name} ربح 3 أشهر مجانية — 5 سائقين برمز إحالته أكمل كل منهم 3 رحلات ناجحة.`, kind: "referral_reward" });
+                db.referral_rewards.push({ id: adminNextId(db, "referral_reward"), referrer_id: ref.id, referred_driver_id: drv.id, months: 1, free_until: freeUntil, notified: 0, created_at: new Date().toISOString() });
+                if (credited.length + 1 >= 5) ref.referral_exhausted = true;
+                adminNotify(db, { title: "مكافأة إحالة", body: `${ref.name} ربح شهراً مجانياً إضافياً — السائق ${drv.name} الذي سجل برمز إحالته أكمل 5 رحلات ناجحة.`, kind: "referral_reward" });
                 const rw = db.referral_rewards[db.referral_rewards.length - 1];
                 try {
-                  await sendWhatsAppText(toIntlPhone(ref.phone), `🎁 مبروك ${ref.name}!\n5 سائقين سجلوا برمز الإحالة تاعك وأكمل كل واحد منهم 3 رحلات ناجحة مع *كاميوني* ✅\nربحت 3 أشهر مجانية بدون عمولة حتى ${freeUntil}.\nشكراً لثقتك — فريق *كاميوني*`);
+                  await sendWhatsAppText(toIntlPhone(ref.phone), `🎁 مبروك ${ref.name}!\nالسائق الذي دعوته برمز الإحالة تاعك أكمل 5 رحلات ناجحة مع *كاميوني* ✅\nربحت شهراً مجانياً إضافياً بدون عمولة حتى ${freeUntil}.\nشكراً لثقتك — فريق *كاميوني*`);
                   rw.notified = 1;
                 } catch (e) { console.error("Referral congratulation failed:", e.message); }
               }
