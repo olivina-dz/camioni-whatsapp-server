@@ -539,6 +539,8 @@ html[data-theme="dark"] .stepper-btn,html[data-theme="dark"] .phone-prefix{color
 .otp-digit:focus{outline:none;border-color:#e8262f;box-shadow:0 0 0 3px rgba(232,38,47,.12)}
 .otp-digit.bad{border-color:#e8262f;background:#fff5f5}
 .verify-err{display:none;color:#c2261b;font-size:.9rem;font-weight:700;margin-top:10px}
+.wait-timer{display:none;color:#c2261b;font-size:1rem;font-weight:800;text-align:center;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.wait-timer.show{display:block}
 .verify-err.show{display:block}
 .otp-confirm{width:100%;margin-top:20px;background:#f67c8e;color:#fff;border:none;border-radius:12px;padding:15px;font-size:1.12rem;font-weight:900;cursor:pointer;font-family:inherit;min-height:56px}
 .otp-confirm:hover{background:#f2667e}
@@ -693,6 +695,8 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-declare input{width:22px;height:22px;min-height:22px;margin-top:3px;accent-color:var(--orange);flex:none;cursor:pointer}
 .drv-declare.invalid{border-color:#c2261b}
 .drv-terms{font-size:.82rem;color:var(--muted);text-align:center;margin:10px 0 0}
+.drv-wait-timer{display:none;color:#c2261b;font-size:1.02rem;font-weight:800;text-align:center;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.drv-wait-timer.show{display:block}
 .drv-terms-row{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px}
 .drv-terms-row input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--orange);flex:none;cursor:pointer}
 .drv-terms-row .drv-terms{margin:0;text-align:start}
@@ -2398,6 +2402,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
               <span class="verify-err" id="sendCodeErr" role="alert"></span>
             </div>
             <button type="submit" class="btn btn-orange" id="orderSubmitBtn" style="width:100%;font-size:1.08rem">إرسال الطلب</button>
+            <p class="wait-timer" id="orderWaitTimer" role="timer"></p>
             <div class="verify-box" id="orderVerify" hidden>
               <div class="verify-head">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#e8262f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.6-3 7.7-7 9.3-4-1.6-7-4.7-7-9.3V5.8L12 3z"/><path d="M9 11.6l2.1 2.1 4-4.2"/></svg>
@@ -2413,6 +2418,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
               <span class="verify-err" id="otpErr">أدخل الأرقام الأربعة كاملة.</span>
               <button type="button" class="otp-confirm" id="otpConfirmBtn">تأكيد وإرسال الطلب</button>
               <button type="button" class="otp-resend" id="otpResendBtn">إرسال رمز جديد</button>
+              <p class="wait-timer" id="otpResendTimer" role="timer"></p>
             </div>
             <div class="success-box" id="orderSuccess" style="margin-top:18px"><h3>عروض السائقين تصل الآن</h3><p style="font-size:1.06rem">رقم طلبك: <b id="orderRef" dir="ltr" style="color:#0d6e38">—</b></p><div class="offers-panel" id="offersPanel"><div class="offers-waiting" id="offersWaiting"><span class="offers-spinner" aria-hidden="true"></span><p>طلبك أُرسل إلى السائقين، والعروض تصل الآن — ستظهر هنا مباشرة فور وصولها.</p></div><div class="offers-list" id="offersList"></div></div><p class="offers-note">ستصلك العروض والإشعارات مباشرة من السائقين، وليس من كاميوني. كاميوني لا تتواصل معك إلا في حالة نزاع أو مشكلة أو عطل.</p><button type="button" class="btn btn-navy btn-sm" id="orderNew" style="margin-top:12px">إرسال طلب آخر</button></div>
           </div>
@@ -3010,6 +3016,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
       <p class="drv-line-err" id="drvSendErr" style="margin:0 0 10px"></p>
       <p class="drv-returning" id="drvReturning" style="display:none;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#e8f7ee;color:#146c2e;font-weight:700;font-size:.92rem;text-align:center"></p>
       <button type="submit" class="btn btn-orange drv-wide" id="drvRegisterBtn">سجّل الآن</button>
+      <p class="drv-wait-timer" id="drvWaitTimer" role="timer"></p>
       <div class="drv-terms-row" id="dd-terms">
         <input type="checkbox" id="dTerms" />
         <p class="drv-terms">بالضغط على «سجّل الآن» أنت توافق على <a href="#/driver-terms" class="drv-terms-a">شروط الاستخدام</a>.</p>
@@ -3032,6 +3039,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
         <button type="button" class="btn btn-orange" id="drvConfirmBtn">تأكيد الرقم</button>
       </div>
       <p class="drv-center" style="margin:8px 0 0">لم يصلك الرمز؟ <button type="button" class="drv-linklike" id="drvResend">إرسال رمز جديد</button></p>
+      <p class="drv-wait-timer" id="drvResendTimer" role="timer"></p>
     </div>
 
     <!-- المرحلة 3: الوثائق الست -->
@@ -3378,10 +3386,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
   }
 
   /* ---------- التحقق من النماذج ---------- */
-  function validPhone(v){
-    var d = v.replace(/[\s-]/g, "");
-    return /^0[567]\d{8}$/.test(d);
-  }
+  function validPhone(v){ return /^213[567]\d{8}$/.test(intlPhone(v)); }
   function check(fieldId, ok){
     var f = document.getElementById(fieldId);
     if (f) f.classList.toggle("invalid", !ok);
@@ -3413,7 +3418,8 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
        إلى الخادم فقط، ولا يراه العميل ولا يُطلب منه أبداً. */
     function intlPhone(raw){
       var d = otpNorm(String(raw == null ? "" : raw));
-      if (d.charAt(0) === "0") d = "213" + d.slice(1);
+      if (d.indexOf("00213") === 0) d = d.slice(2);
+      else if (d.charAt(0) === "0") d = "213" + d.slice(1);
       return d;
     }
     function apiPost(path, body){
@@ -3433,6 +3439,33 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
       if (d.retryAfter != null || d.retry_after != null || d.waitSeconds != null || d.wait_seconds != null) return true;
       var e = String(d.error || d.code || d.message || "");
       return /wait|cooldown|too[_ ]?many|retry|60|انتظ/i.test(e);
+    }
+    /* عدّاد الانتظار المرئي (طلب المالك 2026-12-15): عند إيقاف إرسال الرمز
+       مؤقتاً يظهر مؤقّت تحت زر الإرسال يعدّ تنازلياً أمام المستخدم حتى
+       تنتهي الدقيقة، والزر يبقى معطّلاً حتى يصل العدّاد إلى الصفر. */
+    function fmtCountdown(s){ var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+    function cooldownSeconds(r){
+      var d = (r && r.data) || {};
+      var s = d.retryAfterSeconds != null ? d.retryAfterSeconds : (d.retryAfter != null ? d.retryAfter : (d.retry_after != null ? d.retry_after : 60));
+      s = parseInt(s, 10);
+      return isFinite(s) && s > 0 ? s : 60;
+    }
+    function startCodeCountdown(btn, timerEl, seconds){
+      var left = Math.max(1, Math.round(seconds) || 60);
+      if (btn) { if (btn._cdIv) clearInterval(btn._cdIv); btn.disabled = true; }
+      function tick(){
+        if (timerEl) { timerEl.textContent = otpLangText("توقف مؤقت — يمكنك المحاولة بعد") + " " + fmtCountdown(left); timerEl.classList.add("show"); }
+        if (left <= 0) {
+          if (btn && btn._cdIv) { clearInterval(btn._cdIv); btn._cdIv = null; }
+          if (btn) btn.disabled = false;
+          if (timerEl) { timerEl.textContent = otpLangText("يمكنك المحاولة الآن"); setTimeout(function(){ timerEl.classList.remove("show"); }, 4000); }
+          return;
+        }
+        left--;
+      }
+      var iv = setInterval(tick, 1000);
+      if (btn) btn._cdIv = iv;
+      tick();
     }
     function requestSendCode(){
       return apiPost("/api/send-code", {phone: intlPhone(val("oPhone"))});
@@ -3593,8 +3626,9 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
             }, 3000);
             return;
           }
+          if (apiCooldown(r)) { hideSendErr(); startCodeCountdown(otpResendBtn, document.getElementById("otpResendTimer"), cooldownSeconds(r)); return; }
           otpResendBtn.disabled = false;
-          showOtpErr(apiCooldown(r) ? MSG_WAIT : MSG_SEND_FAIL);
+          showOtpErr(MSG_SEND_FAIL);
         }).catch(function(){
           otpResendBtn.disabled = false;
           showOtpErr(MSG_SEND_FAIL);
@@ -3628,7 +3662,7 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
         ok = check("f-date", val("oDate") !== "") && ok;
         ok = check("f-period", val("oPeriod") !== "") && ok;
       }
-      ok = check("f-phone", /^0[567]\d{8}$/.test(val("oPhone").replace(/[\s()-]/g, ""))) && ok;
+      ok = check("f-phone", /^213[567]\d{8}$/.test(intlPhone(val("oPhone")))) && ok;
       if (!ok) {
         var badField = orderForm.querySelector(".field.invalid");
         if (badField) {
@@ -3648,9 +3682,16 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
       var sbtn = document.getElementById("orderSubmitBtn");
       if (sbtn) sbtn.disabled = true;
       requestSendCode().then(function(r){
+        if (r && r.ok) { if (sbtn) sbtn.disabled = false; showVerify(); return; }
+        if (apiCooldown(r)) {
+          hideSendErr();
+          startCodeCountdown(sbtn, document.getElementById("orderWaitTimer"), cooldownSeconds(r));
+          var wt = document.getElementById("orderWaitTimer");
+          if (wt) wt.scrollIntoView({behavior: "smooth", block: "center"});
+          return;
+        }
         if (sbtn) sbtn.disabled = false;
-        if (r && r.ok) { showVerify(); return; }
-        showSendErr(apiCooldown(r) ? MSG_WAIT : MSG_SEND_FAIL);
+        showSendErr(MSG_SEND_FAIL);
         var pf = document.getElementById("f-phone");
         if (pf) pf.scrollIntoView({behavior: "smooth", block: "center"});
         var pin = document.getElementById("oPhone");
@@ -4707,7 +4748,7 @@ var cur=1, maxReached=1;
    المركبة» — ما دامت هي قيمة حقل المركبة يبقى الطلب في وضع الطلب المباشر */
 var directVehVal="";
 function val(id){var e=document.getElementById(id);return e?e.value.trim():"";}
-function phoneOk(v){var d=v.replace(/[\s-]/g,"");return /^0[567]\d{8}$/.test(d);}
+function phoneOk(v){return /^213[567]\d{8}$/.test(intlPhone(v));}
 function setInv(fid,bad){var f=document.getElementById(fid);if(f)f.classList.toggle("invalid",bad);return !bad;}
 /* وصف البضاعة لا يُقبل بأقل من كلمتين: كلمة واحدة أو فراغ لا يكفي للانتقال ولا للإرسال */
 function goodsTwoWords(){var t=val("oGoods"); if(!t)return false; return t.split(/\s+/).filter(function(w){return w.length>0;}).length>=2;}
@@ -4842,7 +4883,7 @@ if(catGrid){catGrid.addEventListener("click",function(e){
   /* لا انتقال تلقائي: يبقى العميل في هذه الخطوة، وينتقل بنفسه بالضغط على «التالي» */
 });}
 /* ----- أدوات خطوات الطلب الجديدة ----- */
-function phone9(v){var d=v.replace(/[\s()-]/g,"");return /^0[567]\d{8}$/.test(d);}
+function phone9(v){return /^213[567]\d{8}$/.test(intlPhone(v));}
 function parseTonnesToKg(txt){
   var t=(""+(txt||"")).replace(/[٠-٩]/g,function(c){return "٠١٢٣٤٥٦٧٨٩".indexOf(c);}).replace(/,/g,".");
   var m=t.match(/\d+(?:\.\d+)?/); if(!m)return null;
@@ -5857,6 +5898,8 @@ goTo(1,false);
   I.fr["تعذّر إرسال رمز التأكيد الآن. تحقق من الاتصال وحاول مرة أخرى."]="Impossible d'envoyer le code de confirmation pour le moment. Vérifiez votre connexion et réessayez."; I.en["تعذّر إرسال رمز التأكيد الآن. تحقق من الاتصال وحاول مرة أخرى."]="Couldn't send the confirmation code right now. Check your connection and try again.";
   I.fr["الرمز غير صحيح أو انتهت صلاحيته. تحقق من الرمز وحاول مرة أخرى، أو اطلب رمزاً جديداً."]="Code incorrect ou expiré. Vérifiez le code et réessayez, ou demandez un nouveau code."; I.en["الرمز غير صحيح أو انتهت صلاحيته. تحقق من الرمز وحاول مرة أخرى، أو اطلب رمزاً جديداً."]="The code is incorrect or has expired. Check the code and try again, or request a new code.";
   I.fr["انتظر 60 ثانية قبل طلب رمز جديد."]="Attendez 60 secondes avant de demander un nouveau code."; I.en["انتظر 60 ثانية قبل طلب رمز جديد."]="Wait 60 seconds before requesting a new code.";
+I.fr["توقف مؤقت — يمكنك المحاولة بعد"]="Pause temporaire — réessayez dans"; I.en["توقف مؤقت — يمكنك المحاولة بعد"]="Temporarily paused — try again in";
+I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"; I.en["يمكنك المحاولة الآن"]="You can try again now";
   I.fr["اكتب رسالتك وسنردّ عليك"]="Écrivez votre message, nous vous répondrons"; I.en["اكتب رسالتك وسنردّ عليك"]="Write your message and we will reply to you";
   I.fr["إرسال الرسالة"]="Envoyer le message"; I.en["إرسال الرسالة"]="Send the message";
   I.fr["تم استلام رسالتك"]="Votre message a bien été reçu"; I.en["تم استلام رسالتك"]="Your message has been received";
@@ -6054,6 +6097,8 @@ goTo(1,false);
     "الرمز غير صحيح أو انتهت صلاحيته. تحقق من الرمز وحاول مرة أخرى، أو اطلب رمزاً جديداً.":"Le code est incorrect ou expiré. Vérifiez le code et réessayez, ou demandez un nouveau code.",
     "تعذّر إرسال رمز التأكيد الآن. تحقق من الاتصال وحاول مرة أخرى.":"Impossible d'envoyer le code de confirmation pour le moment. Vérifiez la connexion et réessayez.",
     "انتظر 60 ثانية قبل طلب رمز جديد.":"Attendez 60 secondes avant de demander un nouveau code.",
+    "توقف مؤقت — يمكنك المحاولة بعد":"Pause temporaire — réessayez dans",
+    "يمكنك المحاولة الآن":"Vous pouvez réessayer maintenant",
     "تعذّر إرسال ملفك الآن. تحقق من الاتصال وحاول مرة أخرى.":"Impossible d'envoyer votre dossier pour le moment. Vérifiez la connexion et réessayez.",
     "الصورة أكبر من 10MB — اختر ملفاً أصغر.":"Le fichier dépasse 10 Mo — choisissez un fichier plus petit."
   };
@@ -6102,6 +6147,8 @@ goTo(1,false);
     "الرمز غير صحيح أو انتهت صلاحيته. تحقق من الرمز وحاول مرة أخرى، أو اطلب رمزاً جديداً.":"The code is incorrect or has expired. Check the code and try again, or request a new code.",
     "تعذّر إرسال رمز التأكيد الآن. تحقق من الاتصال وحاول مرة أخرى.":"Could not send the confirmation code right now. Check your connection and try again.",
     "انتظر 60 ثانية قبل طلب رمز جديد.":"Wait 60 seconds before requesting a new code.",
+    "توقف مؤقت — يمكنك المحاولة بعد":"Temporarily paused — try again in",
+    "يمكنك المحاولة الآن":"You can try again now",
     "تعذّر إرسال ملفك الآن. تحقق من الاتصال وحاول مرة أخرى.":"Could not send your file right now. Check your connection and try again.",
     "الصورة أكبر من 10MB — اختر ملفاً أصغر.":"The file is larger than 10MB — choose a smaller file."
   };
@@ -6119,11 +6166,12 @@ goTo(1,false);
   function normDigits(s){
     return String(s == null ? "" : s).replace(/[٠-٩]/g, function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "");
   }
-  /* السائق يكتب رقمه العادي فقط، يبدأ بـ 0 دائماً وبدون أي رمز دولة.
-     التحويل إلى 213XXXXXXXXX يحدث داخلياً عند الإرسال إلى الخادم فقط. */
+  /* الرقم يُقبل بكل صيغه: 05/06/07 محلياً، أو +213، أو 00213، أو 213 —
+     ويُحوَّل داخلياً إلى الصيغة المحلية 0XXXXXXXXX (والدولية 213XXXXXXXXX عند الإرسال). */
   function intlPhone(raw){
     var d = normDigits(raw);
-    if (d.charAt(0) === "0") d = "213" + d.slice(1);
+    if (d.indexOf("00213") === 0) d = d.slice(2);
+    else if (d.charAt(0) === "0") d = "213" + d.slice(1);
     return d;
   }
   /* الخادم يشترط الصيغة المحلية 0XXXXXXXXX في حقل هاتف التسجيل */
@@ -6148,6 +6196,33 @@ goTo(1,false);
     if (d.retryAfter != null || d.retry_after != null || d.waitSeconds != null || d.wait_seconds != null) return true;
     var e = String(d.error || d.code || d.message || "");
     return /wait|cooldown|too[_ ]?many|retry|60|انتظ/i.test(e);
+  }
+  /* عدّاد الانتظار المرئي (طلب المالك 2026-12-15): عند إيقاف إرسال الرمز
+     مؤقتاً يظهر مؤقّت تحت زر الإرسال يعدّ تنازلياً أمام السائق حتى تنتهي
+     الدقيقة، والزر يبقى معطّلاً حتى يصل العدّاد إلى الصفر. */
+  function fmtCountdown(s){ var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+  function cooldownSeconds(r){
+    var d = (r && r.data) || {};
+    var s = d.retryAfterSeconds != null ? d.retryAfterSeconds : (d.retryAfter != null ? d.retryAfter : (d.retry_after != null ? d.retry_after : 60));
+    s = parseInt(s, 10);
+    return isFinite(s) && s > 0 ? s : 60;
+  }
+  function startCodeCountdown(btn, timerEl, seconds){
+    var left = Math.max(1, Math.round(seconds) || 60);
+    if (btn) { if (btn._cdIv) clearInterval(btn._cdIv); btn.disabled = true; }
+    function tick(){
+      if (timerEl) { timerEl.textContent = T("توقف مؤقت — يمكنك المحاولة بعد") + " " + fmtCountdown(left); timerEl.classList.add("show"); }
+      if (left <= 0) {
+        if (btn && btn._cdIv) { clearInterval(btn._cdIv); btn._cdIv = null; }
+        if (btn) btn.disabled = false;
+        if (timerEl) { timerEl.textContent = T("يمكنك المحاولة الآن"); setTimeout(function(){ timerEl.classList.remove("show"); }, 4000); }
+        return;
+      }
+      left--;
+    }
+    var iv = setInterval(tick, 1000);
+    if (btn) btn._cdIv = iv;
+    tick();
   }
   var MSG_SEND_FAIL = "تعذّر إرسال رمز التأكيد الآن. تحقق من الاتصال وحاول مرة أخرى.";
   var MSG_CODE_BAD = "الرمز غير صحيح أو انتهت صلاحيته. تحقق من الرمز وحاول مرة أخرى، أو اطلب رمزاً جديداً.";
@@ -6336,7 +6411,7 @@ goTo(1,false);
   var returningBox = $("drvReturning");
   var lastCheckedPhone = "";
   function checkReturningDriver(){
-    var local = normDigits($("dPhone").value);
+    var local = localPhone($("dPhone").value);
     if (!/^0[567]\d{8}$/.test(local) || local === lastCheckedPhone) return;
     lastCheckedPhone = local;
     apiPost("/api/driver-check", {phone: intlPhone($("dPhone").value)}).then(function(r){
@@ -6384,7 +6459,7 @@ goTo(1,false);
     /* التحقق بعد التوحيد بـ normDigits: الأرقام العربية المشرقية (٠-٩) من لوحات
        الهاتف تتحول إلى لاتينية، وتُحذف المسافات والرموز وعلامات الاتجاه الخفية
        عند اللصق من جهات الاتصال — فلا يُرفض أي رقم صحيح بسبب طريقة كتابته. */
-    chk("df-phone", $("dPhone"), /^0[567]\d{8}$/.test(normDigits($("dPhone").value)));
+    chk("df-phone", $("dPhone"), /^0[567]\d{8}$/.test(localPhone($("dPhone").value)));
     chk("df-wilaya", $("dWilaya"), !!$("dWilaya").value);
     chk("df-commune", $("dCommune"), !!$("dCommune").value);
     chk("df-vehicle", $("dVehicle"), !!$("dVehicle").value);
@@ -6417,10 +6492,11 @@ goTo(1,false);
     if (btn.disabled) return;
     btn.disabled = true;
     apiPost("/api/send-code", {phone: driver.phoneIntl, purpose: "driver_registration"}).then(function(r){
+      if (r && r.ok) { btn.disabled = false; showSent(); return; }
+      if (r && r.data && r.data.error === "phone_already_registered") { btn.disabled = false; showLineErr(sendErr, r.data.message || "هذا الرقم سبق أن سجل في كاميوني."); return; }
+      if (apiCooldown(r)) { hideLineErr(sendErr); startCodeCountdown(btn, $("drvWaitTimer"), cooldownSeconds(r)); return; }
       btn.disabled = false;
-      if (r && r.ok) { showSent(); return; }
-      if (r && r.error === "phone_already_registered") { showLineErr(sendErr, r.message || "هذا الرقم سبق أن سجل في كاميوني."); return; }
-      showLineErr(sendErr, apiCooldown(r) ? MSG_WAIT : MSG_SEND_FAIL);
+      showLineErr(sendErr, MSG_SEND_FAIL);
     }).catch(function(){
       btn.disabled = false;
       showLineErr(sendErr, MSG_SEND_FAIL);
@@ -6523,8 +6599,9 @@ goTo(1,false);
         }, 3000);
         return;
       }
+      if (apiCooldown(r)) { hideLineErr(otpErr); startCodeCountdown(resendBtn, $("drvResendTimer"), cooldownSeconds(r)); return; }
       resendBtn.disabled = false;
-      showLineErr(otpErr, apiCooldown(r) ? MSG_WAIT : MSG_SEND_FAIL);
+      showLineErr(otpErr, MSG_SEND_FAIL);
     }).catch(function(){
       resendBtn.disabled = false;
       showLineErr(otpErr, MSG_SEND_FAIL);
