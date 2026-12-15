@@ -140,7 +140,8 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "*")
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute between sends
 const FREE_RESENDS_PER_BURST = 3; // quick resends allowed before the 60s wait
-const MAX_SENDS_PER_HOUR = 10;
+const MAX_CODE_SENDS_BEFORE_PAUSE = 20; // owner order 2026-12-15: after 20 code sends to one number, pause
+const CODE_PAUSE_MS = 60 * 1000; // the pause lasts one minute; the client shows a visible countdown
 const MAX_ATTEMPTS = 5;
 
 // phone (213...) -> { code, expiresAt, attempts, lastSentAt, sentAtList, burstResends }
@@ -877,8 +878,18 @@ const server = http.createServer(async (req, res) => {
     const existing = codes.get(phone);
     if (existing) {
       pruneOldSends(existing, now);
-      if (existing.sentAtList.length >= MAX_SENDS_PER_HOUR) {
-        return sendJson(res, 429, { ok: false, error: "too_many_requests" }, origin || "*");
+      // Owner rule (2026-12-15): once a number has been sent 20 codes,
+      // sending pauses for one minute. The 429 carries retryAfterSeconds
+      // so the client can show a visible ticking countdown under the send
+      // button; when the pause ends the counter resets and he can try again.
+      if (existing.blockUntil && now < existing.blockUntil) {
+        return sendJson(res, 429, { ok: false, error: "too_many_code_requests", retryAfterSeconds: Math.ceil((existing.blockUntil - now) / 1000) }, origin || "*");
+      }
+      if (existing.blockUntil && now >= existing.blockUntil) {
+        existing.blockUntil = 0;
+        existing.sendCount = 0;
+        existing.sentAtList = [];
+        existing.burstResends = 0;
       }
       // Resend policy: up to 3 quick resends in a row are free; the 4th
       // request inside the 60-second window must wait out the minute.
@@ -900,10 +911,14 @@ const server = http.createServer(async (req, res) => {
       const sent = WHATSAPP_TEMPLATE_NAME
         ? await sendWhatsAppTemplate(phone, code)
         : await sendWhatsAppText(phone, `رمز التحقق الخاص بك في كاميوني هو ${code}`);
-      const entry = existing || { sentAtList: [], burstResends: 0 };
+      const entry = existing || { sentAtList: [], burstResends: 0, sendCount: 0, blockUntil: 0 };
       entry.code = code;
       entry.expiresAt = now + CODE_TTL_MS;
       entry.attempts = 0;
+      // Count this send toward the owner's 20-send pause rule: the 20th
+      // send still goes out; the NEXT request meets the one-minute pause.
+      entry.sendCount = (entry.sendCount || 0) + 1;
+      if (entry.sendCount >= MAX_CODE_SENDS_BEFORE_PAUSE) entry.blockUntil = now + CODE_PAUSE_MS;
       // A send 60+ seconds after the previous one starts a fresh burst
       // (free resends reset); a quick resend consumes one of the 3.
       const isNewBurst = !existing || now - existing.lastSentAt >= RESEND_COOLDOWN_MS;
