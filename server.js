@@ -1592,6 +1592,14 @@ const server = http.createServer(async (req, res) => {
     db.deleted_archive = db.deleted_archive || [];
     db.deleted_archive.unshift({ driver, deleted_at: new Date().toISOString() });
     if (db.deleted_archive.length > 200) db.deleted_archive.length = 200;
+    // Tombstone his source registration so the website import never
+    // resurrects a deleted driver (2026-12-16: deleted duplicates
+    // came back as new drivers on the next import). Skipped when
+    // another living driver holds the same source registration.
+    if (driver.source_registration && !(db.drivers || []).some((d) => d.id !== driver.id && d.source_registration === driver.source_registration)) {
+      db.deleted_registrations = db.deleted_registrations || [];
+      if (!db.deleted_registrations.includes(driver.source_registration)) db.deleted_registrations.push(driver.source_registration);
+    }
   }
 
   // ---- shared format / date helpers (mirror the Muse dashboard) ----
@@ -2857,15 +2865,34 @@ const server = http.createServer(async (req, res) => {
       // (no driver, no documents, no notifications here). Dedupe stays
       // per-piece below: existing driver → skip creation/notification,
       // already-attached document → skip, welcome only for a new driver.
+      // Permanent record of every registration file ever attached, so
+      // a re-import never re-attaches the same file (2026-12-16: the
+      // same 8 files came back as duplicate documents after the first
+      // copies were deleted). Seeded once from live documents.
+      if (!Array.isArray(db.imported_doc_keys)) {
+        db.imported_doc_keys = [];
+        for (const d of db.documents || []) {
+          if (d.source && d.source.kind === "server_registration" && d.source.registration_id && d.source.field) {
+            const reg0 = listRegistrations().find((r) => r.id === d.source.registration_id);
+            const fn0 = reg0 && reg0.files && reg0.files[d.source.field] ? reg0.files[d.source.field].fileName : "";
+            const k0 = `${d.source.registration_id}|${d.source.field}|${fn0}`;
+            if (!db.imported_doc_keys.includes(k0)) db.imported_doc_keys.push(k0);
+          }
+        }
+      }
+      const importedDocKeys = new Set(db.imported_doc_keys);
+      const deletedRegs = new Set(db.deleted_registrations || []);
       const pending = listRegistrations().filter((r) => {
         if (NEVER_SYNC_REGISTRATIONS.has(r.id)) return false;
+        if (deletedRegs.has(r.id)) return false;
         if (r.status === "pending") return true;
         if (r.status !== "imported") return false;
-        const drv = db.drivers.find((d) => d.phone === r.phone);
+        const drv = db.drivers.find((d) => d.source_registration === r.id) || db.drivers.find((d) => d.phone === r.phone);
         if (!drv) return true;
-        return Object.keys(r.files || {}).some((field) => {
+        return Object.entries(r.files || {}).some(([field, info]) => {
           const docType = FIELD_TO_DOC[field];
           if (!docType) return false;
+          if (importedDocKeys.has(`${r.id}|${field}|${info.fileName}`)) return false;
           return !db.documents.some(
             (d) =>
               d.driver_id === drv.id &&
@@ -2884,7 +2911,7 @@ const server = http.createServer(async (req, res) => {
       const details = [];
       for (const reg of pending) {
         const fullName = `${reg.first_name} ${reg.last_name}`.trim();
-        let driver = db.drivers.find((d) => d.phone === reg.phone);
+        let driver = db.drivers.find((d) => d.source_registration === reg.id) || db.drivers.find((d) => d.phone === reg.phone);
         let isNew = false;
         if (!driver) {
           driver = {
@@ -2928,11 +2955,11 @@ const server = http.createServer(async (req, res) => {
           });
         } else {
           skippedExisting += 1;
-          // Adopt the registration's own referral code for an existing
-          // driver: the code the driver was given (and shares) must be
-          // the one the dashboard credits. Only when no other driver
-          // already uses it.
-          if (reg.own_referral_code && !db.drivers.some((d) => d.id !== driver.id && d.referral_code === reg.own_referral_code)) {
+          // Adopt the registration's own referral code only when the
+          // driver has none yet. An existing code is never overwritten:
+          // it is the code already given to the driver (2026-12-16: an
+          // import silently replaced a driver's sent code).
+          if (!driver.referral_code && reg.own_referral_code && !db.drivers.some((d) => d.id !== driver.id && d.referral_code === reg.own_referral_code)) {
             driver.referral_code = reg.own_referral_code;
           }
         }
@@ -2942,6 +2969,8 @@ const server = http.createServer(async (req, res) => {
           if (!docType) continue;
           // A stored copy blocks re-import only while pending or approved
           // (a rejected/expired re-send arrives as a NEW pending document).
+          const docKey = `${reg.id}|${field}|${info.fileName}`;
+          if (importedDocKeys.has(docKey)) continue;
           const blocked = db.documents.some(
             (d) =>
               d.driver_id === driver.id &&
@@ -2987,6 +3016,8 @@ const server = http.createServer(async (req, res) => {
               }
             } catch (e) { /* expiry read is best-effort; the approval guard re-reads */ }
           }
+          importedDocKeys.add(docKey);
+          db.imported_doc_keys.push(docKey);
           attached += 1;
           docsAttached += 1;
           if (docType === "personal_photo") {
