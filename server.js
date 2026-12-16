@@ -593,6 +593,21 @@ function sanitizeAdminUser(u) {
     created_at: u.created_at || "",
   };
 }
+// System manager (SUPER, id 0) — editable profile (owner order
+// 2026-12-16): his name and password live in db.system_manager and only
+// he may change them; deleting admin accounts is his authority alone.
+// ADMIN_KEY stays a recovery SUPER access.
+function systemManagerProfile(db) {
+  const sm = (db && db.system_manager) || {};
+  return { name: String(sm.name || "").trim() || "مدير النظام", password_hash: String(sm.password_hash || "") };
+}
+function systemManagerUser(db) {
+  const sm = systemManagerProfile(db);
+  return { id: 0, name: sm.name, username: "مدير النظام", role: "SUPER USER", protected: true, editable: true, has_password: !!sm.password_hash, active: true, permissions: ADMIN_PERMISSIONS.map((p) => p.id), created_at: "" };
+}
+function isSuperActor(actor) {
+  return !!actor && (actor.kind === "key" || actor.kind === "super");
+}
 // The permission an /api/admin route needs; null = any signed-in admin.
 function requiredPermission(adminPath, method) {
   const p = adminPath;
@@ -1971,6 +1986,16 @@ const server = http.createServer(async (req, res) => {
       }
       ensureAdminCollections(ldb);
       const username = String((body && body.username) || "").trim();
+      // System manager sign-in (name + his own password) → SUPER session.
+      const smProfile = systemManagerProfile(ldb);
+      if (smProfile.password_hash && (username === "مدير النظام" || username === smProfile.name) && verifyAdminPassword(body && body.password, smProfile.password_hash)) {
+        const smToken = crypto.randomBytes(32).toString("hex");
+        const smNow = Date.now();
+        ldb.admin_sessions = (ldb.admin_sessions || []).filter((s) => new Date(s.expires_at).getTime() > smNow);
+        ldb.admin_sessions.push({ token_hash: crypto.createHash("sha256").update(smToken).digest("hex"), user_id: 0, created_at: new Date(smNow).toISOString(), expires_at: new Date(smNow + 12 * 60 * 60 * 1000).toISOString() });
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, token: smToken, user: systemManagerUser(ldb) }, origin || "*");
+      }
       const user = (ldb.admin_users || []).find((u) => u.username === username && u.active !== false);
       if (!user || !verifyAdminPassword(body && body.password, user.password_hash)) {
         return sendJson(res, 401, { ok: false, error: "invalid_credentials", message: "اسم المستخدم أو كلمة المرور غير صحيحة." }, origin || "*");
@@ -1993,8 +2018,12 @@ const server = http.createServer(async (req, res) => {
         const tdb = loadAdminDbTop();
         const th = crypto.createHash("sha256").update(token).digest("hex");
         const sess = tdb ? (tdb.admin_sessions || []).find((s) => s.token_hash === th && new Date(s.expires_at).getTime() > Date.now()) : null;
-        const user = sess ? (tdb.admin_users || []).find((u) => u.id === sess.user_id && u.active !== false) : null;
-        if (user) adminActor = { kind: "user", user };
+        if (sess && sess.user_id === 0) {
+          adminActor = { kind: "super", user: systemManagerUser(tdb) };
+        } else {
+          const user = sess ? (tdb.admin_users || []).find((u) => u.id === sess.user_id && u.active !== false) : null;
+          if (user) adminActor = { kind: "user", user };
+        }
       }
     }
     if (!adminActor) {
@@ -2046,13 +2075,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, permissions: ADMIN_PERMISSIONS }, origin || "*");
     }
     if (req.method === "GET" && adminPath === "/me") {
-      if (adminActor.kind === "key") {
-        return sendJson(res, 200, { ok: true, kind: "key", user: { id: 0, name: "مدير النظام", username: "مفتاح الإدارة", role: "SUPER USER", protected: true, active: true, permissions: ADMIN_PERMISSIONS.map((p) => p.id) } }, origin || "*");
+      if (isSuperActor(adminActor)) {
+        return sendJson(res, 200, { ok: true, kind: adminActor.kind, user: systemManagerUser(db) }, origin || "*");
       }
       return sendJson(res, 200, { ok: true, kind: "user", user: sanitizeAdminUser(adminActor.user) }, origin || "*");
     }
     if (req.method === "POST" && adminPath === "/logout") {
-      if (adminActor.kind === "user") {
+      if (adminActor.kind !== "key") {
         const th = crypto.createHash("sha256").update(String(req.headers["x-admin-token"] || "")).digest("hex");
         db.admin_sessions = (db.admin_sessions || []).filter((s) => s.token_hash !== th);
         adminDbSave();
@@ -2061,7 +2090,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && adminPath === "/users") {
       const list = (db.admin_users || []).map(sanitizeAdminUser);
-      list.unshift({ id: 0, name: "مدير النظام", username: "مفتاح الإدارة", role: "SUPER USER", protected: true, active: true, permissions: ADMIN_PERMISSIONS.map((p) => p.id), created_at: "" });
+      list.unshift(systemManagerUser(db));
       return sendJson(res, 200, { ok: true, users: list }, origin || "*");
     }
     if (req.method === "POST" && adminPath === "/users") {
@@ -2089,7 +2118,41 @@ const server = http.createServer(async (req, res) => {
     const adminUserMatch = adminPath.match(/^\/users\/(\d+)$/);
     if (adminUserMatch && (req.method === "PATCH" || req.method === "DELETE")) {
       const uid = Number(adminUserMatch[1]);
-      if (uid === 0) return sendJson(res, 400, { ok: false, error: "protected", message: "مدير النظام محمي ولا يمكن تعديله أو حذفه." }, origin || "*");
+      if (uid === 0) {
+        // System manager profile: editable by the system manager alone
+        // (name + password); he himself can never be deleted.
+        if (req.method === "DELETE") return sendJson(res, 400, { ok: false, error: "protected", message: "مدير النظام لا يمكن حذفه." }, origin || "*");
+        if (!isSuperActor(adminActor)) return sendJson(res, 403, { ok: false, error: "forbidden", message: "تعديل مدير النظام من صلاحيات مدير النظام وحده." }, origin || "*");
+        let smBody;
+        try {
+          smBody = await readJsonBody(req);
+        } catch (e) {
+          return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+        }
+        const sm = systemManagerProfile(db);
+        if (smBody && smBody.name !== undefined) {
+          const smName = String(smBody.name || "").trim();
+          if (smName.length < 2) return sendJson(res, 400, { ok: false, error: "invalid_name", message: "أدخل اسم مدير النظام." }, origin || "*");
+          sm.name = smName;
+        }
+        if (smBody && smBody.password) {
+          const smPassword = String(smBody.password);
+          if (sm.password_hash && !verifyAdminPassword(smBody.current_password, sm.password_hash)) {
+            return sendJson(res, 401, { ok: false, error: "wrong_current_password", message: "كلمة المرور الحالية غير صحيحة." }, origin || "*");
+          }
+          if (smPassword.length < 6) return sendJson(res, 400, { ok: false, error: "weak_password", message: "كلمة المرور 6 أحرف على الأقل." }, origin || "*");
+          sm.password_hash = hashAdminPassword(smPassword);
+          // Force system-manager sessions to sign in again with the new password.
+          db.admin_sessions = (db.admin_sessions || []).filter((s) => s.user_id !== 0);
+        }
+        db.system_manager = sm;
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, user: systemManagerUser(db) }, origin || "*");
+      }
+      // Deleting admin accounts is the system manager's authority alone.
+      if (req.method === "DELETE" && !isSuperActor(adminActor)) {
+        return sendJson(res, 403, { ok: false, error: "forbidden", message: "حذف الحسابات من صلاحيات مدير النظام وحده." }, origin || "*");
+      }
       const user = (db.admin_users || []).find((u) => u.id === uid);
       if (!user) return sendJson(res, 404, { ok: false, error: "not_found" }, origin || "*");
       if (req.method === "DELETE") {
