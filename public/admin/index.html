@@ -1466,7 +1466,10 @@ function bindDocButtons() {
   document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
     const id = +b.dataset.doc;
     try {
-      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved" }) });
+      const cardA = b.closest(".doc-card");
+      const vinA = cardA ? cardA.querySelector(".vin-input") : null;
+      const plateA = cardA ? cardA.querySelector(".plate-input") : null;
+      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved", vin: vinA ? vinA.value : undefined, plate_number: plateA ? plateA.value : undefined }) });
       const doc = cache.documents.find(d => d.id === id);
       if (doc) doc.status = "approved";
       toast("تم اعتماد الوثيقة", true);
@@ -1477,7 +1480,10 @@ function bindDocButtons() {
     const id = +b.dataset.doc;
     const note = prompt("سبب الرفض (اختياري):") || "";
     try {
-      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "rejected", note }) });
+      const cardR = b.closest(".doc-card");
+      const vinR = cardR ? cardR.querySelector(".vin-input") : null;
+      const plateR = cardR ? cardR.querySelector(".plate-input") : null;
+      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "rejected", note, vin: vinR ? vinR.value : undefined, plate_number: plateR ? plateR.value : undefined }) });
       const doc = cache.documents.find(d => d.id === id);
       if (doc) { doc.status = "rejected"; doc.note = note; }
       toast("تم رفض الوثيقة", true);
@@ -2807,11 +2813,12 @@ function renderDocReminders() {
 /* Reject dialog: reason dropdown (+ free text for «أخرى») — the driver is
    notified on WhatsApp with the document name + reason (Muse v28+). */
 const REJECT_REASONS = ["الصورة غير واضحة", "الوثيقة منتهية الصلاحية", "الوثيقة غير كاملة أو مقصوصة", "الاسم غير مطابق", "الوثيقة غير صحيحة", "الصورة الشخصية غير واضحة", "أخرى"];
-let rejectDocId = null;
-function openRejectDialog(docId) {
+let rejectDocId = null; let rejectVin, rejectPlate;
+function openRejectDialog(docId, vinValue, plateValue) {
   const doc = cache.documents.find(d => d.id === docId);
   if (!doc) return;
   rejectDocId = docId;
+  rejectVin = vinValue; rejectPlate = plateValue;
   $("#rejectDocLabel").textContent = "الوثيقة: " + (DOC_LABELS[doc.doc_type] || doc.doc_type) + " — السائق: " + (doc.driver_name || "");
   const sel = $("#rejectReason");
   sel.innerHTML = REJECT_REASONS.map(r => '<option value="' + esc(r) + '">' + esc(r) + "</option>").join("");
@@ -2871,14 +2878,17 @@ function bindDocButtons() {
   document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", async () => {
     const id = +b.dataset.doc;
     try {
-      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved" }) });
+      const cardA = b.closest(".doc-card");
+      const vinA = cardA ? cardA.querySelector(".vin-input") : null;
+      const plateA = cardA ? cardA.querySelector(".plate-input") : null;
+      await api("/api/admin/documents/" + id + "/status", { method: "POST", body: JSON.stringify({ status: "approved", vin: vinA ? vinA.value : undefined, plate_number: plateA ? plateA.value : undefined }) });
       const doc = cache.documents.find(d => d.id === id);
       if (doc) doc.status = "approved";
       toast("تم اعتماد الوثيقة وحفظها في ملف السائق", true);
       renderDocs();
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
-  document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", () => openRejectDialog(+b.dataset.doc)));
+  document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", () => { const cardR = b.closest(".doc-card"); const vinR = cardR ? cardR.querySelector(".vin-input") : null; const plateR = cardR ? cardR.querySelector(".plate-input") : null; openRejectDialog(+b.dataset.doc, vinR ? vinR.value : undefined, plateR ? plateR.value : undefined); }));
   document.querySelectorAll(".doc-delete-btn").forEach(b => b.addEventListener("click", async () => {
     const id = +b.dataset.doc;
     if (!confirm("هل أنت متأكد من حذف هذه الوثيقة؟")) return;
@@ -3842,7 +3852,7 @@ function bindOnce() {
     const reason = $("#rejectReason").value === "أخرى" ? $("#rejectOther").value.trim() : $("#rejectReason").value;
     if (!reason) { toast("اختر سبب الرفض"); return; }
     try {
-      const r = await api("/api/admin/documents/" + rejectDocId + "/status", { method: "POST", body: JSON.stringify({ status: "rejected", reason }) });
+      const r = await api("/api/admin/documents/" + rejectDocId + "/status", { method: "POST", body: JSON.stringify({ status: "rejected", reason, vin: rejectVin, plate_number: rejectPlate }) });
       const doc = cache.documents.find(d => d.id === rejectDocId);
       if (doc) { doc.status = "rejected"; doc.note = reason; }
       $("#rejectModal").classList.add("hidden");
