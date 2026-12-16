@@ -4653,14 +4653,11 @@ const server = http.createServer(async (req, res) => {
         created += 1;
         adminNotify(db, { title: "وثائق تقترب من الانتهاء", body: `${driver.name} — ${sorted.map((d) => (ADMIN_DOC_TYPE_LABELS[d.doc_type] || d.doc_type) + " تنتهي في " + d.expires_at).join("، ")}`, kind: "document_expiry", driver_id: driver.id });
       }
-      let sentAuto = 0, sendFailed = 0;
-      for (const r of db.document_reminders || []) {
-        if (r.sent_at) continue;
-        const s = await adminSendOne(db, r.phone, r.body, null);
-        r.send_attempts = (r.send_attempts || 0) + 1;
-        if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; sentAuto += 1; }
-        else { r.send_error = s.error || "send_failed"; sendFailed += 1; }
-      }
+      // No automatic sending (owner rule, 2026-12-16: no message reaches
+      // anyone except Muse's approved sends). Reminders are created and
+      // surfaced in the dashboard only; sending happens solely through
+      // the operator's explicit send-now action.
+      const sentAuto = 0, sendFailed = 0;
       adminDbSave();
       return { expiring_drivers: expiringDrivers.size, reminders_created: created, pending_reminders: (db.document_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed, whatsapp_configured: true };
     }
@@ -4713,14 +4710,10 @@ const server = http.createServer(async (req, res) => {
         db.oil_reminders.push(rem);
         created += 1;
       }
-      let sentAuto = 0, sendFailed = 0;
-      for (const r of db.oil_reminders || []) {
-        if (r.sent_at) continue;
-        const s = await adminSendOne(db, r.phone, r.body, null);
-        r.send_attempts = (r.send_attempts || 0) + 1;
-        if (s.sentVia) { r.sent_at = new Date().toISOString(); r.sent_via = s.sentVia; r.send_error = ""; sentAuto += 1; }
-        else { r.send_error = s.error || "send_failed"; sendFailed += 1; }
-      }
+      // No automatic sending (owner rule, 2026-12-16): reminders are
+      // created for the dashboard only; sending happens solely through
+      // the operator's explicit send-now action.
+      const sentAuto = 0, sendFailed = 0;
       adminDbSave();
       return { reminders_created: created, pending_reminders: (db.oil_reminders || []).filter((r) => !r.sent_at).length, sent_auto: sentAuto, send_failed: sendFailed };
     }
