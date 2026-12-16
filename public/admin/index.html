@@ -588,7 +588,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
             <h3 style="margin:0">المسؤولون والصلاحيات</h3>
             <button class="btn" id="addAdminBtn">إضافة مسؤول</button>
           </div>
-          <p class="muted" style="margin:8px 0 12px">كل مسؤول يدخل برقم هاتفه وكلمة مروره، ولا يرى إلا الأقسام التي تمنحه صلاحياتها — والخادم نفسه يرفض أي قسم بلا صلاحية. مدير النظام (مفتاح الإدارة) محمي وله كل الصلاحيات.</p>
+          <p class="muted" style="margin:8px 0 12px">كل مسؤول يدخل برقم هاتفه وكلمة مروره، ولا يرى إلا الأقسام التي تمنحه صلاحياتها — والخادم نفسه يرفض أي قسم بلا صلاحية. مدير النظام له كل الصلاحيات: يعدّل اسمه وكلمة سره من زر التعديل، وحذف حسابات المسؤولين من صلاحياته وحده.</p>
           <div id="adminsTableWrap"></div>
         </div>
         <div class="card hidden" id="adminFormCard">
@@ -597,7 +597,8 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
             <div><label>اسم المسؤول</label><input id="afName" placeholder="مثال: مسؤول العمليات"></div>
             <div><label>اسم المستخدم (رقم الهاتف)</label><input id="afUsername" placeholder="0551234567" dir="ltr" style="text-align:right"></div>
             <div><label id="afPassLabel">كلمة المرور (6 أحرف على الأقل)</label><input id="afPassword" type="password" autocomplete="new-password"></div>
-            <div><label>الحالة</label><select id="afActive"><option value="1">مفعّل</option><option value="0">موقوف</option></select></div>
+            <div id="afCurrentWrap" class="hidden"><label>كلمة المرور الحالية</label><input id="afCurrentPassword" type="password" autocomplete="current-password"></div>
+            <div id="afActiveWrap"><label>الحالة</label><select id="afActive"><option value="1">مفعّل</option><option value="0">موقوف</option></select></div>
           </div>
           <div id="afPerms" style="margin-top:6px"></div>
           <div class="form-actions"><button class="btn" id="afSave">حفظ المسؤول</button><button class="btn-ghost" id="afCancel">إلغاء</button></div>
@@ -4039,7 +4040,7 @@ async function loadAdmins() {
     const rows = users.map(u => {
       const chips = (u.permissions || []).map(pid => `<span class="perm-chip">${escHtml(permLabel(pid))}</span>`).join("");
       const actions = u.protected
-        ? `<span class="badge-protected">محمي</span>`
+        ? `<span class="badge-protected">محمي</span> <button class="btn-ghost" data-admin-edit="${u.id}">تعديل</button>`
         : `<button class="btn-ghost" data-admin-edit="${u.id}">تعديل</button> <button class="btn-ghost" data-admin-del="${u.id}">حذف</button>`;
       return `<tr><td>${escHtml(u.name)}</td><td dir="ltr" style="text-align:right">${escHtml(u.username)}</td><td>${escHtml(u.role || "مسؤول")}</td><td>${u.active === false ? "موقوف" : "مفعّل"}</td><td>${chips}</td><td>${actions}</td></tr>`;
     }).join("");
@@ -4064,12 +4065,19 @@ function renderPermCheckboxes(selected) {
 async function openAdminForm(u) {
   await loadPermCatalogue();
   editingAdminId = u ? u.id : null;
-  $("#adminFormTitle").textContent = u ? "تعديل مسؤول" : "إضافة مسؤول";
+  const isSystemManager = !!u && u.id === 0;
+  $("#adminFormTitle").textContent = isSystemManager ? "تعديل مدير النظام" : (u ? "تعديل مسؤول" : "إضافة مسؤول");
   $("#afName").value = u ? u.name : "";
   $("#afUsername").value = u ? u.username : "";
   $("#afUsername").disabled = !!u;
   $("#afPassword").value = "";
-  $("#afPassLabel").textContent = u ? "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)" : "كلمة المرور (6 أحرف على الأقل)";
+  $("#afCurrentPassword").value = "";
+  $("#afPassLabel").textContent = isSystemManager
+    ? (u.has_password ? "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)" : "تعيين كلمة مرور لمدير النظام (6 أحرف على الأقل)")
+    : (u ? "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)" : "كلمة المرور (6 أحرف على الأقل)");
+  $("#afCurrentWrap").classList.toggle("hidden", !(isSystemManager && u.has_password));
+  $("#afActiveWrap").classList.toggle("hidden", isSystemManager);
+  $("#afPerms").classList.toggle("hidden", isSystemManager);
   $("#afActive").value = (!u || u.active !== false) ? "1" : "0";
   $("#afError").textContent = "";
   renderPermCheckboxes(u ? (u.permissions || []) : []);
@@ -4084,7 +4092,15 @@ $("#afSave").addEventListener("click", async () => {
   const pw = $("#afPassword").value;
   $("#afError").textContent = "";
   try {
-    if (editingAdminId) {
+    if (editingAdminId === 0) {
+      const smBody = { name: $("#afName").value.trim() };
+      if (pw) {
+        smBody.password = pw;
+        if (!$("#afCurrentWrap").classList.contains("hidden")) smBody.current_password = $("#afCurrentPassword").value;
+      }
+      await api("/api/admin/users/0", { method: "PATCH", body: JSON.stringify(smBody) });
+      toast(pw ? "حُفظت التعديلات — سجّل الدخول من جديد بكلمة السر الجديدة" : "حُفظت التعديلات", true);
+    } else if (editingAdminId !== null) {
       if (pw) body.password = pw;
       await api("/api/admin/users/" + editingAdminId, { method: "PATCH", body: JSON.stringify(body) });
       toast("حُفظت التعديلات", true);
