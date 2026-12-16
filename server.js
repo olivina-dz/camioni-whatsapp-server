@@ -1715,6 +1715,43 @@ const server = http.createServer(async (req, res) => {
       return "";
     }
   }
+  // Grey-card vehicle identity (owner order 2026-12-16): the chassis
+  // number (VIN) and plate number printed on the grey card are always
+  // recorded on the driver — whether the card is valid or expired.
+  async function readGreyCardViaGemini(db, mimeType, dataBase64) {
+    const key = (db.app_settings && db.app_settings.gemini_api_key) || "";
+    if (!key) return null;
+    if (mimeType !== "image/jpeg" && mimeType !== "image/png") return null;
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: `الصورة المرفقة هي بطاقة رمادية جزائرية (شهادة تسجيل مركبة) أو وصل مؤقت لها. اقرأ قيمتين فقط: (1) رقم الهيكل — يظهر بعنوان «الرقم التسلسلي في الطراز» أو «N° DANS LA SERIE DU TYPE» أو «رقم التسلسلي في السلسلة» — وهو رمز أبجدي رقمي طويل (عادة 17 حرفاً). (2) رقم اللوحة — يظهر بعنوان «رقم التسجيل» أو «NUMERO D'IMMATRICULATION». أعد القيمتين كما هما مطبوعتين تماماً. إذا لم تظهر قيمة واضحة ومقروءة، اتركها فارغة — لا تخمّن أبداً.` },
+            { inline_data: { mime_type: mimeType, data: dataBase64 } },
+          ] }],
+          generationConfig: { response_mime_type: "application/json", response_schema: { type: "OBJECT", properties: { vin: { type: "STRING" }, plate_number: { type: "STRING" } }, required: ["vin", "plate_number"] } },
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      const txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!txt) return null;
+      const parsed = JSON.parse(txt);
+      if (!parsed) return null;
+      return { vin: String(parsed.vin || ""), plate_number: String(parsed.plate_number || "") };
+    } catch {
+      return null;
+    }
+  }
+  function recordVehicleIdentity(driver, vin, plateNumber) {
+    if (!driver) return;
+    const v = String(vin || "").toUpperCase().replace(/[\s\-]/g, "").slice(0, 32);
+    const p = String(plateNumber || "").trim().slice(0, 32);
+    if (v) driver.vin = v;
+    if (p) driver.plate_number = p;
+  }
   function offerPublic(offer) {
     return { id: offer.id, title: offer.title, body: offer.body, is_active: !!offer.is_active, has_image: !!offer.image_file, image_url: offer.image_file ? `/api/admin/offer-image/${offer.id}` : "", created_at: offer.created_at || "" };
   }
@@ -2414,6 +2451,12 @@ const server = http.createServer(async (req, res) => {
         source: { kind: "admin_upload", file: storedName },
       };
       db.documents.push(doc);
+      // Grey card: record VIN + plate from the card itself, expired or
+      // not (owner order 2026-12-16).
+      if (docType === "grey_card" && /^image\//.test(file.mime)) {
+        const ident = await readGreyCardViaGemini(db, file.mime, file.data.toString("base64"));
+        if (ident) recordVehicleIdentity(driver, ident.vin, ident.plate_number);
+      }
       adminNotify(db, {
         title: "سائق أرسل وثائقه",
         body: `${driver.name} أرسل 1 وثيقة — بانتظار مراجعتك واعتمادها في توثيق السائقين`,
@@ -2441,6 +2484,22 @@ const server = http.createServer(async (req, res) => {
       if (docIdMatch[2] === "status") {
         if (!["approved", "rejected", "pending"].includes(body.status)) {
           return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
+        }
+        // Grey-card review (owner order 2026-12-16): the chassis number
+        // and plate read from the card are saved on the driver at review
+        // time — before the duplicate/expiry guards — so they are kept
+        // whether the card is approved, rejected, valid or expired.
+        if (doc.doc_type === "grey_card") {
+          const drv0 = db.drivers.find((d) => d.id === doc.driver_id);
+          if (body.vin !== undefined || body.plate_number !== undefined) {
+            recordVehicleIdentity(drv0, body.vin, body.plate_number);
+          } else if (drv0 && (!drv0.vin || !drv0.plate_number)) {
+            const resolved0 = adminDocFilePath(doc);
+            if (resolved0 && fs.existsSync(resolved0.filePath) && /^image\//.test(resolved0.mime || "")) {
+              const ident0 = await readGreyCardViaGemini(db, resolved0.mime, fs.readFileSync(resolved0.filePath).toString("base64"));
+              if (ident0) recordVehicleIdentity(drv0, ident0.vin, ident0.plate_number);
+            }
+          }
         }
         // Same vehicle registered twice (owner order 2026-12-15): while
         // this driver's chassis number (VIN) or plate matches another
@@ -2817,8 +2876,15 @@ const server = http.createServer(async (req, res) => {
             try {
               const fp = path.join(UPLOADS_DIR, reg.id, info.fileName);
               if (fp.startsWith(path.join(UPLOADS_DIR, reg.id) + path.sep) && fs.existsSync(fp)) {
-                const aiExp = await readExpiryViaGemini(db, docType, info.mime, fs.readFileSync(fp).toString("base64"));
+                const imgB64 = fs.readFileSync(fp).toString("base64");
+                const aiExp = await readExpiryViaGemini(db, docType, info.mime, imgB64);
                 if (aiExp) doc.expires_at = aiExp;
+                // Grey card: VIN + plate are recorded at import whether
+                // the card is valid or expired (owner order 2026-12-16).
+                if (docType === "grey_card") {
+                  const ident = await readGreyCardViaGemini(db, info.mime, imgB64);
+                  if (ident) recordVehicleIdentity(driver, ident.vin, ident.plate_number);
+                }
               }
             } catch (e) { /* expiry read is best-effort; the approval guard re-reads */ }
           }
