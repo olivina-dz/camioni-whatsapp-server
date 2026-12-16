@@ -1672,6 +1672,17 @@ const server = http.createServer(async (req, res) => {
       return { sentVia: "", error: String((e && e.meta && e.meta.error && e.meta.error.message) || (e && e.message) || "send_failed") };
     }
   }
+  // Document expiry guard (owner order 2026-12-16): every uploaded
+  // document records its expiry date automatically (AI read below);
+  // an expired document can never be approved, and a driver whose
+  // approved documents include an expired one cannot be activated.
+  const EXPIRY_DOC_TYPES = new Set(["licence", "grey_card", "insurance", "technical_inspection"]);
+  function todayAlgiers() {
+    return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
+  }
+  function docIsExpired(doc) {
+    return !!(doc && isValidYmd(String(doc.expires_at || "")) && String(doc.expires_at) < todayAlgiers());
+  }
   // AI expiry read (Gemini 2.5-flash, only when a key is saved in
   // Settings). Mirrors the Muse dashboard: only a real, clearly readable
   // expiry date is accepted — never a guess. Returns "" when not found.
@@ -2306,6 +2317,15 @@ const server = http.createServer(async (req, res) => {
           if (!["available", "suspended", "blocked"].includes(body.status)) {
             return sendJson(res, 400, { ok: false, error: "invalid_status" }, origin || "*");
           }
+          // A driver whose approved documents include an expired one
+          // cannot be activated (owner order 2026-12-16).
+          if (body.status === "available") {
+            const expiredApproved = db.documents.filter((d) => d.driver_id === id && d.status === "approved" && docIsExpired(d));
+            if (expiredApproved.length) {
+              const labels = [...new Set(expiredApproved.map((d) => ADMIN_DOC_TYPE_LABELS[d.doc_type] || d.doc_type))].join("، ");
+              return sendJson(res, 409, { ok: false, error: "documents_expired", message: `لا يمكن تفعيل السائق: وثائق معتمدة منتهية الصلاحية (${labels}). يجب تجديدها واعتمادها أولاً.` }, origin || "*");
+            }
+          }
           driver.status = body.status;
         }
         if (body.free_months_total !== undefined) {
@@ -2367,8 +2387,11 @@ const server = http.createServer(async (req, res) => {
       let aiExpiresAt = "";
       let expiryFromAi = false;
       const givenExpiry = String(parsed.fields.expires_at || "").trim();
-      // Grey cards never expire: never read or store an expiry date for them.
-      if (docType !== "grey_card" && !givenExpiry && /^image\//.test(file.mime)) {
+      // Every expiry-bearing document gets its expiry date read
+      // automatically (owner order 2026-12-16). Final grey cards print
+      // no expiry, so the AI read simply finds nothing for them;
+      // provisional grey-card receipts do expire and are caught.
+      if (EXPIRY_DOC_TYPES.has(docType) && !givenExpiry && /^image\//.test(file.mime)) {
         aiExpiresAt = await readExpiryViaGemini(db, docType, file.mime, file.data.toString("base64"));
         if (aiExpiresAt) expiryFromAi = true;
       }
@@ -2384,7 +2407,7 @@ const server = http.createServer(async (req, res) => {
         mime_type: file.mime,
         status: "pending",
         holder_name: "",
-        expires_at: docType === "grey_card" ? "" : (givenExpiry || aiExpiresAt),
+        expires_at: EXPIRY_DOC_TYPES.has(docType) ? (givenExpiry || aiExpiresAt) : "",
         note: "",
         created_at: new Date().toISOString(),
         reminder_sent_at: null,
@@ -2436,6 +2459,26 @@ const server = http.createServer(async (req, res) => {
               message: `تنبيه: رقم هيكل هذه المركبة مسجل سابقاً عند سائق آخر (${dup.name} — ${dup.phone}). لا يمكن اعتماد الوثائق قبل حل التكرار.`,
             }, origin || "*");
           }
+          // Expired documents can never be approved (owner order
+          // 2026-12-16). When the expiry is still unknown, read it
+          // from the document image first so an expired document
+          // cannot slip through unrecorded.
+          if (EXPIRY_DOC_TYPES.has(doc.doc_type)) {
+            if (!isValidYmd(String(doc.expires_at || ""))) {
+              const resolved = adminDocFilePath(doc);
+              if (resolved && fs.existsSync(resolved.filePath) && /^image\//.test(resolved.mime || "")) {
+                const aiExp = await readExpiryViaGemini(db, doc.doc_type, resolved.mime, fs.readFileSync(resolved.filePath).toString("base64"));
+                if (aiExp) doc.expires_at = aiExp;
+              }
+            }
+            if (docIsExpired(doc)) {
+              return sendJson(res, 409, {
+                ok: false,
+                error: "document_expired",
+                message: `هذه الوثيقة منتهية الصلاحية (انتهت في ${doc.expires_at}) — لا يمكن اعتمادها. يرجى رفضها وطلب وثيقة سارية من السائق.`,
+              }, origin || "*");
+            }
+          }
         }
         // The rejection reason (picked from the dropdown in the UI, or
         // free text for "أخرى") is stored as the document note.
@@ -2466,8 +2509,10 @@ const server = http.createServer(async (req, res) => {
           }
         }
       } else if (docIdMatch[2] === "expiry") {
-        // Grey cards never expire: no expiry date is ever stored for them.
-        if (doc.doc_type === "grey_card") {
+        // Expiry dates are stored for every expiry-bearing document,
+        // grey cards included (provisional receipts expire — owner
+        // order 2026-12-16).
+        if (!EXPIRY_DOC_TYPES.has(doc.doc_type)) {
           doc.expires_at = "";
         } else {
           const exp = String(body.expires_at || "").trim();
@@ -2765,6 +2810,18 @@ const server = http.createServer(async (req, res) => {
             source: { kind: "server_registration", registration_id: reg.id, field },
           };
           db.documents.push(doc);
+          // Record the expiry date automatically at import (owner
+          // order 2026-12-16): read it from the document image so an
+          // expired document is flagged before any review.
+          if (EXPIRY_DOC_TYPES.has(docType) && /^image\//.test(info.mime || "")) {
+            try {
+              const fp = path.join(UPLOADS_DIR, reg.id, info.fileName);
+              if (fp.startsWith(path.join(UPLOADS_DIR, reg.id) + path.sep) && fs.existsSync(fp)) {
+                const aiExp = await readExpiryViaGemini(db, docType, info.mime, fs.readFileSync(fp).toString("base64"));
+                if (aiExp) doc.expires_at = aiExp;
+              }
+            } catch (e) { /* expiry read is best-effort; the approval guard re-reads */ }
+          }
           attached += 1;
           docsAttached += 1;
           if (docType === "personal_photo") {
