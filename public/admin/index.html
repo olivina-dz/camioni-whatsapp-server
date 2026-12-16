@@ -369,9 +369,10 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           <div class="drv-field"><label for="driverSearch">بحث عن سائق</label><input type="search" id="driverSearch" placeholder="رقم السائق، رقم الهاتف، أو الاسم…"></div>
           <div class="drv-field"><label for="driverWilayaFilter">الولاية</label><select id="driverWilayaFilter"><option value="">كل الولايات</option></select></div>
           <button class="btn drv-search-btn" type="button" onclick="renderDrivers()">بحث</button>
+          <button class="btn-ghost" id="approvedOnlyBtn" type="button">المعتمدون</button>
           <button class="btn btn-primary" id="addDriverBtn">إضافة سائق</button>
         </div>
-        <div class="drv-heading"><h3>كل السائقين</h3><span class="drv-count" id="driverCountPill"></span></div>
+        <div class="drv-heading"><h3 id="driversHeading">كل السائقين</h3><span class="drv-count" id="driverCountPill"></span></div>
         <div class="card" id="lastImportCard"></div>
         <div class="card">
           <h3>استيراد سائقين</h3>
@@ -1194,10 +1195,12 @@ async function loadPhoto(driverId) {
     if (el) el.innerHTML = '<img src="' + url + '" alt="صورة السائق">';
   } catch (e) { /* 404 → keep placeholder */ }
 }
+let approvedOnly = false;
 function renderDrivers() {
   const q = ($("#driverSearch").value || "").trim();
   const wf = $("#driverWilayaFilter").value;
   const list = cache.drivers.filter(d => {
+    if (approvedOnly && d.status !== "available") return false;
     if (wf && d.wilaya !== wf) return false;
     if (q && !(String(d.name || "").includes(q) || String(d.phone || "").includes(q))) return false;
     return true;
@@ -1293,6 +1296,7 @@ function openEditForm(id) {
 }
 $("#driverSearch").addEventListener("input", renderDrivers);
 $("#driverWilayaFilter").addEventListener("change", renderDrivers);
+$("#approvedOnlyBtn").addEventListener("click", () => { approvedOnly = !approvedOnly; renderDrivers(); });
 $("#addDriverBtn").addEventListener("click", () => {
   $("#addDriverCard").classList.toggle("hidden");
   if (!$("#addDriverCard").classList.contains("hidden")) fillWilayaSelects();
@@ -2526,11 +2530,17 @@ function renderDrivers() {
   const exactId = (qd && normDigits(q) === qd) ? cache.drivers.find(d => String(d.id) === qd) : null;
   const list = cache.drivers.filter(d => {
     if (exactId) return d.id === exactId.id;
+    if (approvedOnly && d.status !== "available") return false;
     if (wf && d.wilaya !== wf) return false;
     if (q && !driverMatchesSearch(d, q)) return false;
     return true;
   });
   renderLastImportCard();
+  const approvedCount = cache.drivers.filter(d => d.status === "available").length;
+  const ab = document.getElementById("approvedOnlyBtn");
+  if (ab) { ab.textContent = "المعتمدون (" + approvedCount + ")"; ab.classList.toggle("btn", approvedOnly); ab.classList.toggle("btn-ghost", !approvedOnly); }
+  const dh = document.getElementById("driversHeading");
+  if (dh) dh.textContent = approvedOnly ? "السائقون المعتمدون" : "كل السائقين";
   $("#driversEmpty").classList.toggle("hidden", list.length > 0);
   const countPill = document.getElementById("driverCountPill"); if (countPill) countPill.textContent = list.length;
   $("#driverGrid").innerHTML = list.map(d => {
