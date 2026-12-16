@@ -1351,17 +1351,30 @@ function renderDocs() {
     const newest = Math.max(...gdocs.map(d => new Date(d.created_at || 0).getTime()));
     return { driverId, driver, docs: gdocs, hasPending, newest };
   }).sort((a, b) => (b.hasPending - a.hasPending) || (b.newest - a.newest));
+  const MANDATORY = ["licence", "grey_card", "insurance", "technical_inspection", "vehicle_photo"];
   $("#docsContainer").innerHTML = groups.map(g => {
-    const name = (g.driver && g.driver.name) || g.docs[0].driver_name || ("سائق #" + g.driverId);
-    const phone = g.driver ? g.driver.phone : "";
+    const drv = g.driver || {};
+    const name = drv.name || g.docs[0].driver_name || ("سائق #" + g.driverId);
+    const phone = drv.phone || "";
     const licence = g.docs.find(d => d.doc_type === "licence" && d.holder_name);
     const licenceName = licence ? licence.holder_name.trim() : "";
     const mismatch = licenceName ? g.docs.filter(d => d.doc_type !== "licence" && d.holder_name && d.holder_name.trim() && d.holder_name.trim() !== licenceName) : [];
+    const byType = {};
+    g.docs.forEach(d => { (byType[d.doc_type] = byType[d.doc_type] || []).push(d); });
+    const missing = MANDATORY.filter(t => !(byType[t] || []).length).map(t => DOC_LABELS[t] || t);
+    const mandatoryHtml = MANDATORY.map(t => {
+      const list = byType[t] || [];
+      if (!list.length) return '<div class="doc-card" style="border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:140px;text-align:center"><h5>' + esc(DOC_LABELS[t] || t) + '</h5><div style="color:#a11;font-weight:700">غير مُرسلة</div></div>';
+      return list.map(docCardHtml).join("");
+    }).join("");
+    const extras = g.docs.filter(d => !MANDATORY.includes(d.doc_type));
     return '<div class="doc-driver card">' +
       "<h4>" + esc(name) + (phone ? " — <span dir=\"ltr\">" + esc(phone) + "</span>" : "") + "</h4>" +
-      '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>" +
+      '<div class="muted">' + esc([drv.wilaya, drv.commune].filter(Boolean).join(" / ")) + (drv.vehicle_type ? " · " + esc(drv.vehicle_type) : "") + (drv.plate_number ? " · اللوحة: " + esc(drv.plate_number) : "") + (drv.vin ? " · الهيكل: " + esc(drv.vin) : "") + (drv.referral_code ? " · رمز الإحالة: " + esc(drv.referral_code) : "") + "</div>" +
+      '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + (missing.length ? " · الناقص: " + esc(missing.join("، ")) : " · الملف كامل") + "</div>" +
       (mismatch.length ? '<div class="warn-line">⚠️ يحتاج توكيلاً — اسم صاحب الوثيقة يختلف عن اسم صاحب رخصة القيادة («' + esc(licenceName) + '»). الوثائق المختلفة: ' + mismatch.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " («" + esc(d.holder_name) + "»)").join("، ") + "</div>" : "") +
-      '<div class="doc-grid">' + g.docs.map(docCardHtml).join("") + "</div>" +
+      '<div class="doc-grid">' + mandatoryHtml + "</div>" +
+      (extras.length ? '<div class="muted" style="margin-top:12px;font-weight:700">وثائق إضافية</div><div class="doc-grid">' + extras.map(docCardHtml).join("") + "</div>" : "") +
       '<div class="row" style="margin-top:14px"><select id="up-type-' + g.driverId + '" style="width:auto">' +
         Object.keys(DOC_LABELS).map(k => '<option value="' + k + '">' + DOC_LABELS[k] + "</option>").join("") +
       '</select><input type="file" id="up-file-' + g.driverId + '" style="width:auto" accept="image/*,.pdf">' +
@@ -2782,22 +2795,43 @@ function renderDocs() {
   $("#docsEmpty").classList.toggle("hidden", queue.length > 0 || incompleteCount > 0);
   if (!queue.length && !incompleteCount) $("#docsEmpty").textContent = docs.length ? "لا توجد وثائق بانتظار المراجعة — جميع السائقين معتمدون" : "لا توجد وثائق بعد";
   // Review queue: only drivers with ≥1 pending document or an unapproved توكيل requirement.
+  const MANDATORY = ["licence", "grey_card", "insurance", "technical_inspection", "vehicle_photo"];
   $("#docsContainer").innerHTML = queue.map(g => {
-    const name = (g.driver && g.driver.name) || g.docs[0].driver_name || ("سائق #" + g.driverId);
-    const phone = g.driver ? g.driver.phone : "";
+    const drv = g.driver || {};
+    const name = drv.name || g.docs[0].driver_name || ("سائق #" + g.driverId);
+    const phone = drv.phone || "";
     const licenceName = g.licenceName;
     const registeredName = g.registeredName;
     const licenceMismatch = g.licenceMismatch;
     const mismatch = g.mismatch;
     const hasApprovedPoa = g.hasApprovedPoa;
+    const byType = {};
+    g.docs.forEach(d => { (byType[d.doc_type] = byType[d.doc_type] || []).push(d); });
+    const mandatoryApproved = MANDATORY.filter(t => (byType[t] || []).some(d => d.status === "approved" && !(d.expires_at && String(d.expires_at).slice(0,10) < new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" })))).length;
+    const mandatoryReceived = MANDATORY.filter(t => (byType[t] || []).length > 0).length;
+    const missing = MANDATORY.filter(t => !(byType[t] || []).length).map(t => DOC_LABELS[t] || t);
+    const statusLabel = drv.status === "available" ? "مفعّل" : (drv.status === "suspended" ? "موقوف مؤقتاً" : (drv.status || ""));
+    const header =
+      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">' +
+      "<div><h4 style=\"margin:0\">" + esc(name) + (phone ? " — <span dir=\"ltr\">" + esc(phone) + "</span>" : "") + "</h4>" +
+      '<div class="muted">' + esc([drv.wilaya, drv.commune].filter(Boolean).join(" / ")) + (drv.vehicle_type ? " · " + esc(drv.vehicle_type) : "") + "</div>" +
+      '<div class="muted">' + (drv.plate_number ? "اللوحة: " + esc(drv.plate_number) + " · " : "") + (drv.vin ? "الهيكل: " + esc(drv.vin) + " · " : "") + (drv.referral_code ? "رمز الإحالة: " + esc(drv.referral_code) + " · " : "") + (drv.created_at ? "سجّل: " + fmtDate(drv.created_at) : "") + "</div></div>" +
+      '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + (statusLabel ? chipHtml(statusLabel, drv.status === "available" ? "#0f7a4d" : "#8a5a00", drv.status === "available" ? "#e0f4e9" : "#fdf3d7") : "") +
+      (phone ? '<a class="btn-ghost btn-small" target="_blank" rel="noopener" href="https://wa.me/213' + esc(phone.replace(/^0/, "")) + '">واتساب</a>' : "") + "</div></div>" +
+      '<div class="muted" style="margin-top:8px">الوثائق الإلزامية: ' + mandatoryApproved + "/5 معتمدة · " + mandatoryReceived + "/5 وصلت" + (missing.length ? " · الناقص: " + esc(missing.join("، ")) : " · الملف كامل") + " · بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>";
+    const mandatoryHtml = MANDATORY.map(t => {
+      const list = byType[t] || [];
+      if (!list.length) return '<div class="doc-card" style="border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:140px;text-align:center"><h5>' + esc(DOC_LABELS[t] || t) + '</h5><div style="color:#a11;font-weight:700">غير مُرسلة</div></div>';
+      return list.map(docCardHtml).join("");
+    }).join("");
+    const extras = g.docs.filter(d => !MANDATORY.includes(d.doc_type));
+    const extrasHtml = extras.length ? '<div class="muted" style="margin-top:12px;font-weight:700">وثائق إضافية</div><div class="doc-grid">' + extras.map(docCardHtml).join("") + "</div>" : "";
     return '<div class="doc-driver card" id="doc-driver-' + g.driverId + '">' +
-      "<h4>" + esc(name) + (phone ? " — <span dir=\"ltr\">" + esc(phone) + "</span>" : "") + "</h4>" +
-      '<div class="muted">الوثائق: ' + g.docs.length + " — بانتظار المراجعة: " + g.docs.filter(d => d.status === "pending").length + "</div>" +
+      header +
       (licenceMismatch ? '<div class="alert-line">🔴 اسم رخصة السياقة لا يطابق اسم السائق المسجل — رخصة السياقة («' + esc(licenceName) + '») / السائق المسجل («' + esc(registeredName) + '»)</div>' : "") +
       (mismatch.length && !hasApprovedPoa ? '<div class="warn-line">⚠️ يحتاج توكيلاً — اسم صاحب الوثيقة يختلف عن اسم صاحب رخصة القيادة («' + esc(licenceName) + '»). الوثائق المختلفة: ' + mismatch.map(d => esc(DOC_LABELS[d.doc_type] || d.doc_type) + " («" + esc(d.holder_name) + "»)").join("، ") + "</div>" : "") +
-      // Review queue shows PENDING documents only — an approved document leaves
-      // the queue at once and lives in the driver's file (ملفات السائقين).
-      '<div class="doc-grid">' + g.docs.filter(d => d.status === "pending").map(docCardHtml).join("") + "</div>" +
+      '<div class="doc-grid" style="margin-top:12px">' + mandatoryHtml + "</div>" +
+      extrasHtml +
       '<div class="row" style="margin-top:14px"><select id="up-type-' + g.driverId + '" style="width:auto">' +
         Object.keys(DOC_LABELS).map(k => '<option value="' + k + '">' + DOC_LABELS[k] + "</option>").join("") +
       '</select><input type="file" id="up-file-' + g.driverId + '" style="width:auto" accept="image/*,.pdf">' +
