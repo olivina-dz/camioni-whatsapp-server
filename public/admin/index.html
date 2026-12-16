@@ -1204,7 +1204,7 @@ function renderDrivers() {
   const wf = $("#driverWilayaFilter").value;
   const list = cache.drivers.filter(d => {
     if (approvedOnly && d.status !== "available") return false;
-    if (noDocsOnly && !(d.source_registration && !driverHasDocs(d))) return false;
+    if (noDocsOnly && !(d.source_registration && d.status !== "available" && !driverHasDocs(d))) return false;
     if (wf && d.wilaya !== wf) return false;
     if (q && !(String(d.name || "").includes(q) || String(d.phone || "").includes(q))) return false;
     return true;
@@ -2536,7 +2536,7 @@ function renderDrivers() {
   const list = cache.drivers.filter(d => {
     if (exactId) return d.id === exactId.id;
     if (approvedOnly && d.status !== "available") return false;
-    if (noDocsOnly && !(d.source_registration && !driverHasDocs(d))) return false;
+    if (noDocsOnly && !(d.source_registration && d.status !== "available" && !driverHasDocs(d))) return false;
     if (wf && d.wilaya !== wf) return false;
     if (q && !driverMatchesSearch(d, q)) return false;
     return true;
@@ -2545,7 +2545,7 @@ function renderDrivers() {
   const approvedCount = cache.drivers.filter(d => d.status === "available").length;
   const ab = document.getElementById("approvedOnlyBtn");
   if (ab) { ab.textContent = "المعتمدون (" + approvedCount + ")"; ab.classList.toggle("btn", approvedOnly); ab.classList.toggle("btn-ghost", !approvedOnly); }
-  const noDocsCount = cache.drivers.filter(d => d.source_registration && !driverHasDocs(d)).length;
+  const noDocsCount = cache.drivers.filter(d => d.source_registration && d.status !== "available" && !driverHasDocs(d)).length;
   const nb = document.getElementById("noDocsBtn");
   if (nb) { nb.textContent = "بلا وثائق (" + noDocsCount + ")"; nb.classList.toggle("btn", noDocsOnly); nb.classList.toggle("btn-ghost", !noDocsOnly); }
   const dh = document.getElementById("driversHeading");
