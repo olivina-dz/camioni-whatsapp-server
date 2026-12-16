@@ -3042,7 +3042,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
       <p class="drv-wait-timer" id="drvResendTimer" role="timer"></p>
     </div>
 
-    <!-- المرحلة 3: الوثائق الست -->
+    <!-- المرحلة 3: الوثائق الخمس الإلزامية -->
     <div class="drv-pane" id="drvPane3" hidden>
       <p style="margin-top:0">رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:</p>
       <div id="drvDocs"></div>
@@ -6084,7 +6084,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     "رجوع":"Retour","تأكيد الرقم":"Confirmer le numéro","لم يصلك الرمز؟":"Vous n'avez pas reçu le code ?",
     "إرسال رمز جديد":"Envoyer un nouveau code","تم إرسال رمز جديد":"Nouveau code envoyé",
     "رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:":"Votre numéro est confirmé ✓ — photographiez maintenant vos documents ou choisissez-les depuis votre téléphone :",
-    "رخصة السياقة — الوجه الأمامي":"Permis de conduire — recto","رخصة السياقة — الوجه الخلفي":"Permis de conduire — verso",
+    "رخصة السياقة":"Permis de conduire","رخصة السياقة — الوجه الأمامي":"Permis de conduire — recto","رخصة السياقة — الوجه الخلفي":"Permis de conduire — verso","رخصة السياقة — الوجه الخلفي (اختياري)":"Permis de conduire — verso (optionnel)","اختياري — ظهر رخصة السياقة إذا توفر عندك":"Optionnel — verso du permis si disponible","صورة المركبة — جانبية":"Photo du véhicule — de profil","صوّر المركبة من الجانب بحيث تظهر كاملة":"Photographiez le véhicule de profil, en entier","الصورة الشخصية (اختياري)":"Photo personnelle (optionnel)","اختياري — صورة شخصية واضحة للسائق":"Optionnel — photo personnelle nette du chauffeur",
     "البطاقة الرمادية":"Carte grise","شهادة التأمين":"Attestation d'assurance","المراقبة التقنية":"Contrôle technique","الفحص التقني للسيارة (سكانير)":"Contrôle technique du véhicule (scanner)","صورة المركبة":"Photo du véhicule","البطاقة الرمادية — الوجه الأمامي":"Carte grise — recto","البطاقة الرمادية — الوجه الخلفي (اختياري)":"Carte grise — verso (optionnel)","اختياري — ظهر البطاقة الرمادية إذا توفر عندك":"Optionnel — verso de la carte grise si disponible",
     "توكيل المركبة (اختياري)":"Procuration du véhicule (facultatif)",
     "اختياري — فقط إذا لم تكن المركبة باسمك: صوّر التوكيل الذي يخوّلك سياقتها أو اختر صورة/PDF":"Facultatif — uniquement si le véhicule n'est pas à votre nom : photographiez la procuration qui vous autorise à le conduire, ou choisissez une image/PDF",
@@ -6134,7 +6134,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     "رجوع":"Back","تأكيد الرقم":"Confirm number","لم يصلك الرمز؟":"Didn't receive the code?",
     "إرسال رمز جديد":"Send a new code","تم إرسال رمز جديد":"New code sent",
     "رقمك مؤكَّد ✓ — الآن صوّر وثائقك بالكاميرا أو اخترها من هاتفك:":"Your number is confirmed ✓ — now photograph your documents or pick them from your phone:",
-    "رخصة السياقة — الوجه الأمامي":"Driving licence — front","رخصة السياقة — الوجه الخلفي":"Driving licence — back",
+    "رخصة السياقة":"Driving licence","رخصة السياقة — الوجه الأمامي":"Driving licence — front","رخصة السياقة — الوجه الخلفي":"Driving licence — back","رخصة السياقة — الوجه الخلفي (اختياري)":"Driving licence — back (optional)","اختياري — ظهر رخصة السياقة إذا توفر عندك":"Optional — back of the licence if available","صورة المركبة — جانبية":"Vehicle photo — side view","صوّر المركبة من الجانب بحيث تظهر كاملة":"Photograph the vehicle from the side, fully visible","الصورة الشخصية (اختياري)":"Personal photo (optional)","اختياري — صورة شخصية واضحة للسائق":"Optional — a clear personal photo of the driver",
     "البطاقة الرمادية":"Grey card (registration certificate)","شهادة التأمين":"Insurance certificate","المراقبة التقنية":"Technical inspection",
     "توكيل المركبة (اختياري)":"Vehicle power of attorney (optional)",
     "اختياري — فقط إذا لم تكن المركبة باسمك: صوّر التوكيل الذي يخوّلك سياقتها أو اختر صورة/PDF":"Optional — only if the vehicle is not in your name: photograph the power of attorney authorising you to drive it, or pick an image/PDF",
@@ -6608,20 +6608,22 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     });
   });
 
-  /* ---------- المرحلة 3: الوثائق الست ---------- */
+  /* ---------- المرحلة 3: الوثائق الخمس الإلزامية ---------- */
+  /* قرار المالك 2026-12-16: الوثائق الإلزامية خمس فقط — رخصة السياقة
+     (وجه واحد)، البطاقة الرمادية (وجه واحد)، شهادة التأمين، الفحص
+     التقني، وصورة المركبة من الجانب. ظهر الرخصة وظهر البطاقة والصورة
+     الشخصية والتوكيل كلها اختيارية ولا تمنع الإرسال. */
   var DOCS = [
-    {field: "licence_front", name: "رخصة السياقة — الوجه الأمامي"},
-    {field: "licence_back", name: "رخصة السياقة — الوجه الخلفي"},
-    {field: "grey_card", name: "البطاقة الرمادية — الوجه الأمامي"},
+    {field: "licence_front", name: "رخصة السياقة"},
+    {field: "grey_card", name: "البطاقة الرمادية"},
     {field: "insurance", name: "شهادة التأمين"},
     {field: "technical_inspection", name: "الفحص التقني للسيارة (سكانير)"},
-    {field: "vehicle_photo", name: "صورة المركبة"}
+    {field: "vehicle_photo", name: "صورة المركبة — جانبية", hint: "صوّر المركبة من الجانب بحيث تظهر كاملة"}
   ];
-  /* خانة اختيارية واحدة: توكيل المركبة باسم السائق يخوّله سياقتها — مطلوب
-     فقط ممن ليست المركبة باسمه؛ أصحاب مركباتهم الخاصة لا يحتاجونه. لا يُحتسب
-     ضمن الوثائق الست الإلزامية ولا يمنع الإرسال إن تُرك فارغاً (0 أو 1 ملف). */
   var OPTIONAL_DOCS = [
+    {field: "licence_back", name: "رخصة السياقة — الوجه الخلفي (اختياري)", optional: true, hint: "اختياري — ظهر رخصة السياقة إذا توفر عندك"},
     {field: "grey_card_back", name: "البطاقة الرمادية — الوجه الخلفي (اختياري)", optional: true, hint: "اختياري — ظهر البطاقة الرمادية إذا توفر عندك"},
+    {field: "personal_photo", name: "الصورة الشخصية (اختياري)", optional: true, hint: "اختياري — صورة شخصية واضحة للسائق"},
     {field: "power_of_attorney", name: "توكيل المركبة (اختياري)", optional: true, hint: "اختياري — فقط إذا لم تكن المركبة باسمك: صوّر التوكيل الذي يخوّلك سياقتها أو اختر صورة/PDF"}
   ];
   var docFiles = {};
