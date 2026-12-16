@@ -1556,12 +1556,41 @@ const server = http.createServer(async (req, res) => {
       db.next_ids.vehicle_type = 27;
     }
     if (!("last_registration_import" in db)) db.last_registration_import = null;
+    // One-time permanent-deletion migration (owner rule, 2026-12-16):
+    // archived driver entries used to keep their document records; strip
+    // them and destroy the files so deleted documents are unrecoverable.
+    if (Array.isArray(db.deleted_archive) && db.deleted_archive.some((e) => e && Array.isArray(e.documents) && e.documents.length)) {
+      for (const entry of db.deleted_archive) {
+        if (entry && Array.isArray(entry.documents)) {
+          for (const doc of entry.documents) adminDeleteDocFile(db, doc);
+          delete entry.documents;
+        }
+      }
+    }
     return db;
   }
+  // Permanent document deletion (owner rule, 2026-12-16): deleting a
+  // document destroys its file for good — no archive, no restore — so
+  // storage never grows with dead files. A file shared by another live
+  // document record is kept until the last reference is deleted.
+  function adminDeleteDocFile(db, doc) {
+    try {
+      const resolved = adminDocFilePath(doc);
+      if (!resolved || !resolved.filePath) return;
+      const stillUsed = (db.documents || []).some((d) => {
+        if (d.id === doc.id) return false;
+        const other = adminDocFilePath(d);
+        return other && other.filePath === resolved.filePath;
+      });
+      if (!stillUsed) fs.unlinkSync(resolved.filePath);
+    } catch {}
+  }
+
   function adminArchiveDriver(db, driver) {
-    const docs = (db.documents || []).filter((d) => d.driver_id === driver.id);
+    // Only the driver record is archived; his documents are destroyed
+    // permanently with the deletion (owner rule, 2026-12-16).
     db.deleted_archive = db.deleted_archive || [];
-    db.deleted_archive.unshift({ driver, documents: docs, deleted_at: new Date().toISOString() });
+    db.deleted_archive.unshift({ driver, deleted_at: new Date().toISOString() });
     if (db.deleted_archive.length > 200) db.deleted_archive.length = 200;
   }
 
@@ -2445,9 +2474,11 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, driver }, origin || "*");
       }
       if (req.method === "DELETE") {
+        const hisDocs = (db.documents || []).filter((d) => d.driver_id === id);
         adminArchiveDriver(db, driver);
         db.drivers = db.drivers.filter((d) => d.id !== id);
         db.documents = db.documents.filter((d) => d.driver_id !== id);
+        for (const doc of hisDocs) adminDeleteDocFile(db, doc);
         adminDbSave();
         return sendJson(res, 200, { ok: true }, origin || "*");
       }
@@ -4554,9 +4585,7 @@ const server = http.createServer(async (req, res) => {
       const doc = (db.documents || []).find((d) => d.id === Number(docDeleteMatch[1]));
       if (!doc) return sendJson(res, 404, { ok: false, error: "document_not_found" }, origin || "*");
       db.documents = db.documents.filter((d) => d.id !== doc.id);
-      if (doc.source && doc.source.kind === "admin_upload" && doc.source.file) {
-        try { fs.unlinkSync(path.join(ADMIN_DOCS_DIR, path.basename(doc.source.file))); } catch {}
-      }
+      adminDeleteDocFile(db, doc);
       adminDbSave();
       return sendJson(res, 200, { ok: true }, origin || "*");
     }
