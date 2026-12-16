@@ -878,10 +878,36 @@ function tier2Match(sa, sb) {
   for (const k of keys) if ((a[k] || 0) !== (b[k] || 0)) return false;
   return true;
 }
+/* Owner rule 2026-12-16: document holder names may be printed in Arabic or
+   French — the same name in either script is a MATCH (e.g. عبد السلام مدي =
+   MEDDI ABDESSLAM). Transliterate Arabic names before comparing. */
+function translitArabicName(s) {
+  const map = {"ا":"a","أ":"a","إ":"i","آ":"a","ب":"b","ت":"t","ث":"th","ج":"dj","ح":"h","خ":"kh","د":"d","ذ":"dh","ر":"r","ز":"z","س":"s","ش":"ch","ص":"s","ض":"d","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"k","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","و":"ou","ي":"i","ة":"a","ى":"a","ؤ":"ou","ئ":"i","ء":"","َ":"","ِ":"","ُ":"","ّ":"","ْ":"","ً":"","ٍ":"","ٌ":""};
+  return String(s || "").split("").map(c => map[c] !== undefined ? map[c] : c).join("");
+}
 function namesMatch(a, b) {
-  const na = String(a || "").trim(), nb = String(b || "").trim();
+  const na = translitArabicName(String(a || "").trim()), nb = translitArabicName(String(b || "").trim());
   if (!na || !nb) return false;
   if (na === nb) return true;
+  // Token comparison tolerant to Arabic/French spelling variants:
+  // عبد السلام مدي (abd + slam + mdi) vs MEDDI ABDESSLAM (meddi + abdesslam).
+  const tok = s => s.toUpperCase().replace(/[^A-Z ]/g, " ").split(/\s+/).filter(Boolean)
+    .map(t => (t.length > 3 && (t.startsWith("AL") || t.startsWith("EL"))) ? t.slice(2) : t);
+  const lev = (x, y) => { const m = x.length, n = y.length; if (!m) return n; if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); prev = cur; }
+    return prev[n]; };
+  const skel = t => t.replace(/[AEIOUY]/g, "").replace(/(.)\1+/g, "$1");
+  const fuzzyTok = (x, y) => x === y || (skel(x) && skel(x) === skel(y)) || lev(x, y) <= (Math.max(x.length, y.length) >= 5 ? 2 : 1);
+  const ta = tok(na), tb = tok(nb);
+  const pairJoined = ts => { const out = ts.slice(); for (let i = 0; i + 1 < ts.length; i++) out.push(ts[i] + ts[i + 1]); return out; };
+  const pa = pairJoined(ta), pb = pairJoined(tb);
+  const everyMatched = (small, pool) => small.every(t => pool.some(p => fuzzyTok(t, p)));
+  if (ta.length && tb.length && (everyMatched(ta, pb) || everyMatched(tb, pa))) {
+    // Guard against single-token surname-only matches (e.g. MOKHTARI NADHIR vs MOKHTARI HEMZA).
+    const shared = ta.filter(t => pb.some(p => fuzzyTok(t, p))).length + tb.filter(t => pa.some(p => fuzzyTok(t, p))).length;
+    if (shared >= Math.min(ta.length, tb.length) + 1 || (ta.length === 1 && tb.length === 1)) return true;
+  }
   const k1 = tier1Key(na), k2 = tier1Key(nb);
   if (k1 && k1 === k2) return true;
   const sa = skeletonKey(na), sb = skeletonKey(nb);
@@ -2780,7 +2806,7 @@ function renderDocs() {
     const licence = gdocs.find(d => d.doc_type === "licence" && d.holder_name);
     const licenceName = licence ? licence.holder_name.trim() : "";
     const registeredName = ((driver && driver.name) || gdocs[0].driver_name || "").trim();
-    const licenceMismatch = licenceName && registeredName ? !namesMatch(licenceName, registeredName) : false;
+    const licenceMismatch = false; // Owner rule 2026-12-16: never compare against the registration name — documents only.
     const mismatch = licenceName ? gdocs.filter(d => d.doc_type !== "licence" && d.holder_name && d.holder_name.trim() && !namesMatch(d.holder_name.trim(), licenceName)) : [];
     const hasApprovedPoa = gdocs.some(d => d.doc_type === "power_of_attorney" && d.status === "approved");
     // توكيل required = a document holder differs from the licence holder AND no approved توكيل.
