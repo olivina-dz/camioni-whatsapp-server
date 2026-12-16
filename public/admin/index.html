@@ -14,6 +14,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f06414;outline-offset
 .btn{background:#f06414;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700}
 .btn:hover{background:#d9550f}
 .btn:disabled{opacity:.6;cursor:wait}
+.approve-btn:disabled{opacity:.55;filter:grayscale(.75);cursor:not-allowed}
 .btn-ghost{background:#fff;color:#0d2137;border:1px solid #dde3e8;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700}
 .btn-ghost:hover{background:#f6f4ef}
 .btn-danger{background:#d64545;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700}
@@ -1392,7 +1393,7 @@ function docCardHtml(doc) {
     '<div class="zoom-row"><button class="zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="zoom-in" data-doc="' + doc.id + '">+</button><button class="zoom-reset" data-doc="' + doc.id + '">إعادة الضبط</button></div>' +
     '<div class="row">' +
       (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '"' + (expired ? ' disabled title="وثيقة منتهية الصلاحية — لا يمكن اعتمادها"' : (vinDup.length ? ' disabled title="رقم هيكل مكرر — حل التكرار أولاً"' : "")) + '>اعتماد</button>' : "") +
-      (doc.status !== "rejected" ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
+      (doc.status !== "rejected" || expired ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
     "</div></div>";
 }
 async function loadDocFile(doc, card) {
@@ -3234,7 +3235,7 @@ function docCardHtml(doc) {
     '<div class="zoom-row"><button class="zoom-out" data-doc="' + doc.id + '">−</button><span>' + z + '%</span><button class="zoom-in" data-doc="' + doc.id + '">+</button><button class="zoom-reset" data-doc="' + doc.id + '"' + (z === 100 ? ' style="display:none"' : '') + '>إعادة الحجم الطبيعي</button></div>' +
     '<div class="row">' +
       (doc.status !== "approved" ? '<button class="btn-green btn-small approve-btn" data-doc="' + doc.id + '"' + (expired ? ' disabled title="وثيقة منتهية الصلاحية — لا يمكن اعتمادها"' : (vinDup.length ? ' disabled title="رقم هيكل مكرر — حل التكرار أولاً"' : "")) + '>اعتماد</button>' : "") +
-      (doc.status !== "rejected" ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
+      (doc.status !== "rejected" || expired ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
       '<button class="btn-ghost btn-small doc-delete-btn" data-doc="' + doc.id + '">حذف الوثيقة</button>' +
     "</div></div>";
 }
