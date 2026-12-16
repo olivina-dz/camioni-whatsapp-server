@@ -120,7 +120,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per document
 const MAX_TOTAL_UPLOAD_BYTES = 75 * 1024 * 1024; // 7 files + fields
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5MB per image sent via /api/send-media
 const ALLOWED_MEDIA_MIME = ["image/jpeg", "image/png", "image/webp"];
-const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "grey_card_back", "insurance", "technical_inspection", "vehicle_photo", "personal_photo", "power_of_attorney"];
+const DOC_FIELDS = ["licence_front", "licence_back", "grey_card", "grey_card_back", "insurance", "technical_inspection", "vehicle_photo", "personal_photo", "power_of_attorney", "transport_licence"];
 const DOC_LABELS = {
   licence_front: "رخصة السياقة - الوجه الأمامي",
   licence_back: "رخصة السياقة - الوجه الخلفي",
@@ -1995,6 +1995,7 @@ const server = http.createServer(async (req, res) => {
     personal_photo: "الصورة الشخصية",
     power_of_attorney: "توكيل",
     vehicle_photo: "صورة المركبة",
+    transport_licence: "رخصة نقل البضائع",
   };
 
   // ---- /api/admin/* (header x-admin-key) ----
@@ -2449,7 +2450,10 @@ const server = http.createServer(async (req, res) => {
           // A driver whose approved documents include an expired one
           // cannot be activated (owner order 2026-12-16).
           if (body.status === "available") {
-            const expiredApproved = db.documents.filter((d) => d.driver_id === id && d.status === "approved" && docIsExpired(d));
+            // Owner order 2026-12-16 (revised standard): only the three
+            // mandatory document types block activation when expired.
+            const MANDATORY_DOC_TYPES = new Set(["licence", "grey_card", "insurance", "technical_inspection"]);
+            const expiredApproved = db.documents.filter((d) => d.driver_id === id && d.status === "approved" && MANDATORY_DOC_TYPES.has(d.doc_type) && docIsExpired(d));
             if (expiredApproved.length) {
               const labels = [...new Set(expiredApproved.map((d) => ADMIN_DOC_TYPE_LABELS[d.doc_type] || d.doc_type))].join("، ");
               return sendJson(res, 409, { ok: false, error: "documents_expired", message: `لا يمكن تفعيل السائق: وثائق معتمدة منتهية الصلاحية (${labels}). يجب تجديدها واعتمادها أولاً.` }, origin || "*");
@@ -2829,6 +2833,7 @@ const server = http.createServer(async (req, res) => {
         vehicle_photo: "vehicle_photo",
         personal_photo: "personal_photo",
         power_of_attorney: "power_of_attorney",
+        transport_licence: "transport_licence",
       };
       // Registrations that must NEVER sync to this dashboard.
       // REGF12E91A2 is the owner's own test registration (حفة, phone
