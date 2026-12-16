@@ -370,6 +370,7 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           <div class="drv-field"><label for="driverWilayaFilter">الولاية</label><select id="driverWilayaFilter"><option value="">كل الولايات</option></select></div>
           <button class="btn drv-search-btn" type="button" onclick="renderDrivers()">بحث</button>
           <button class="btn-ghost" id="approvedOnlyBtn" type="button">المعتمدون</button>
+          <button class="btn-ghost" id="noDocsBtn" type="button">بلا وثائق</button>
           <button class="btn btn-primary" id="addDriverBtn">إضافة سائق</button>
         </div>
         <div class="drv-heading"><h3 id="driversHeading">كل السائقين</h3><span class="drv-count" id="driverCountPill"></span></div>
@@ -1196,11 +1197,14 @@ async function loadPhoto(driverId) {
   } catch (e) { /* 404 → keep placeholder */ }
 }
 let approvedOnly = false;
+let noDocsOnly = false;
+function driverHasDocs(d) { return (cache.documents || []).some(doc => String(doc.driver_id) === String(d.id)); }
 function renderDrivers() {
   const q = ($("#driverSearch").value || "").trim();
   const wf = $("#driverWilayaFilter").value;
   const list = cache.drivers.filter(d => {
     if (approvedOnly && d.status !== "available") return false;
+    if (noDocsOnly && !(d.source_registration && !driverHasDocs(d))) return false;
     if (wf && d.wilaya !== wf) return false;
     if (q && !(String(d.name || "").includes(q) || String(d.phone || "").includes(q))) return false;
     return true;
@@ -1296,7 +1300,8 @@ function openEditForm(id) {
 }
 $("#driverSearch").addEventListener("input", renderDrivers);
 $("#driverWilayaFilter").addEventListener("change", renderDrivers);
-$("#approvedOnlyBtn").addEventListener("click", () => { approvedOnly = !approvedOnly; renderDrivers(); });
+$("#approvedOnlyBtn").addEventListener("click", () => { approvedOnly = !approvedOnly; if (approvedOnly) noDocsOnly = false; renderDrivers(); });
+$("#noDocsBtn").addEventListener("click", () => { noDocsOnly = !noDocsOnly; if (noDocsOnly) approvedOnly = false; renderDrivers(); });
 $("#addDriverBtn").addEventListener("click", () => {
   $("#addDriverCard").classList.toggle("hidden");
   if (!$("#addDriverCard").classList.contains("hidden")) fillWilayaSelects();
@@ -2531,6 +2536,7 @@ function renderDrivers() {
   const list = cache.drivers.filter(d => {
     if (exactId) return d.id === exactId.id;
     if (approvedOnly && d.status !== "available") return false;
+    if (noDocsOnly && !(d.source_registration && !driverHasDocs(d))) return false;
     if (wf && d.wilaya !== wf) return false;
     if (q && !driverMatchesSearch(d, q)) return false;
     return true;
@@ -2539,8 +2545,11 @@ function renderDrivers() {
   const approvedCount = cache.drivers.filter(d => d.status === "available").length;
   const ab = document.getElementById("approvedOnlyBtn");
   if (ab) { ab.textContent = "المعتمدون (" + approvedCount + ")"; ab.classList.toggle("btn", approvedOnly); ab.classList.toggle("btn-ghost", !approvedOnly); }
+  const noDocsCount = cache.drivers.filter(d => d.source_registration && !driverHasDocs(d)).length;
+  const nb = document.getElementById("noDocsBtn");
+  if (nb) { nb.textContent = "بلا وثائق (" + noDocsCount + ")"; nb.classList.toggle("btn", noDocsOnly); nb.classList.toggle("btn-ghost", !noDocsOnly); }
   const dh = document.getElementById("driversHeading");
-  if (dh) dh.textContent = approvedOnly ? "السائقون المعتمدون" : "كل السائقين";
+  if (dh) dh.textContent = approvedOnly ? "السائقون المعتمدون" : (noDocsOnly ? "المسجلون بلا وثائق" : "كل السائقين");
   $("#driversEmpty").classList.toggle("hidden", list.length > 0);
   const countPill = document.getElementById("driverCountPill"); if (countPill) countPill.textContent = list.length;
   $("#driverGrid").innerHTML = list.map(d => {
