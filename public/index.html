@@ -715,6 +715,10 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-doc:hover{border-color:var(--orange)}
 .drv-doc.filled{border-style:solid;border-color:var(--green);background:#e9f9f0}
 .drv-doc-opt{background:var(--soft)}
+.drv-doc-sec{font-weight:800;font-size:1rem;margin:14px 0 8px}
+.drv-doc-sec small{display:block;font-weight:600;color:var(--muted);font-size:.85rem;margin-top:2px}
+.drv-opt-frame{border:2px solid #c2261b;border-radius:14px;padding:12px 12px 2px;margin-top:20px}
+.drv-opt-frame .drv-doc-sec{margin-top:0;color:#c2261b}
 .drv-doc img{width:54px;height:42px;object-fit:cover;border-radius:7px;display:none}
 .drv-doc .t{flex:1;min-width:0}
 .drv-doc .t b{display:block;font-size:.95rem;color:var(--navy)}
@@ -2571,7 +2575,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
   </div></div>
   <div class="section"><div class="wrap" style="max-width:860px">
     <h3 style="font-weight:800;margin-bottom:8px">التسجيل واعتماد الحساب</h3>
-    <p style="color:var(--muted);margin-bottom:16px">يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: رخصة السياقة (الوجهان)، البطاقة الرمادية، التأمين، والفحص التقني. يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.</p>
+    <p style="color:var(--muted);margin-bottom:16px">يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: الوثائق الإجبارية هي رخصة السياقة (الوجه الأمامي)، البطاقة الرمادية (الوجه الأمامي)، شهادة التأمين، والبطاقة الفنية للمركبة (الفحص التقني)، ويمكنه إضافة وثائق اختيارية (صورة السائق، صورة المركبة، رخصة نقل البضائع). يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.</p>
     <h3 style="font-weight:800;margin-bottom:8px">واجبات السائق</h3>
     <ul style="color:var(--muted);margin:0 0 16px;padding-inline-start:20px;line-height:1.9">
       <li>الالتزام بمواعيد الاستلام والتسليم المتفق عليها مع العميل.</li>
@@ -4070,7 +4074,7 @@ var FR={
 "شروط العمل للسائقين":"Conditions de travail des chauffeurs",
 "بنود العمل مع منصة كاميوني من الطرفين: واجبات السائق وحقوقه، وما تلتزم به المنصة تجاهه.":"Les conditions de travail avec la plateforme Camioni, des deux côtés : les devoirs du chauffeur et ses droits, et ce à quoi la plateforme s'engage envers lui.",
 "التسجيل واعتماد الحساب":"Inscription et validation du compte",
-"يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: رخصة السياقة (الوجهان)، البطاقة الرمادية، التأمين، والفحص التقني. يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.":"Le chauffeur s'inscrit avec des informations exactes et photographie ses documents avec l'appareil photo : permis de conduire (recto-verso), carte grise, assurance et contrôle technique. L'équipe Camioni examine le dossier, et le chauffeur ne commence à recevoir des commandes qu'après la validation de son compte. Le chauffeur s'engage à renouveler et à mettre à jour ses documents à leur expiration.",
+"يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: الوثائق الإجبارية هي رخصة السياقة (الوجه الأمامي)، البطاقة الرمادية (الوجه الأمامي)، شهادة التأمين، والبطاقة الفنية للمركبة (الفحص التقني)، ويمكنه إضافة وثائق اختيارية (صورة السائق، صورة المركبة، رخصة نقل البضائع). يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.":"Le chauffeur s'inscrit avec des informations exactes et photographie ses documents avec l'appareil photo : permis de conduire (recto-verso), carte grise, assurance et contrôle technique. L'équipe Camioni examine le dossier, et le chauffeur ne commence à recevoir des commandes qu'après la validation de son compte. Le chauffeur s'engage à renouveler et à mettre à jour ses documents à leur expiration.",
 "واجبات السائق":"Devoirs du chauffeur",
 "الالتزام بمواعيد الاستلام والتسليم المتفق عليها مع العميل.":"Respecter les horaires d'enlèvement et de livraison convenus avec le client.",
 "الحفاظ على البضاعة سليمة من لحظة الاستلام حتى التسليم، وتأكيد التسليم داخل المنصة بالرمز السرّي أو رمز QR.":"Préserver les marchandises en bon état du moment de l'enlèvement jusqu'à la livraison, et confirmer la livraison dans la plateforme par le code secret ou le code QR.",
@@ -4668,7 +4672,7 @@ window.CAMIONI_I18N.en={
 "شروط العمل للسائقين":"Driver working terms",
 "بنود العمل مع منصة كاميوني من الطرفين: واجبات السائق وحقوقه، وما تلتزم به المنصة تجاهه.":"The working terms with the Camioni platform from both sides: the driver's duties and rights, and what the platform commits to towards the driver.",
 "التسجيل واعتماد الحساب":"Registration and account approval",
-"يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: رخصة السياقة (الوجهان)، البطاقة الرمادية، التأمين، والفحص التقني. يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.":"The driver registers with accurate details and photographs their documents with the camera: driving licence (both sides), grey card, insurance, and technical inspection. The Camioni team reviews the file, and the driver only starts receiving orders after their account is approved. The driver must renew and update their documents when they expire.",
+"يسجّل السائق ببيانات صحيحة ويصوّر وثائقه بالكاميرا: الوثائق الإجبارية هي رخصة السياقة (الوجه الأمامي)، البطاقة الرمادية (الوجه الأمامي)، شهادة التأمين، والبطاقة الفنية للمركبة (الفحص التقني)، ويمكنه إضافة وثائق اختيارية (صورة السائق، صورة المركبة، رخصة نقل البضائع). يراجع فريق كاميوني الملف، ولا يبدأ السائق في استقبال الطلبات إلا بعد اعتماد حسابه. ويلتزم السائق بتجديد وثائقه وتحديثها عند انتهاء صلاحيتها.":"The driver registers with accurate details and photographs their documents with the camera: driving licence (both sides), grey card, insurance, and technical inspection. The Camioni team reviews the file, and the driver only starts receiving orders after their account is approved. The driver must renew and update their documents when they expire.",
 "واجبات السائق":"Driver duties",
 "الالتزام بمواعيد الاستلام والتسليم المتفق عليها مع العميل.":"Meet the pickup and delivery times agreed with the customer.",
 "الحفاظ على البضاعة سليمة من لحظة الاستلام حتى التسليم، وتأكيد التسليم داخل المنصة بالرمز السرّي أو رمز QR.":"Keep the goods safe from the moment of pickup until delivery, and confirm delivery inside the platform with the secret code or QR code.",
@@ -6069,6 +6073,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     "✓ سجّلت برمز إحالة: رُبط تسجيلك بالسائق الذي دعاك — وعندما تُكمل أنت 5 رحلات ناجحة يحصل هو على شهر مجاني (0% عمولة).":"✓ Vous vous êtes inscrit avec un code de parrainage : votre inscription a été liée au chauffeur qui vous a invité — et lorsque vous aurez réalisé 5 transports réussis, il obtiendra un mois gratuit (0 % de commission).",
     "خطوات قصيرة — أكملها من هاتفك في دقائق.":"Quelques étapes courtes — complétez-les depuis votre téléphone en quelques minutes.",
     "1 · البيانات":"1 · Informations","2 · رمز واتساب":"2 · Code WhatsApp","3 · الوثائق":"3 · Documents","4 · تم الإرسال":"4 · Envoyé",
+    "الوثائق الإجبارية":"Documents obligatoires","هذه الوثائق الأربع إجبارية — لا يُرسَل ملفك بدونها":"Ces quatre documents sont obligatoires — votre dossier ne peut pas être envoyé sans eux","وثائق اختيارية":"Documents facultatifs","هذه الوثائق اختيارية — يمكنك إرسال ملفك بدونها، وإرفاقها يساعد في مراجعة ملفك":"Ces documents sont facultatifs — vous pouvez envoyer votre dossier sans eux ; les joindre aide l'examen de votre dossier","رخصة السياقة — الوجه الأمامي":"Permis de conduire — recto","البطاقة الرمادية — الوجه الأمامي":"Carte grise — recto","البطاقة الفنية للمركبة (الفحص التقني — سكانير)":"Carte technique du véhicule (contrôle technique)","شهادة التأمين (اختياري)":"Attestation d'assurance (facultatif)","صورة السائق (اختياري)":"Photo du chauffeur (facultatif)","صورة المركبة (اختياري)":"Photo du véhicule (facultatif)","رخصة نقل البضائع (اختياري)":"Licence de transport de marchandises (facultatif)",
     "اللقب":"Nom","أدخل اللقب من فضلك.":"Veuillez saisir le nom.","أدخل الاسم من فضلك.":"Veuillez saisir le prénom.",
     "مثال: بن عيسى":"Ex. : Ben Aïssa","مثال: محمد":"Ex. : Mohamed",
     "رقم الهاتف (واتساب)":"Numéro de téléphone (WhatsApp)",
@@ -6119,6 +6124,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     "✓ سجّلت برمز إحالة: رُبط تسجيلك بالسائق الذي دعاك — وعندما تُكمل أنت 5 رحلات ناجحة يحصل هو على شهر مجاني (0% عمولة).":"✓ You registered with a referral code: your registration was linked to the driver who invited you — and when you complete 5 successful trips, they get a free month (0% commission).",
     "خطوات قصيرة — أكملها من هاتفك في دقائق.":"A few short steps — complete them from your phone in minutes.",
     "1 · البيانات":"1 · Details","2 · رمز واتساب":"2 · WhatsApp code","3 · الوثائق":"3 · Documents","4 · تم الإرسال":"4 · Sent",
+    "الوثائق الإجبارية":"Mandatory documents","هذه الوثائق الأربع إجبارية — لا يُرسَل ملفك بدونها":"These four documents are mandatory — your file cannot be sent without them","وثائق اختيارية":"Optional documents","هذه الوثائق اختيارية — يمكنك إرسال ملفك بدونها، وإرفاقها يساعد في مراجعة ملفك":"These documents are optional — you can send your file without them; attaching them helps your review","رخصة السياقة — الوجه الأمامي":"Driving licence — front","البطاقة الرمادية — الوجه الأمامي":"Grey card — front","البطاقة الفنية للمركبة (الفحص التقني — سكانير)":"Vehicle technical card (inspection)","شهادة التأمين (اختياري)":"Insurance certificate (optional)","صورة السائق (اختياري)":"Driver photo (optional)","صورة المركبة (اختياري)":"Vehicle photo (optional)","رخصة نقل البضائع (اختياري)":"Goods transport licence (optional)",
     "اللقب":"Last name","أدخل اللقب من فضلك.":"Please enter the last name.","أدخل الاسم من فضلك.":"Please enter the first name.",
     "مثال: بن عيسى":"E.g. Ben Aissa","مثال: محمد":"E.g. Mohamed",
     "رقم الهاتف (واتساب)":"Phone number (WhatsApp)",
@@ -6613,17 +6619,23 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
      (وجه واحد)، البطاقة الرمادية (وجه واحد)، شهادة التأمين، الفحص
      التقني، وصورة المركبة من الجانب. ظهر الرخصة وظهر البطاقة والصورة
      الشخصية والتوكيل كلها اختيارية ولا تمنع الإرسال. */
+  /* قرار المالك 2026-12-16 (المعيار المعدّل): الوثائق الإجبارية ثلاث فقط —
+     رخصة السياقة (الوجه الأمامي)، البطاقة الرمادية (الوجه الأمامي)،
+     والبطاقة الفنية للمركبة (الفحص التقني). باقي الوثائق اختيارية
+     وتظهر في إطار أحمر واضح: التأمين، صورة السائق، صورة المركبة،
+     رخصة نقل البضائع، ظهرا الرخصة والبطاقة، والتوكيل. */
   var DOCS = [
-    {field: "licence_front", name: "رخصة السياقة"},
-    {field: "grey_card", name: "البطاقة الرمادية"},
+    {field: "licence_front", name: "رخصة السياقة — الوجه الأمامي"},
+    {field: "grey_card", name: "البطاقة الرمادية — الوجه الأمامي"},
     {field: "insurance", name: "شهادة التأمين"},
-    {field: "technical_inspection", name: "الفحص التقني للسيارة (سكانير)"},
-    {field: "vehicle_photo", name: "صورة المركبة — جانبية", hint: "صوّر المركبة من الجانب بحيث تظهر كاملة"}
+    {field: "technical_inspection", name: "البطاقة الفنية للمركبة (الفحص التقني — سكانير)"}
   ];
   var OPTIONAL_DOCS = [
+    {field: "personal_photo", name: "صورة السائق (اختياري)", optional: true, hint: "اختياري — صورة شخصية واضحة للسائق"},
+    {field: "vehicle_photo", name: "صورة المركبة (اختياري)", optional: true, hint: "اختياري — صوّر المركبة من الجانب بحيث تظهر كاملة"},
+    {field: "transport_licence", name: "رخصة نقل البضائع (اختياري)", optional: true, hint: "اختياري — رخصة نقل البضائع إذا توفرت عندك"},
     {field: "licence_back", name: "رخصة السياقة — الوجه الخلفي (اختياري)", optional: true, hint: "اختياري — ظهر رخصة السياقة إذا توفر عندك"},
     {field: "grey_card_back", name: "البطاقة الرمادية — الوجه الخلفي (اختياري)", optional: true, hint: "اختياري — ظهر البطاقة الرمادية إذا توفر عندك"},
-    {field: "personal_photo", name: "الصورة الشخصية (اختياري)", optional: true, hint: "اختياري — صورة شخصية واضحة للسائق"},
     {field: "power_of_attorney", name: "توكيل المركبة (اختياري)", optional: true, hint: "اختياري — فقط إذا لم تكن المركبة باسمك: صوّر التوكيل الذي يخوّلك سياقتها أو اختر صورة/PDF"}
   ];
   var docFiles = {};
@@ -6636,6 +6648,16 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     submitBtn.disabled = n < DOCS.length;
     submitBtn.textContent = T("إرسال الملف للمراجعة") + (n < DOCS.length ? " (" + n + "/" + DOCS.length + ")" : "");
   }
+  var secMand = document.createElement("div");
+  secMand.className = "drv-doc-sec";
+  secMand.innerHTML = T("الوثائق الإجبارية") + "<small>" + T("هذه الوثائق الأربع إجبارية — لا يُرسَل ملفك بدونها") + "</small>";
+  docWrap.appendChild(secMand);
+  var optFrame = document.createElement("div");
+  optFrame.className = "drv-opt-frame";
+  var secOpt = document.createElement("div");
+  secOpt.className = "drv-doc-sec";
+  secOpt.innerHTML = T("وثائق اختيارية") + "<small>" + T("هذه الوثائق اختيارية — يمكنك إرسال ملفك بدونها، وإرفاقها يساعد في مراجعة ملفك") + "</small>";
+  optFrame.appendChild(secOpt);
   DOCS.concat(OPTIONAL_DOCS).forEach(function(d){
     var label = document.createElement("label");
     label.className = "drv-doc" + (d.optional ? " drv-doc-opt" : "");
@@ -6676,8 +6698,9 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       hideLineErr(docErr);
       refreshSend();
     });
-    docWrap.appendChild(label);
+    if (d.optional) optFrame.appendChild(label); else docWrap.appendChild(label);
   });
+  docWrap.appendChild(optFrame);
   refreshSend();
   submitBtn.addEventListener("click", function(){
     hideLineErr(docErr);
