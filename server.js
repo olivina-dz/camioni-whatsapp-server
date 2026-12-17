@@ -109,6 +109,7 @@ const WHATSAPP_TOKEN = (process.env.WHATSAPP_TOKEN || "").trim();
 const PHONE_NUMBER_ID = (process.env.PHONE_NUMBER_ID || "1423215967538810").trim();
 const WHATSAPP_TEMPLATE_NAME = (process.env.WHATSAPP_TEMPLATE_NAME || "").trim();
 const WHATSAPP_TEMPLATE_LANGUAGE = (process.env.WHATSAPP_TEMPLATE_LANGUAGE || "ar").trim();
+const WHATSAPP_WELCOME_TEMPLATE_NAME = (process.env.WHATSAPP_WELCOME_TEMPLATE_NAME || "camioni_registration_welcome").trim();
 const MOCK_SEND = process.env.MOCK_SEND === "1";
 const ADMIN_KEY = (process.env.ADMIN_KEY || "").trim();
 const OWNER_WHATSAPP_NUMBER = (process.env.OWNER_WHATSAPP_NUMBER || "213561555300").trim();
@@ -390,6 +391,47 @@ async function sendWhatsAppTemplate(to, code) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error("WhatsApp template send failed");
+    err.status = res.status;
+    err.meta = data;
+    throw err;
+  }
+  return data.messages && data.messages[0];
+}
+
+// Send the approved registration-welcome utility template. Unlike plain
+// text, a template reaches a driver who registered on the website but has
+// never messaged the Camioni number (no open 24-hour window, and Business
+// Suite cannot start a chat with him). Body parameter {{1}} is the
+// driver's first name; the URL button is static (https://camioni.app).
+async function sendWhatsAppWelcomeTemplate(to, firstName) {
+  if (MOCK_SEND) {
+    console.log("[MOCK] would send welcome template", WHATSAPP_WELCOME_TEMPLATE_NAME, `(${WHATSAPP_TEMPLATE_LANGUAGE}) to`, to, "name", firstName);
+    return { id: "mock-" + Date.now() };
+  }
+  const url = `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + WHATSAPP_TOKEN,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "template",
+      template: {
+        name: WHATSAPP_WELCOME_TEMPLATE_NAME,
+        language: { code: WHATSAPP_TEMPLATE_LANGUAGE },
+        components: [
+          { type: "body", parameters: [{ type: "text", text: firstName }] },
+        ],
+      },
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error("WhatsApp welcome template send failed");
     err.status = res.status;
     err.meta = data;
     throw err;
@@ -1036,6 +1078,63 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // POST /api/send-welcome-template (header x-admin-key)
+  // { "phone": "0561555300", "name": "محمد" } -> sends the approved
+  // registration-welcome utility template (camioni_registration_welcome).
+  // This is the FIRST-SEND path for a driver who registered on the
+  // website and has no open WhatsApp conversation: a template reaches
+  // him outside the 24-hour window. First send only, enforced here: a
+  // phone that already received the welcome template gets 409
+  // welcome_already_sent and nothing is sent again.
+  if (req.method === "POST" && url.pathname === "/api/send-welcome-template") {
+    const auth = checkAdminKey(req);
+    if (auth === "not_configured") {
+      return sendJson(res, 503, { ok: false, error: "admin_key_not_configured" }, origin || "*");
+    }
+    if (auth !== "ok") {
+      return sendJson(res, 401, { ok: false, error: "unauthorized" }, origin || "*");
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+    }
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+    }
+    const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
+    if (!name) {
+      return sendJson(res, 400, { ok: false, error: "invalid_name" }, origin || "*");
+    }
+    if (!MOCK_SEND && !WHATSAPP_TOKEN) {
+      return sendJson(res, 500, { ok: false, error: "server_not_configured" }, origin || "*");
+    }
+    const localPhone = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+    const db = loadAdminDbTop();
+    if (db && db.welcome_template_sends && db.welcome_template_sends[localPhone]) {
+      return sendJson(res, 409, { ok: false, error: "welcome_already_sent", sent_at: db.welcome_template_sends[localPhone] }, origin || "*");
+    }
+    try {
+      const sent = await sendWhatsAppWelcomeTemplate(phone, name);
+      if (db) {
+        if (!db.welcome_template_sends) db.welcome_template_sends = {};
+        db.welcome_template_sends[localPhone] = new Date().toISOString();
+        saveAdminDbTop(db);
+      }
+      console.log(`Welcome template sent to ${phone}, message ${sent && sent.id ? sent.id : "?"}`);
+      return sendJson(res, 200, { ok: true, messageId: sent && sent.id ? sent.id : null }, origin || "*");
+    } catch (e) {
+      console.error("Welcome template send failed:", e.status || "", JSON.stringify(e.meta || e.message));
+      const detail =
+        e.meta && e.meta.error && typeof e.meta.error.message === "string"
+          ? e.meta.error.message
+          : "";
+      return sendJson(res, 502, { ok: false, error: "whatsapp_send_failed", detail }, origin || "*");
+    }
+  }
+
   // POST /api/send-media (header x-admin-key), multipart/form-data.
   // Fields: phone (required), caption (optional, max 1024 chars),
   // file (required, one image: image/jpeg, image/png or image/webp, max 5MB).
@@ -1127,6 +1226,18 @@ const server = http.createServer(async (req, res) => {
     const missing = required.filter((k) => !f[k] || !String(f[k]).trim());
     if (missing.length) {
       return sendJson(res, 400, { ok: false, error: "missing_fields", fields: missing }, origin || "*");
+    }
+    // Changi guard (owner order 2026-12-17): Camioni is freight-only.
+    // The only Changi served is the cargo BOX version (حتى 985 كغ); the
+    // 7-seat passenger version must never register. The website requires
+    // an explicit box-confirmation checkbox for Changi — enforce it here
+    // too so no client can bypass it.
+    if (String(f.vehicle_type).trim().startsWith("شانغي صندوق") && String(f.changi_box_confirmed || "") !== "1") {
+      return sendJson(res, 400, {
+        ok: false,
+        error: "changi_box_unconfirmed",
+        message: "الشانغي المقبول في كاميوني هو نسخة الصندوق فقط — نسخة 7 مقاعد (ركاب) غير مقبولة. إذا مركبتك هي الصندوق، أكّد ذلك في خانة التأكيد ثم أعد الإرسال.",
+      }, origin || "*");
     }
     const phone = String(f.phone).replace(/[\s\-()]/g, "");
     if (!/^0[567]\d{8}$/.test(phone)) {
@@ -1237,6 +1348,7 @@ const server = http.createServer(async (req, res) => {
       last_name: String(f.last_name).trim(),
       phone,
       vehicle_type: String(f.vehicle_type).trim(),
+      changi_box_confirmed: String(f.changi_box_confirmed || "") === "1",
       wilaya: String(f.wilaya).trim(),
       commune: String(f.commune).trim(),
       referral_code: (f.referral_code || "").trim() || null,
@@ -2921,6 +3033,7 @@ const server = http.createServer(async (req, res) => {
             wilaya: reg.wilaya || "",
             commune: reg.commune || "",
             vehicle_type: reg.vehicle_type || "",
+            changi_box_confirmed: !!reg.changi_box_confirmed,
             status: "suspended",
             referral_code: (reg.own_referral_code && !db.drivers.some((d) => d.referral_code === reg.own_referral_code))
               ? reg.own_referral_code
