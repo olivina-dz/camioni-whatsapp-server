@@ -2603,6 +2603,7 @@ function renderDrivers() {
     if ((d.referrals_count || 0) > 0) tags.push("دعا " + d.referrals_count + " سائق");
     if (d.referred_by_name) tags.push("سجّل بدعوة: " + esc(d.referred_by_name));
     if (d.year_end_offer) tags.push("🎁 عرض نهاية السنة: شهران مجانيان");
+    if (d.campaign_code) tags.push("🎟️ رمز الحملة " + d.campaign_code);
     if ((d.free_months_total || 0) > 0) tags.push("🎁 " + d.free_months_total + " أشهر مجانية" + (d.free_months_until ? " حتى " + esc(d.free_months_until) : ""));
     tags.push((d.orders_count || 0) + " طلب");
     return '<div class="driver-card' + (isNew ? " is-new" : "") + '" data-id="' + d.id + '" data-driver-card="' + d.id + '">' +
