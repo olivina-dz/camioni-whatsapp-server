@@ -922,7 +922,7 @@ const server = http.createServer(async (req, res) => {
         saveAdminDbTop(db0);
       }
       const yearEnd0 = (reg0 && (reg0.year_end_offer || isYearEndOfferDate(algiersDateStr(reg0.created_at)))) || (drv0 && drv0.year_end_offer);
-      return sendJson(res, 200, { ok: true, linked: false, campaign_code: CAMPAIGN_CODE, year_end_offer: !!yearEnd0, message: yearEnd0 ? "🎁 تم تسجيل رمز الحملة CAM2027 — عرض نهاية السنة: شهراك المجانيان (0% عمولة) يبدآن من أول رحلة ناجحة." : "🎟️ تم تسجيل رمز الحملة CAM2027 — شهرك الأول مجاني بـ0% عمولة يبدأ من أول رحلة ناجحة." }, origin || "*");
+      return sendJson(res, 200, { ok: true, linked: false, campaign_code: CAMPAIGN_CODE, year_end_offer: !!yearEnd0, message: yearEnd0 ? "🎁 تم تسجيل كود العرض CAM2027 — عرض نهاية السنة: شهراك المجانيان (0% عمولة) يبدآن من أول رحلة ناجحة." : "🎟️ تم تسجيل كود العرض CAM2027 — شهرك الأول مجاني بـ0% عمولة يبدأ من أول رحلة ناجحة." }, origin || "*");
     }
     if (!/^CAM-[A-Z0-9]{6}$/.test(code)) {
       return sendJson(res, 400, { ok: false, error: "invalid_code", message: "صيغة الرمز غير صحيحة — مثال: CAM-K43TY3." }, origin || "*");
