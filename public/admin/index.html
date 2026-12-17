@@ -1249,7 +1249,7 @@ function renderDrivers() {
         '<div><div class="name">' + esc(d.name) + '</div><div class="phone">' + esc(d.phone) + "</div></div></div>" +
       "<dl>" +
       "<dt>الولاية</dt><dd>" + esc(d.wilaya || "—") + (d.commune ? " — " + esc(d.commune) : "") + "</dd>" +
-      "<dt>المركبة</dt><dd>" + esc(d.vehicle_type || "—") + "</dd>" +
+      "<dt>المركبة</dt><dd>" + esc(d.vehicle_type || "—") + (d.changi_box_confirmed ? " <span class=\"muted\">(تأكيد الصندوق ✓)</span>" : "") + "</dd>" +
       "<dt>رمز الإحالة</dt><dd dir=\"ltr\" style=\"text-align:right\">" + esc(d.referral_code || "—") + "</dd>" +
       "<dt>الحالة</dt><dd class=\"status-" + esc(d.status) + "\">" + (STATUS_LABELS[d.status] || esc(d.status)) + "</dd>" +
       (d.notes ? "<dt>ملاحظات</dt><dd>" + esc(d.notes) + "</dd>" : "") +
