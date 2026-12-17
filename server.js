@@ -799,6 +799,19 @@ function genOwnReferralCode() {
   return code;
 }
 
+// Campaign registration code (owner order 2026-12-17): CAM2027 is printed
+// on Camioni's year-end ad designs («رمز التسجيل: CAM2027»). It is a real
+// code the site accepts at registration / stage-4 referral entry: it is
+// recorded on the registration and the driver record (campaign_code) for
+// attribution, but it has no referrer — it never links or credits anyone.
+// The driver's free months stay governed by his registration date
+// (year-end window: two months; otherwise the standard first month).
+const CAMPAIGN_CODE = "CAM2027";
+function normalizeCampaignCode(raw) {
+  const s = String(raw == null ? "" : raw).trim().toUpperCase().replace(/[\s_]+/g, "");
+  return (s === CAMPAIGN_CODE || s === "CAM-2027") ? CAMPAIGN_CODE : null;
+}
+
 // Year-end offer (owner order 2026-12-17): drivers who REGISTER between
 // 2026-12-17 and 2026-12-31 (Africa/Algiers) get TWO free months (0%
 // commission) starting at their first successful trip, REPLACING the
@@ -891,6 +904,26 @@ const server = http.createServer(async (req, res) => {
     if (!phone) {
       return sendJson(res, 400, { ok: false, error: "invalid_phone", message: "رقم الهاتف غير صحيح." }, origin || "*");
     }
+    if (normalizeCampaignCode(code)) {
+      const local0 = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+      const same0 = (p) => p === local0 || p === phone;
+      const db0 = loadAdminDbTop();
+      const reg0 = listRegistrations().find((r) => same0(r.phone));
+      const drv0 = db0 ? (db0.drivers || []).find((d) => same0(d.phone)) : null;
+      if (!reg0 && !drv0) {
+        return sendJson(res, 404, { ok: false, error: "not_registered", message: "لم نجد تسجيلاً بهذا الرقم." }, origin || "*");
+      }
+      if (reg0 && !reg0.campaign_code) {
+        reg0.campaign_code = CAMPAIGN_CODE;
+        fs.writeFileSync(path.join(UPLOADS_DIR, reg0.id, "registration.json"), JSON.stringify(reg0, null, 2));
+      }
+      if (drv0 && !drv0.campaign_code) {
+        drv0.campaign_code = CAMPAIGN_CODE;
+        saveAdminDbTop(db0);
+      }
+      const yearEnd0 = (reg0 && (reg0.year_end_offer || isYearEndOfferDate(algiersDateStr(reg0.created_at)))) || (drv0 && drv0.year_end_offer);
+      return sendJson(res, 200, { ok: true, linked: false, campaign_code: CAMPAIGN_CODE, year_end_offer: !!yearEnd0, message: yearEnd0 ? "🎁 تم تسجيل رمز الحملة CAM2027 — عرض نهاية السنة: شهراك المجانيان (0% عمولة) يبدآن من أول رحلة ناجحة." : "🎟️ تم تسجيل رمز الحملة CAM2027 — شهرك الأول مجاني بـ0% عمولة يبدأ من أول رحلة ناجحة." }, origin || "*");
+    }
     if (!/^CAM-[A-Z0-9]{6}$/.test(code)) {
       return sendJson(res, 400, { ok: false, error: "invalid_code", message: "صيغة الرمز غير صحيحة — مثال: CAM-K43TY3." }, origin || "*");
     }
@@ -918,7 +951,7 @@ const server = http.createServer(async (req, res) => {
     if ((reg && (reg.year_end_offer || isYearEndOfferDate(algiersDateStr(reg.created_at)))) || (drv && drv.year_end_offer)) {
       return sendJson(res, 200, { ok: true, linked: false, year_end_offer: true, message: "🎁 عرض نهاية السنة: تسجيلك يمنحك شهرين مجانيين (0% عمولة) يبدآن من أول رحلة ناجحة — رمز الإحالة لا يُحتسب مع هذا العرض." }, origin || "*");
     }
-    if ((reg && reg.referral_code) || (drv && drv.referred_by_id)) {
+    if ((reg && reg.referral_code && !normalizeCampaignCode(reg.referral_code)) || (drv && drv.referred_by_id)) {
       return sendJson(res, 409, { ok: false, error: "already_linked", message: "تسجيلك مربوط أصلاً بسائق دعاك." }, origin || "*");
     }
     if (reg) {
@@ -2547,7 +2580,9 @@ const server = http.createServer(async (req, res) => {
         created_at: new Date().toISOString(),
         photo_source: null,
       };
-      if (body.referral_code && !driver.year_end_offer) {
+      if (normalizeCampaignCode(body.referral_code) || normalizeCampaignCode(body.campaign_code)) {
+        driver.campaign_code = CAMPAIGN_CODE;
+      } else if (body.referral_code && !driver.year_end_offer) {
         const ref = db.drivers.find((d) => d.referral_code === String(body.referral_code).trim());
         if (ref) { driver.referred_by_id = ref.id; driver.referred_by_name = ref.name; }
       }
@@ -3080,9 +3115,14 @@ const server = http.createServer(async (req, res) => {
             photo_source: null,
             source_registration: reg.id,
           };
+          // Campaign code CAM2027 (owner order 2026-12-17): recorded for
+          // attribution, never links or credits a referrer.
+          if (normalizeCampaignCode(reg.referral_code) || normalizeCampaignCode(reg.campaign_code)) {
+            driver.campaign_code = CAMPAIGN_CODE;
+          }
           // Year-end cohort: registering with a referral code is not
           // counted — no link, no credit (owner order 2026-12-17).
-          if (reg.referral_code && !driver.year_end_offer) {
+          if (reg.referral_code && !driver.year_end_offer && !driver.campaign_code) {
             const ref = db.drivers.find((d) => d.referral_code === reg.referral_code);
             // A code that already earned its five referral months stops
             // linking new registrations (owner rule 2026-12-15).
@@ -3107,6 +3147,9 @@ const server = http.createServer(async (req, res) => {
           // driver has none yet. An existing code is never overwritten:
           // it is the code already given to the driver (2026-12-16: an
           // import silently replaced a driver's sent code).
+          if (!driver.campaign_code && (normalizeCampaignCode(reg.referral_code) || normalizeCampaignCode(reg.campaign_code))) {
+            driver.campaign_code = CAMPAIGN_CODE;
+          }
           if (!driver.referral_code && reg.own_referral_code && !db.drivers.some((d) => d.id !== driver.id && d.referral_code === reg.own_referral_code)) {
             driver.referral_code = reg.own_referral_code;
           }
