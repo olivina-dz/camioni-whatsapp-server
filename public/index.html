@@ -692,6 +692,7 @@ html[data-theme="dark"] .map-row.map-selected{background:#2a1c10}
 .drv-pane[hidden]{display:none}
 .drv-wide{width:100%}
 .drv-declare{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font-weight:700;font-size:.97rem;min-height:48px}
+.veh-freight-note{background:#fff7e8;border:1.5px solid #f0c36d;color:#7a4d00;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-weight:700;font-size:.93rem;line-height:1.6}
 .drv-declare input{width:22px;height:22px;min-height:22px;margin-top:3px;accent-color:var(--orange);flex:none;cursor:pointer}
 .drv-declare.invalid{border-color:#c2261b}
 .drv-terms{font-size:.82rem;color:var(--muted);text-align:center;margin:10px 0 0}
@@ -742,6 +743,7 @@ html[data-theme="dark"] .drv-ref-link input{background:#0d1522;color:var(--ink)}
 html[data-theme="dark"] .drv-box{background:#111e31}
 html[data-theme="dark"] .drv-box h3,html[data-theme="dark"] .drv-doc .t b{color:#f2f6fc}
 html[data-theme="dark"] .drv-declare{background:#0d1522}
+html[data-theme="dark"] .veh-freight-note{background:#2a1f08;color:#f5cf8a;border-color:#8a6420}
 html[data-theme="dark"] .drv-doc{background:#0d1522}
 html[data-theme="dark"] .drv-doc.filled{background:#12351f}
 html[data-theme="dark"] .drv-sent{background:#12351f;color:#7fe6a8}
@@ -2750,6 +2752,11 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
           <select id="lpVehicle"><option value="">— اختر نوع مركبتك —</option></select>
           <span class="err">اختر نوع المركبة من فضلك.</span>
         </div>
+        <p class="veh-freight-note">كاميوني منصة نقل بضائع: المركبات المقبولة هي مركبات الشحن فقط — نسخ الركاب (7 مقاعد وغيرها) غير مقبولة.</p>
+        <label class="drv-declare" id="ld-changi" style="display:none">
+          <input type="checkbox" id="lpChangiBox" />
+          <span>أؤكد أن مركبتي هي نسخة الصندوق لنقل البضائع، وليست نسخة 7 مقاعد للركاب</span>
+        </label>
         <button type="submit" class="btn btn-wa lp-wa-btn" id="lpSubmit"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg><span id="lpSubmitTxt">إرسال طلب التسجيل عبر واتساب</span></button>
         <p class="lp-saving" id="lpSaving">جارٍ حفظ بياناتك عندنا أولاً، ثم نفتح لك واتساب…</p>
         <p class="lp-dup-err" id="lpDupErr" hidden style="color:#c0392b;font-weight:700;margin-top:10px"></p>
@@ -3009,6 +3016,11 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
         <select id="dVehicle"><option value="">— اختر نوع مركبتك —</option></select>
         <span class="err">اختر نوع المركبة من فضلك.</span>
       </div>
+      <p class="veh-freight-note">كاميوني منصة نقل بضائع: المركبات المقبولة هي مركبات الشحن فقط — نسخ الركاب (7 مقاعد وغيرها) غير مقبولة.</p>
+      <label class="drv-declare" id="dd-changi" style="display:none">
+        <input type="checkbox" id="dChangiBox" />
+        <span>أؤكد أن مركبتي هي نسخة الصندوق لنقل البضائع، وليست نسخة 7 مقاعد للركاب</span>
+      </label>
       <label class="drv-declare" id="dd-car">
         <input type="checkbox" id="dHasCar" />
         <span>نعم، لديّ مركبة</span>
@@ -6254,6 +6266,18 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     vSel.appendChild(o);
   });
 
+  /* منع مركبات الركاب (قرار المالك 2026-12-17): الشانغي المقبول هو
+     نسخة الصندوق فقط — عند اختياره يظهر تأكيد إلزامي بأن المركبة
+     ليست نسخة 7 مقاعد للركاب، وبدونه لا يكتمل التسجيل. */
+  function isChangiVeh(v){ return String(v || "").indexOf("شانغي صندوق") === 0; }
+  function syncChangi(){
+    var show = isChangiVeh($("dVehicle").value);
+    $("dd-changi").style.display = show ? "" : "none";
+    if (!show) { $("dChangiBox").checked = false; $("dd-changi").classList.remove("invalid"); }
+  }
+  $("dVehicle").addEventListener("change", syncChangi);
+  $("dChangiBox").addEventListener("change", function(){ $("dd-changi").classList.remove("invalid"); });
+
   /* فتح / إغلاق — قفل تمرير الصفحة وإعادته:
      القاعدة: كل طريق يُخفي النافذة يعيد تمرير الصفحة، وفوق ذلك شبكة أمان
      (hashchange / popstate / pageshow) تُغلق النافذة وتعيد التمرير عند أي
@@ -6469,6 +6493,12 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     chk("df-wilaya", $("dWilaya"), !!$("dWilaya").value);
     chk("df-commune", $("dCommune"), !!$("dCommune").value);
     chk("df-vehicle", $("dVehicle"), !!$("dVehicle").value);
+    if (isChangiVeh($("dVehicle").value)) {
+      var cc = $("dChangiBox");
+      var badc = !cc.checked;
+      $("dd-changi").classList.toggle("invalid", badc);
+      if (badc) { ok = false; if (!firstBad) firstBad = cc; }
+    }
     [["dHasCar", "dd-car"], ["dHasLic", "dd-lic"], ["dTerms", "dd-terms"]].forEach(function(pair){
       var c = $(pair[0]);
       var bad = !c.checked;
@@ -6490,6 +6520,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       wilaya: $("dWilaya").value.split(" - ").slice(1).join(" - "),
       commune: $("dCommune").value,
       vehicle: $("dVehicle").value,
+      changiBox: isChangiVeh($("dVehicle").value) && $("dChangiBox").checked,
       referredBy: ""
     };
     hideLineErr(sendErr);
@@ -6711,6 +6742,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     fd.append("last_name", driver.last);
     fd.append("phone", driver.phoneLocal);
     fd.append("vehicle_type", driver.vehicle);
+    fd.append("changi_box_confirmed", driver.changiBox ? "1" : "0");
     fd.append("wilaya", driver.wilaya);
     fd.append("commune", driver.commune);
     /* الإحالة: referral_code يُرسل فارغاً — رمز الداعي يُدخل في المرحلة 4
@@ -6935,6 +6967,17 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     vSel.appendChild(o);
   });
 
+  /* منع مركبات الركاب (قرار المالك 2026-12-17): الشانغي المقبول هو
+     نسخة الصندوق فقط — تأكيد إلزامي عند اختياره. */
+  function lpIsChangi(v){ return String(v || "").indexOf("شانغي صندوق") === 0; }
+  function lpSyncChangi(){
+    var show = lpIsChangi($("lpVehicle").value);
+    $("ld-changi").style.display = show ? "" : "none";
+    if (!show) { $("lpChangiBox").checked = false; $("ld-changi").classList.remove("invalid"); }
+  }
+  $("lpVehicle").addEventListener("change", lpSyncChangi);
+  $("lpChangiBox").addEventListener("change", function(){ $("ld-changi").classList.remove("invalid"); });
+
   /* القسم قسم عادي داخل الموقع مثل باقي الأقسام: ترويسة الموقع وتنقّله
      وتذييله ظاهرة فيه، ورابطه «سجل كسائق» موجود في التنقّل الرئيسي */
 
@@ -6981,6 +7024,12 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     chk("lf-wilaya", $("lpWilaya"), !!$("lpWilaya").value);
     chk("lf-commune", $("lpCommune"), !!$("lpCommune").value);
     chk("lf-vehicle", $("lpVehicle"), !!$("lpVehicle").value);
+    if (lpIsChangi($("lpVehicle").value)) {
+      var lcc = $("lpChangiBox");
+      var lbadc = !lcc.checked;
+      $("ld-changi").classList.toggle("invalid", lbadc);
+      if (lbadc) { ok = false; if (!firstBad) firstBad = lcc; }
+    }
     if (!ok) {
       if (firstBad) {
         firstBad.scrollIntoView({behavior: "smooth", block: "center"});
@@ -6994,7 +7043,8 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       phone: phone,
       wilaya: $("lpWilaya").value.split(" - ").slice(1).join(" - "),
       commune: $("lpCommune").value,
-      vehicle: $("lpVehicle").value
+      vehicle: $("lpVehicle").value,
+      changiBox: lpIsChangi($("lpVehicle").value) && $("lpChangiBox").checked
     };
     var msg = "طلب تسجيل سائق جديد — كاميوني\n"
       + "الاسم: " + data.first + "\n"
@@ -7002,7 +7052,8 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       + "رقم الهاتف: " + data.phone + "\n"
       + "الولاية: " + data.wilaya + "\n"
       + "البلدية: " + data.commune + "\n"
-      + "نوع المركبة: " + data.vehicle;
+      + "نوع المركبة: " + data.vehicle
+      + (data.changiBox ? "\nتأكيد: مركبتي نسخة الصندوق لنقل البضائع، ليست 7 مقاعد" : "");
     var wa = "https://wa.me/213795318016?text=" + encodeURIComponent(msg);
     /* الحفظ أولاً في قاعدة بيانات كاميوني ثم فتح واتساب — في الحالتين
        (نجاح أو فشل) نفتح واتساب دون إظهار أي رسالة خطأ */
@@ -7042,6 +7093,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     fd.append("last_name", data.last);
     fd.append("phone", data.phone);
     fd.append("vehicle_type", data.vehicle);
+    fd.append("changi_box_confirmed", data.changiBox ? "1" : "0");
     fd.append("wilaya", data.wilaya);
     fd.append("commune", data.commune);
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
