@@ -6255,6 +6255,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
      كما تصدرها لوحة التحكم فعلياً (مثال CAM-K43TY3 و CAM-BDM4EB). */
   function normReferralCode(raw){
     var s = String(raw == null ? "" : raw).trim().toUpperCase().replace(/[\s_]+/g, "");
+    if (s === "CAM2027" || s === "CAM-2027") return "CAM2027";
     if (/^CAM[A-Z0-9]{6}$/.test(s)) s = "CAM-" + s.slice(3);
     return s;
   }
@@ -6390,12 +6391,20 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
   refLinkBtn.addEventListener("click", function(){
     var errEl = $("drvRefLinkErr");
     var code = normReferralCode($("drvRefInput").value);
-    if (!/^CAM-[A-Z0-9]{6}$/.test(code)) { errEl.textContent = T("صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد."); return; }
+    if (code !== "CAM2027" && !/^CAM-[A-Z0-9]{6}$/.test(code)) { errEl.textContent = T("صيغة الرمز غير صحيحة — مثال: CAM-K43TY3. اتركه فارغاً إن لم يدعُك أحد."); return; }
     if (shownOwnCode && code === shownOwnCode) { errEl.textContent = T("هذا رمزك أنت — أدخل رمز السائق الذي دعاك."); return; }
     errEl.textContent = "";
     refLinkBtn.disabled = true;
     apiPost("/api/referral-link", {phone: driver.phoneIntl, code: code}).then(function(r){
       refLinkBtn.disabled = false;
+      if (r && r.ok && r.campaign_code) {
+        /* رمز الحملة CAM2027: يُسجَّل بلا ربط بسائق — يعرض الخادم التوضيح */
+        var bc = $("drvRefBonus");
+        bc.textContent = r.message || T("🎟️ تم تسجيل رمز الحملة CAM2027.");
+        bc.classList.add("show");
+        $("drvRefLink").hidden = true;
+        return;
+      }
       if (r && r.ok && r.year_end_offer) {
         /* عرض نهاية السنة: رمز الإحالة لا يُحتسب — يعرض الخادم التوضيح */
         var b = $("drvRefBonus");
