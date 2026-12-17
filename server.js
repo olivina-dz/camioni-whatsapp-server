@@ -799,6 +799,28 @@ function genOwnReferralCode() {
   return code;
 }
 
+// Year-end offer (owner order 2026-12-17): drivers who REGISTER between
+// 2026-12-17 and 2026-12-31 (Africa/Algiers) get TWO free months (0%
+// commission) starting at their first successful trip, REPLACING the
+// standard first free month — the two year-end months are the only
+// registration free months for this cohort: registering with a referral
+// code in the window does NOT link or credit the referrer. Their own
+// referral code is still issued and earns normally for drivers they
+// invite later. Defined at top level: the registration handler runs
+// before the admin-block date helpers.
+const YEAR_END_OFFER_START = "2026-12-17";
+const YEAR_END_OFFER_END = "2026-12-31";
+function algiersDateStr(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
+}
+function algiersTodayStrTop() {
+  return algiersDateStr(null);
+}
+function isYearEndOfferDate(ymd) {
+  return !!ymd && ymd >= YEAR_END_OFFER_START && ymd <= YEAR_END_OFFER_END;
+}
+
 // Automatic-scans scheduler (parity #6 hourly weather, #7 daily reminders):
 // set up once from inside the request handler below, which is the only
 // place the in-callback scan functions are reachable. Guarded so it starts
@@ -890,6 +912,11 @@ const server = http.createServer(async (req, res) => {
     const drv = (db.drivers || []).find((d) => samePhone(d.phone));
     if (!reg && !drv) {
       return sendJson(res, 404, { ok: false, error: "not_registered", message: "لم نجد تسجيلاً بهذا الرقم." }, origin || "*");
+    }
+    // Year-end cohort: a referral code entered at registration is not
+    // counted (owner order 2026-12-17) — accept the entry, link nothing.
+    if ((reg && (reg.year_end_offer || isYearEndOfferDate(algiersDateStr(reg.created_at)))) || (drv && drv.year_end_offer)) {
+      return sendJson(res, 200, { ok: true, linked: false, year_end_offer: true, message: "🎁 عرض نهاية السنة: تسجيلك يمنحك شهرين مجانيين (0% عمولة) يبدآن من أول رحلة ناجحة — رمز الإحالة لا يُحتسب مع هذا العرض." }, origin || "*");
     }
     if ((reg && reg.referral_code) || (drv && drv.referred_by_id)) {
       return sendJson(res, 409, { ok: false, error: "already_linked", message: "تسجيلك مربوط أصلاً بسائق دعاك." }, origin || "*");
@@ -1353,6 +1380,7 @@ const server = http.createServer(async (req, res) => {
       commune: String(f.commune).trim(),
       referral_code: (f.referral_code || "").trim() || null,
       own_referral_code: ownReferralCode,
+      year_end_offer: isYearEndOfferDate(algiersTodayStrTop()),
       files: storedFiles,
       created_at: new Date().toISOString(),
       status: "pending",
@@ -1380,6 +1408,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       registrationId,
       own_referral_code: ownReferralCode,
+      year_end_offer: meta.year_end_offer,
       files: Object.keys(storedFiles),
       summarySent,
     }, origin || "*");
@@ -1721,6 +1750,8 @@ const server = http.createServer(async (req, res) => {
   function algiersTodayStr() {
     return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
   }
+  // (Year-end offer helpers live at top level, near genOwnReferralCode —
+  // the registration handler runs before this block.)
   function daysBetweenYmd(a, b) {
     const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
     const da = Date.UTC(pa[0], pa[1] - 1, pa[2]), db2 = Date.UTC(pb[0], pb[1] - 1, pb[2]);
@@ -2509,13 +2540,14 @@ const server = http.createServer(async (req, res) => {
         referral_code: genReferralCode(db),
         referred_by_id: null,
         referred_by_name: null,
+        year_end_offer: isYearEndOfferDate(algiersTodayStr()),
         free_months_total: 0,
         free_months_until: "",
         notes: String(body.notes || "").trim(),
         created_at: new Date().toISOString(),
         photo_source: null,
       };
-      if (body.referral_code) {
+      if (body.referral_code && !driver.year_end_offer) {
         const ref = db.drivers.find((d) => d.referral_code === String(body.referral_code).trim());
         if (ref) { driver.referred_by_id = ref.id; driver.referred_by_name = ref.name; }
       }
@@ -3040,6 +3072,7 @@ const server = http.createServer(async (req, res) => {
               : genReferralCode(db),
             referred_by_id: null,
             referred_by_name: null,
+            year_end_offer: !!(reg.year_end_offer || isYearEndOfferDate(algiersDateStr(reg.created_at))),
             free_months_total: 0,
             free_months_until: "",
             notes: `مسجل من الموقع (camioni.app) — رقم التسجيل ${reg.id}`,
@@ -3047,7 +3080,9 @@ const server = http.createServer(async (req, res) => {
             photo_source: null,
             source_registration: reg.id,
           };
-          if (reg.referral_code) {
+          // Year-end cohort: registering with a referral code is not
+          // counted — no link, no credit (owner order 2026-12-17).
+          if (reg.referral_code && !driver.year_end_offer) {
             const ref = db.drivers.find((d) => d.referral_code === reg.referral_code);
             // A code that already earned its five referral months stops
             // linking new registrations (owner rule 2026-12-15).
@@ -3074,6 +3109,13 @@ const server = http.createServer(async (req, res) => {
           // import silently replaced a driver's sent code).
           if (!driver.referral_code && reg.own_referral_code && !db.drivers.some((d) => d.id !== driver.id && d.referral_code === reg.own_referral_code)) {
             driver.referral_code = reg.own_referral_code;
+          }
+          // Backfill the year-end flag for drivers imported before the
+          // offer existed (registrations dated 2026-12-17..31), only
+          // while no free period has been granted yet.
+          if (!driver.year_end_offer && (driver.free_months_total || 0) === 0 && !driver.free_months_until && (reg.year_end_offer || isYearEndOfferDate(algiersDateStr(reg.created_at)))) {
+            driver.year_end_offer = true;
+            if (driver.referred_by_id) { driver.referred_by_id = null; driver.referred_by_name = null; }
           }
         }
         let attached = 0;
@@ -3819,11 +3861,15 @@ const server = http.createServer(async (req, res) => {
           // registration or approval. Idempotent: once granted
           // (free_months_total > 0) it can never be granted again, even if
           // this handler runs again for the same order.
+          // Year-end cohort (registered 2026-12-17..31, owner order
+          // 2026-12-17): TWO free months (60 days) instead of one — the
+          // year-end months replace the standard first month.
           if (drv && (drv.free_months_total || 0) === 0 && !drv.free_months_until) {
             const deliveredCount = (db.orders || []).filter((o) => o.driver_id === drv.id && o.status === "delivered").length;
             if (deliveredCount === 1) {
-              drv.free_months_total = 1;
-              drv.free_months_until = addDaysYmd(algiersTodayStr(), 30);
+              const grantMonths = drv.year_end_offer ? 2 : 1;
+              drv.free_months_total = grantMonths;
+              drv.free_months_until = addDaysYmd(algiersTodayStr(), grantMonths * 30);
             }
           }
           // Referral reward — rule clarified by the owner 2026-12-15:
