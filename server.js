@@ -1973,6 +1973,39 @@ const server = http.createServer(async (req, res) => {
       return null;
     }
   }
+  // AI holder-name read (owner order 2026-12-19): the document holder's
+  // name exactly as printed on the document, so the verification card
+  // shows it in its field the moment the document arrives. Only a
+  // clearly readable printed name is accepted — never a guess, and
+  // never the registration name (name matching is documents-only).
+  async function readHolderViaGemini(db, docType, mimeType, dataBase64) {
+    const key = (db.app_settings && db.app_settings.gemini_api_key) || "";
+    if (!key) return "";
+    if (mimeType !== "image/jpeg" && mimeType !== "image/png") return "";
+    const label = ADMIN_DOC_TYPE_LABELS[docType] || "وثيقة سائق";
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { text: `الصورة المرفقة هي وثيقة جزائرية رسمية: ${label}. اقرأ اسم صاحب الوثيقة كما هو مطبوع عليها تماماً — قد يظهر بعناوين مثل «الاسم واللقب» أو «Nom et prénoms» أو «المسلم للسيد» أو «Attribué à» أو «صاحب المركبة» أو اسم المؤمَّن له. أعد الاسم بالأحرف اللاتينية كما هو مطبوع إن وُجد، وإلا كما هو مكتوب. المطلوب اسم صاحب الوثيقة فقط، وليس اسم أي شخص آخر مذكور في الصورة (لا اسم الوكيل ولا المراقب ولا الموظف). إذا لم يظهر اسم واضح ومقروء لصاحب الوثيقة، أعد found=false واترك holder_name فارغاً — لا تخمّن أبداً.` },
+            { inline_data: { mime_type: mimeType, data: dataBase64 } },
+          ] }],
+          generationConfig: { response_mime_type: "application/json", response_schema: { type: "OBJECT", properties: { found: { type: "BOOLEAN" }, holder_name: { type: "STRING" } }, required: ["found", "holder_name"] } },
+        }),
+      });
+      if (!res.ok) return "";
+      const data = await res.json().catch(() => null);
+      const txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!txt) return "";
+      const parsed = JSON.parse(txt);
+      if (!parsed || parsed.found !== true) return "";
+      return String(parsed.holder_name || "").trim().slice(0, 120);
+    } catch {
+      return "";
+    }
+  }
   function recordVehicleIdentity(driver, vin, plateNumber) {
     if (!driver) return;
     const v = String(vin || "").toUpperCase().replace(/[\s\-]/g, "").slice(0, 32);
@@ -2717,6 +2750,12 @@ const server = http.createServer(async (req, res) => {
         aiExpiresAt = await readExpiryViaGemini(db, docType, file.mime, file.data.toString("base64"));
         if (aiExpiresAt) expiryFromAi = true;
       }
+      // Holder name read the same way (owner order 2026-12-19), so the
+      // verification card shows it in its field on arrival.
+      let aiHolderName = "";
+      if (EXPIRY_DOC_TYPES.has(docType) && /^image\//.test(file.mime)) {
+        aiHolderName = await readHolderViaGemini(db, docType, file.mime, file.data.toString("base64"));
+      }
       fs.mkdirSync(ADMIN_DOCS_DIR, { recursive: true });
       const storedName = `${driverId}-${docType}-${Date.now()}${safeExt(file.filename, file.mime)}`;
       fs.writeFileSync(path.join(ADMIN_DOCS_DIR, storedName), file.data);
@@ -2728,7 +2767,7 @@ const server = http.createServer(async (req, res) => {
         file_name: file.filename,
         mime_type: file.mime,
         status: "pending",
-        holder_name: "",
+        holder_name: aiHolderName,
         expires_at: EXPIRY_DOC_TYPES.has(docType) ? (givenExpiry || aiExpiresAt) : "",
         note: "",
         created_at: new Date().toISOString(),
@@ -2808,11 +2847,21 @@ const server = http.createServer(async (req, res) => {
           // from the document image first so an expired document
           // cannot slip through unrecorded.
           if (EXPIRY_DOC_TYPES.has(doc.doc_type)) {
-            if (!isValidYmd(String(doc.expires_at || ""))) {
+            if (!isValidYmd(String(doc.expires_at || "")) || !String(doc.holder_name || "").trim()) {
               const resolved = adminDocFilePath(doc);
               if (resolved && fs.existsSync(resolved.filePath) && /^image\//.test(resolved.mime || "")) {
-                const aiExp = await readExpiryViaGemini(db, doc.doc_type, resolved.mime, fs.readFileSync(resolved.filePath).toString("base64"));
-                if (aiExp) doc.expires_at = aiExp;
+                const imgB64 = fs.readFileSync(resolved.filePath).toString("base64");
+                if (!isValidYmd(String(doc.expires_at || ""))) {
+                  const aiExp = await readExpiryViaGemini(db, doc.doc_type, resolved.mime, imgB64);
+                  if (aiExp) doc.expires_at = aiExp;
+                }
+                // Holder name backfilled at review too (owner order
+                // 2026-12-19), so the card never shows an empty field
+                // for a document whose name is printed and readable.
+                if (!String(doc.holder_name || "").trim()) {
+                  const aiHolder = await readHolderViaGemini(db, doc.doc_type, resolved.mime, imgB64);
+                  if (aiHolder) doc.holder_name = aiHolder;
+                }
               }
             }
             if (docIsExpired(doc)) {
@@ -3197,7 +3246,9 @@ const server = http.createServer(async (req, res) => {
           db.documents.push(doc);
           // Record the expiry date automatically at import (owner
           // order 2026-12-16): read it from the document image so an
-          // expired document is flagged before any review.
+          // expired document is flagged before any review. The holder
+          // name is read the same way (owner order 2026-12-19) so the
+          // verification card shows it in its field on arrival.
           if (EXPIRY_DOC_TYPES.has(docType) && /^image\//.test(info.mime || "")) {
             try {
               const fp = path.join(UPLOADS_DIR, reg.id, info.fileName);
@@ -3205,6 +3256,8 @@ const server = http.createServer(async (req, res) => {
                 const imgB64 = fs.readFileSync(fp).toString("base64");
                 const aiExp = await readExpiryViaGemini(db, docType, info.mime, imgB64);
                 if (aiExp) doc.expires_at = aiExp;
+                const aiHolder = await readHolderViaGemini(db, docType, info.mime, imgB64);
+                if (aiHolder) doc.holder_name = aiHolder;
                 // Grey card: VIN + plate are recorded at import whether
                 // the card is valid or expired (owner order 2026-12-16).
                 if (docType === "grey_card") {
