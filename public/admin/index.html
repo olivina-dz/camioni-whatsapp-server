@@ -2856,10 +2856,16 @@ function renderDocs() {
     const mandatoryHtml = MANDATORY.map(t => {
       const list = byType[t] || [];
       if (!list.length) return '<div class="doc-card" style="border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:140px;text-align:center"><h5>' + esc(DOC_LABELS[t] || t) + '</h5><div style="color:#a11;font-weight:700">غير مُرسلة</div></div>';
-      return list.map(docCardHtml).join("");
+      // Owner rule: the verification queue shows pending+rejected only — an
+      // approved document lives under its owner in «ملفات السائقين». Show a
+      // compact approved marker here instead of the full review card.
+      const reviewable = list.filter(d => d.status !== "approved");
+      if (reviewable.length) return reviewable.map(docCardHtml).join("");
+      const ap = list.find(d => d.status === "approved");
+      return '<div class="doc-card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:140px;text-align:center"><h5>' + esc(DOC_LABELS[t] || t) + '</h5><div style="color:#0f7a4d;font-weight:700">معتمدة ✓</div>' + (ap && ap.holder_name ? '<div class="muted">' + esc(ap.holder_name) + (ap.expires_at ? " — حتى " + esc(String(ap.expires_at).slice(0, 10)) : "") + "</div>" : "") + '<div class="muted">في «ملفات السائقين»</div></div>';
     }).join("");
     const OPTIONAL = ["personal_photo", "vehicle_photo", "transport_licence", "power_of_attorney"];
-    const extras = g.docs.filter(d => !MANDATORY.includes(d.doc_type));
+    const extras = g.docs.filter(d => !MANDATORY.includes(d.doc_type) && d.status !== "approved");
     const optionalMissing = OPTIONAL.filter(t => !(byType[t] || []).length).map(t => '<div class="doc-card" style="border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:140px;text-align:center"><h5>' + esc(DOC_LABELS[t] || t) + '</h5><div style="color:#8a5a00;font-weight:700">غير مُرسلة (اختياري)</div></div>').join("");
     const extrasHtml = '<div class="muted" style="margin-top:14px;font-weight:700">وثائق اختيارية</div><div class="doc-grid">' + extras.map(docCardHtml).join("") + optionalMissing + "</div>";
     return '<div class="doc-driver card" id="doc-driver-' + g.driverId + '">' +
