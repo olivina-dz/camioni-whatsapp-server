@@ -2056,8 +2056,18 @@ const server = http.createServer(async (req, res) => {
   // "driver_documents"; the documents notification updates in place with
   // the driver's total pending count. All other kinds keep their old
   // behaviour exactly.
+  // Only documents the DRIVER submitted count toward a "driver sent
+  // documents" notification. Admin-side uploads (e.g. the profile photo
+  // cropped from his licence) are our own actions and must never read
+  // as the driver sending documents (owner report 2026-12-21).
+  function driverSubmittedPendingDocs(db, driverId) {
+    return (db.documents || []).filter(
+      (d) => d && d.driver_id === driverId && d.status === "pending" &&
+        !(d.source && d.source.kind === "admin_upload")
+    );
+  }
   function driverDocsPendingCount(db, driverId) {
-    return (db.documents || []).filter((d) => d && d.driver_id === driverId && d.status === "pending").length;
+    return driverSubmittedPendingDocs(db, driverId).length;
   }
   function driverDocsNotifBody(db, driverId) {
     const driver = (db.drivers || []).find((d) => d.id === driverId);
@@ -2102,21 +2112,33 @@ const server = http.createServer(async (req, res) => {
       kept[idx].seen = !anyUnseen;
       removed += 1;
     }
-    if (!removed) return false;
-    // Refresh every kept documents notification with the live pending count.
-    // Each refresh is guarded on its own: a bad documents row (or a missing
-    // driver) must never abort the merge — keep the existing body instead.
+    // Reconcile every kept documents notification with the documents the
+    // driver actually submitted and that still await review: refresh the
+    // body count, date it by the newest such document (never by an
+    // admin-side upload), and drop it when nothing the driver sent is
+    // pending anymore. Each item is guarded on its own: a bad documents
+    // row (or a missing driver) must never abort the merge.
+    let changed = removed > 0;
+    const reconciled = [];
     for (const n of kept) {
       if (n.kind === "driver_documents" && n.driver_id != null) {
         try {
+          const pend = driverSubmittedPendingDocs(db, n.driver_id);
+          if (!pend.length) { changed = true; continue; }
           const body = driverDocsNotifBody(db, n.driver_id);
-          if (body) n.body = body;
+          const newest = pend.reduce(
+            (m, d) => (String(d.created_at || "") > m ? String(d.created_at) : m), ""
+          );
+          if (body && body !== n.body) { n.body = body; changed = true; }
+          if (newest && newest !== n.created_at) { n.created_at = newest; changed = true; }
         } catch (e) {
-          console.error("notification dedupe body refresh failed:", e.message);
+          console.error("notification reconcile failed:", e.message);
         }
       }
+      reconciled.push(n);
     }
-    db.notifications = kept;
+    if (!changed) return false;
+    db.notifications = reconciled;
     return true;
   }
 
@@ -2781,12 +2803,9 @@ const server = http.createServer(async (req, res) => {
         const ident = await readGreyCardViaGemini(db, file.mime, file.data.toString("base64"));
         if (ident) recordVehicleIdentity(driver, ident.vin, ident.plate_number);
       }
-      adminNotify(db, {
-        title: "سائق أرسل وثائقه",
-        body: `${driver.name} أرسل 1 وثيقة — بانتظار مراجعتك واعتمادها في توثيق السائقين`,
-        kind: "driver_documents",
-        driver_id: driverId,
-      });
+      // No "driver sent documents" notification here: an admin upload is
+      // our own action (e.g. the licence portrait), not the driver
+      // sending anything (owner report 2026-12-21).
       adminDbSave();
       return sendJson(res, 200, { ok: true, document: doc, expiry_from_ai: expiryFromAi }, origin || "*");
     }
