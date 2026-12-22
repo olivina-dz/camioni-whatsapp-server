@@ -1044,6 +1044,7 @@ $("#loginForm").addEventListener("submit", async e => {
     showApp();
     await loadAll();
     renderOverview();
+    applyHashSection();
   } catch (err) {
     adminKey = "";
     if (err.message === "unauthorized") $("#loginError").textContent = "المفتاح غير صحيح";
@@ -1076,7 +1077,7 @@ $("#userLoginForm").addEventListener("submit", async e => {
     applyPermissions();
     showApp();
     await loadAll();
-    showSection(firstAllowedSection());
+    showSection(sectionFromHash() || firstAllowedSection());
   } catch (err) {
     $("#userLoginError").textContent = err.message;
   } finally { btn.disabled = false; }
@@ -1097,12 +1098,27 @@ function showSection(name) {
   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
   $("#sec-" + name).classList.add("active");
   $("#sectionTitle").textContent = SECTION_TITLES[name] || "";
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
   const loaders = { dashboard: loadOverview, fleet: loadFleet, vehicletypes: loadVehicleTypes, road: loadRoad, orders: loadOrders, customers: loadCustomers, drivers: renderDrivers, docs: loadDocs, notifications: loadNotifications, offers: loadOffers, payments: loadPayments, ratings: loadRatings, support: loadSupport, wilayas: loadWilayas, reports: renderReports, driverfiles: loadDriverFiles, settings: loadSettings, admins: loadAdmins };
   if (loaders[name]) loaders[name]();
   document.querySelector(".sidebar").classList.remove("open");
   const _bd = $("#sideBackdrop"); if (_bd) _bd.classList.remove("show");
 }
 document.querySelectorAll("#sideNav button").forEach(b => b.addEventListener("click", () => showSection(b.dataset.section)));
+/* Deep link: https://admin.camioni.app/#admins opens that section directly. */
+function sectionFromHash() {
+  const name = (location.hash || "").replace(/^#/, "");
+  if (!/^[a-z]+$/.test(name)) return "";
+  return document.querySelector('#sideNav button[data-section="' + name + '"]') ? name : "";
+}
+function applyHashSection() {
+  const name = sectionFromHash();
+  if (name) showSection(name);
+  return !!name;
+}
+window.addEventListener("hashchange", () => {
+  if (!$("#app").classList.contains("hidden")) applyHashSection();
+});
 const menuBtn = $("#menuBtn");
 if (menuBtn) menuBtn.addEventListener("click", () => {
   const sb = document.querySelector(".sidebar");
@@ -4222,7 +4238,9 @@ $("#afSave").addEventListener("click", async () => {
       try { const data = await api("/api/admin/overview"); cache.overview = data.overview; } catch (e) { /* limited admin */ }
     }
     await loadAll();
-    if (hasPerm("view_analytics")) { try { renderOverview(); } catch (e) { /* overview optional */ } }
+    const hashSection = sectionFromHash();
+    if (hashSection && hashSection !== "dashboard") showSection(hashSection);
+    else if (hasPerm("view_analytics")) { try { renderOverview(); } catch (e) { /* overview optional */ } }
     else showSection(firstAllowedSection());
   } catch (e) {
     showLogin();
