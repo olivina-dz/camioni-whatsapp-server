@@ -7441,7 +7441,10 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
   codeEl.addEventListener('keydown',function(e){if(e.key==='Enter')verify();});
   /* دخول المشرف (2026-12-22): كود واحد يفتح قائمة السائقين كاملين مع بحث فوري */
   var adminToken='';
-  try{adminToken=sessionStorage.getItem('acctAdminToken')||'';}catch(e){}
+  /* أمان (طلب حفة 2026-12-22): كود المشرف يطلب في كل مرة — الرمز في
+     الذاكرة فقط ولا يحفظ في المتصفح أبدا. أي رمز قديم محفوظ يمسح. */
+  try{sessionStorage.removeItem('acctAdminToken');localStorage.removeItem('acctAdminToken');}catch(e){}
+  function clearAdminToken(){adminToken='';try{sessionStorage.removeItem('acctAdminToken');localStorage.removeItem('acctAdminToken');}catch(e){}}
   var adminDrivers=[];
   var ADMIN_STATUS_AR={available:'مفعل',pending:'قيد المراجعة',suspended:'موقف مؤقتا',rejected:'مرفوض'};
   function adminBadgeCls(s){return s==='available'?'ok':(s==='suspended'||s==='rejected'?'bad':'wait');}
@@ -7450,10 +7453,12 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     document.getElementById('acctStepAdmin').hidden=false;
     document.getElementById('acctAdminToggle').hidden=true;
     setErr('');
-    if(adminToken){loadAdminDrivers();}
-    else document.getElementById('acctAdminCode').focus();
+    clearAdminToken();
+    document.getElementById('acctAdminCode').value='';
+    document.getElementById('acctAdminCode').focus();
   }
   function hideAdminStep(){
+    clearAdminToken();
     document.getElementById('acctStepAdmin').hidden=true;
     document.getElementById('acctAdminToggle').hidden=false;
     stepPhone.hidden=false;setErr('');phoneEl.focus();
@@ -7468,7 +7473,6 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       btn.disabled=false;btn.textContent='افتح قائمة السائقين';
       if(r.body&&r.body.ok&&r.body.token){
         adminToken=r.body.token;
-        try{sessionStorage.setItem('acctAdminToken',adminToken);}catch(e){}
         document.getElementById('acctAdminCode').value='';
         loadAdminDrivers();
       }else{
@@ -7485,8 +7489,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
         adminDrivers=r.body.drivers||[];
         renderAdminList('');
       }else{
-        adminToken='';
-        try{sessionStorage.removeItem('acctAdminToken');}catch(e){}
+        clearAdminToken();
         loginEl.hidden=false;dashEl.hidden=true;
         showAdminStep();
         setErr((r.body&&r.body.message)||'جلسة المشرف انتهت. عاود الدخول بالكود.');
@@ -7504,6 +7507,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       return String(d.name||'').indexOf(query)!==-1;
     });
     var html='<div class="acct-card"><h3>السائقون ('+esc(adminDrivers.length)+')</h3>'
+      +'<button type="button" class="acct-back-btn" id="acctAdminLogout" style="margin-bottom:12px">خروج المشرف</button>'
       +'<input type="search" class="acct-search" id="acctAdminSearch" placeholder="ابحث برقم الهاتف أو الاسم" value="'+esc(query)+'" />'
       +'<div id="acctAdminList">';
     if(!list.length){
@@ -7518,6 +7522,11 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
     });
     html+='</div></div>';
     dashEl.innerHTML=html;
+    document.getElementById('acctAdminLogout').addEventListener('click',function(){
+      clearAdminToken();adminDrivers=[];
+      dashEl.hidden=true;loginEl.hidden=false;
+      showAdminStep();
+    });
     var search=document.getElementById('acctAdminSearch');
     search.addEventListener('input',function(){
       var v=search.value;
@@ -7547,8 +7556,7 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
         dashEl.insertBefore(back,dashEl.firstChild);
         window.scrollTo(0,0);
       }else if(r.status===401){
-        adminToken='';
-        try{sessionStorage.removeItem('acctAdminToken');}catch(e){}
+        clearAdminToken();
         loginEl.hidden=false;dashEl.hidden=true;
         showAdminStep();
         setErr((r.body&&r.body.message)||'جلسة المشرف انتهت. عاود الدخول بالكود.');
