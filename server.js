@@ -858,11 +858,15 @@ function buildDriverAccountPayload(local, intl, driverId) {
   };
   const photoDataUrl = docDataUrl("personal_photo");
   // Vehicle image for the account header (owner order 2026-12-22):
-  // his own uploaded vehicle photo when he sent one, otherwise the
+  // his own vehicle photo processed (background removed), otherwise the
   // site fleet image of the vehicle type he described.
   const vehicleType = (drv && drv.vehicle_type) || (reg && reg.vehicle_type) || "";
   let vehicleImage = null;
-  const ownVehicle = docDataUrl("vehicle_photo");
+  // Owner order 2026-12-22: his own vehicle photo is shown ONLY
+  // processed (background removed, vehicle only, enhanced) — never
+  // raw as uploaded. Until a processed version exists, the fleet
+  // category image stands in.
+  const ownVehicle = docDataUrl("vehicle_photo_processed");
   if (ownVehicle) {
     vehicleImage = { src: ownVehicle, own: true };
   } else if (vehicleType) {
@@ -2572,6 +2576,7 @@ const server = http.createServer(async (req, res) => {
     personal_photo: "الصورة الشخصية",
     power_of_attorney: "توكيل",
     vehicle_photo: "صورة المركبة",
+    vehicle_photo_processed: "صورة المركبة (بدون خلفية)",
     transport_licence: "رخصة نقل البضائع",
   };
 
