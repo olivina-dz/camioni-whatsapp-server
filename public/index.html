@@ -1225,6 +1225,14 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
 .acct-empty h3{font-size:1.35rem}
 .acct-empty p{color:var(--muted);margin-bottom:18px}
 .acct-ref{font-size:1.25rem;font-weight:900;letter-spacing:1px;color:var(--orange-dark)}
+.acct-admin-link{display:block;margin:14px auto 0;background:none;border:none;color:var(--muted);font-weight:700;font-size:.92rem;cursor:pointer;font-family:inherit;text-decoration:underline}
+.acct-search{width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;font-size:1.05rem;font-family:inherit;background:#fff;color:inherit;margin-bottom:14px}
+.acct-search:focus{outline:none;border-color:var(--orange)}
+.acct-driver-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font-family:inherit;color:inherit}
+.acct-driver-row:hover{border-color:var(--orange)}
+.acct-driver-row .nm{font-weight:900;font-size:1.02rem}
+.acct-driver-row .meta{color:var(--muted);font-weight:600;font-size:.92rem;margin-top:2px}
+.acct-back-btn{display:inline-block;margin-bottom:14px;background:#fff;border:1.5px solid var(--orange);color:var(--orange-dark);font-weight:800;padding:10px 20px;border-radius:12px;cursor:pointer;font-family:inherit;font-size:1rem}
 @media (max-width:760px){.acct-stats{grid-template-columns:repeat(2,1fr)}.acct-grid{grid-template-columns:1fr}.acct-card{padding:20px}}
 </style>
 </head>
@@ -2888,6 +2896,15 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
           <p class="acct-note">ما وصلكش الرمز؟ <button type="button" id="acctResendBtn" style="background:none;border:none;color:var(--orange-dark);font-weight:800;cursor:pointer;font-family:inherit;font-size:inherit;padding:0">عاود ابعث الرمز</button> · <button type="button" id="acctBackBtn" style="background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit;padding:0">بدل رقم الهاتف</button></p>
         </div>
         <p class="acct-err" id="acctErr" role="alert"></p>
+        <button type="button" class="acct-admin-link" id="acctAdminToggle">دخول المشرف</button>
+        <div id="acctStepAdmin" hidden>
+          <div class="field">
+            <label for="acctAdminCode">كود المشرف</label>
+            <input type="password" id="acctAdminCode" autocomplete="current-password" placeholder="الكود السري" />
+          </div>
+          <button type="button" class="btn btn-orange" id="acctAdminBtn" style="width:100%;padding:14px 20px;font-size:1.05rem;font-weight:800;border:none;border-radius:12px;cursor:pointer;font-family:inherit">افتح قائمة السائقين</button>
+          <p class="acct-note"><button type="button" id="acctAdminBackBtn" style="background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit;padding:0">رجوع لدخول السائق</button></p>
+        </div>
       </div>
       <div id="acctDash" hidden></div>
     </div>
@@ -7415,6 +7432,128 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
   });
   phoneEl.addEventListener('keydown',function(e){if(e.key==='Enter')sendCode();});
   codeEl.addEventListener('keydown',function(e){if(e.key==='Enter')verify();});
+  /* دخول المشرف (2026-12-22): كود واحد يفتح قائمة السائقين كاملين مع بحث فوري */
+  var adminToken='';
+  try{adminToken=sessionStorage.getItem('acctAdminToken')||'';}catch(e){}
+  var adminDrivers=[];
+  var ADMIN_STATUS_AR={available:'مفعل',pending:'قيد المراجعة',suspended:'موقف مؤقتا',rejected:'مرفوض'};
+  function adminBadgeCls(s){return s==='available'?'ok':(s==='suspended'||s==='rejected'?'bad':'wait');}
+  function showAdminStep(){
+    stepPhone.hidden=true;stepCode.hidden=true;
+    document.getElementById('acctStepAdmin').hidden=false;
+    document.getElementById('acctAdminToggle').hidden=true;
+    setErr('');
+    if(adminToken){loadAdminDrivers();}
+    else document.getElementById('acctAdminCode').focus();
+  }
+  function hideAdminStep(){
+    document.getElementById('acctStepAdmin').hidden=true;
+    document.getElementById('acctAdminToggle').hidden=false;
+    stepPhone.hidden=false;setErr('');phoneEl.focus();
+  }
+  function adminLogin(){
+    var code=document.getElementById('acctAdminCode').value;
+    if(!code){setErr('أدخل كود المشرف.');return;}
+    setErr('');
+    var btn=document.getElementById('acctAdminBtn');
+    btn.disabled=true;btn.textContent='جاري الدخول…';
+    post('/api/driver-account-admin',{code:code}).then(function(r){
+      btn.disabled=false;btn.textContent='افتح قائمة السائقين';
+      if(r.body&&r.body.ok&&r.body.token){
+        adminToken=r.body.token;
+        try{sessionStorage.setItem('acctAdminToken',adminToken);}catch(e){}
+        document.getElementById('acctAdminCode').value='';
+        loadAdminDrivers();
+      }else{
+        setErr((r.body&&r.body.message)||'الكود غير صحيح.');
+      }
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='افتح قائمة السائقين';
+      setErr('مشكلة في الاتصال. عاود بعد لحظات.');
+    });
+  }
+  function loadAdminDrivers(){
+    post('/api/driver-account-admin/drivers',{token:adminToken}).then(function(r){
+      if(r.body&&r.body.ok){
+        adminDrivers=r.body.drivers||[];
+        renderAdminList('');
+      }else{
+        adminToken='';
+        try{sessionStorage.removeItem('acctAdminToken');}catch(e){}
+        loginEl.hidden=false;dashEl.hidden=true;
+        showAdminStep();
+        setErr((r.body&&r.body.message)||'جلسة المشرف انتهت. عاود الدخول بالكود.');
+      }
+    }).catch(function(){setErr('مشكلة في الاتصال. عاود بعد لحظات.');});
+  }
+  function renderAdminList(q){
+    loginEl.hidden=true;
+    dashEl.hidden=false;
+    var query=String(q||'').trim();
+    var digits=query.replace(/\D/g,'');
+    var list=adminDrivers.filter(function(d){
+      if(!query) return true;
+      if(digits&&String(d.phone||'').replace(/\D/g,'').indexOf(digits)!==-1) return true;
+      return String(d.name||'').indexOf(query)!==-1;
+    });
+    var html='<div class="acct-card"><h3>السائقون ('+esc(adminDrivers.length)+')</h3>'
+      +'<input type="search" class="acct-search" id="acctAdminSearch" placeholder="ابحث برقم الهاتف أو الاسم" value="'+esc(query)+'" />'
+      +'<div id="acctAdminList">';
+    if(!list.length){
+      html+='<p style="color:var(--muted);font-weight:600">ما لقينا حتى سائق بهذا البحث.</p>';
+    }
+    list.forEach(function(d){
+      html+='<button type="button" class="acct-driver-row" data-driver-id="'+esc(d.id)+'">'
+        +'<span><span class="nm">'+esc(d.name||'بلا اسم')+'</span>'
+        +'<div class="meta">'+esc(d.phone||'')+(d.vehicle_type?' · '+esc(d.vehicle_type):'')+(d.wilaya?' · '+esc(d.wilaya):'')+(d.commune?' · '+esc(d.commune):'')+'</div></span>'
+        +'<span class="acct-badge '+adminBadgeCls(d.status)+'">'+esc(ADMIN_STATUS_AR[d.status]||d.status||'')+'</span>'
+        +'</button>';
+    });
+    html+='</div></div>';
+    dashEl.innerHTML=html;
+    var search=document.getElementById('acctAdminSearch');
+    search.addEventListener('input',function(){
+      var v=search.value;
+      renderAdminList(v);
+      var s2=document.getElementById('acctAdminSearch');
+      s2.focus();
+      try{s2.setSelectionRange(v.length,v.length);}catch(e){}
+    });
+    if(query){search.focus();try{search.setSelectionRange(query.length,query.length);}catch(e){}}
+    var rows=dashEl.querySelectorAll('.acct-driver-row');
+    for(var i=0;i<rows.length;i++){
+      rows[i].addEventListener('click',function(){
+        openAdminDriver(this.getAttribute('data-driver-id'));
+      });
+    }
+    window.scrollTo(0,0);
+  }
+  function openAdminDriver(id){
+    post('/api/driver-account-admin/account',{token:adminToken,driver_id:Number(id)}).then(function(r){
+      if(r.body&&r.body.ok){
+        render(r.body);
+        var back=document.createElement('button');
+        back.type='button';
+        back.className='acct-back-btn';
+        back.textContent='رجوع لقائمة السائقين';
+        back.addEventListener('click',function(){renderAdminList('');});
+        dashEl.insertBefore(back,dashEl.firstChild);
+        window.scrollTo(0,0);
+      }else if(r.status===401){
+        adminToken='';
+        try{sessionStorage.removeItem('acctAdminToken');}catch(e){}
+        loginEl.hidden=false;dashEl.hidden=true;
+        showAdminStep();
+        setErr((r.body&&r.body.message)||'جلسة المشرف انتهت. عاود الدخول بالكود.');
+      }else{
+        alert((r.body&&r.body.message)||'ما قدرناش نفتحو حساب هذا السائق.');
+      }
+    }).catch(function(){alert('مشكلة في الاتصال. عاود بعد لحظات.');});
+  }
+  document.getElementById('acctAdminToggle').addEventListener('click',showAdminStep);
+  document.getElementById('acctAdminBackBtn').addEventListener('click',hideAdminStep);
+  document.getElementById('acctAdminBtn').addEventListener('click',adminLogin);
+  document.getElementById('acctAdminCode').addEventListener('keydown',function(e){if(e.key==='Enter')adminLogin();});
 })();
 </script>
 </body>
