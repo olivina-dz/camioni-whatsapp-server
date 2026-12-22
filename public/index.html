@@ -7333,13 +7333,44 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       }
       return post('/api/driver-account',{phone:acctPhone}).then(function(r2){
         btn.disabled=false;btn.textContent='افتح حسابي';
-        if(r2.body&&r2.body.ok){render(r2.body);}
+        if(r2.body&&r2.body.ok){render(r2.body);startVisitHeartbeat(r2.body.visit_id);}
         else setErr((r2.body&&r2.body.message)||'ما قدرناش نفتحو حسابك. عاود.');
       });
     }).catch(function(){
       btn.disabled=false;btn.textContent='افتح حسابي';
       setErr('مشكلة في الاتصال. عاود بعد لحظات.');
     });
+  }
+  /* مدة بقاء السائق في حسابه (للمشرف فقط): نبضة كل 15 ثانية وعند الخروج */
+  var visitTimer=null;
+  function startVisitHeartbeat(visitId){
+    if(!visitId) return;
+    var startedAt=Date.now();
+    function beat(){
+      var seconds=Math.floor((Date.now()-startedAt)/1000);
+      try{
+        fetch('/api/driver-account-visit',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+          body:JSON.stringify({phone:acctPhone,visit_id:visitId,seconds:seconds})});
+      }catch(e){}
+    }
+    if(visitTimer) clearInterval(visitTimer);
+    visitTimer=setInterval(beat,15000);
+    window.addEventListener('pagehide',beat);
+    document.addEventListener('visibilitychange',function(){if(document.hidden)beat();});
+  }
+  function fmtVisitAt(iso){
+    if(!iso) return '—';
+    var d=new Date(iso);
+    if(isNaN(d.getTime())) return iso;
+    function p(n){return (n<10?'0':'')+n;}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function fmtDuration(sec){
+    sec=Number(sec||0);
+    if(sec<60) return sec+' ثانية';
+    var m=Math.floor(sec/60),s=sec%60;
+    if(m<60) return m+' دقيقة'+(s?' و'+s+' ثانية':'');
+    return Math.floor(m/60)+' ساعة و'+(m%60)+' دقيقة';
   }
   var STATUS_AR={available:'حسابك مفعل',pending:'حسابك قيد المراجعة',suspended:'حسابك موقف مؤقتا',rejected:'حسابك مرفوض'};
   var DOC_AR={approved:'معتمدة ✓',pending:'قيد المراجعة',rejected:'مرفوضة — عاود رفعها',missing:'ناقصة'};
@@ -7387,6 +7418,19 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       +'<div class="acct-stat"><b>'+esc(data.trips.active)+'</b><span>رحلة جارية</span></div>'
       +'<div class="acct-stat"><b>'+esc(missing.length)+'</b><span>وثيقة ناقصة أو قيد المراجعة</span></div>'
       +'</div>';
+    if(data.admin_visits){
+      var av=data.admin_visits;
+      html+='<div class="acct-card"><h3>دخول السائق لحسابه (للمشرف فقط)</h3>'
+        +row('كم مرة دخل لحسابه',String(av.count||0))
+        +row('آخر دخول',fmtVisitAt(av.last_at));
+      (av.log||[]).forEach(function(v){
+        html+='<div class="acct-row"><span>'+esc(fmtVisitAt(v.at))+'</span><span>بقي '+esc(fmtDuration(v.duration_sec))+'</span></div>';
+      });
+      if(!(av.log||[]).length){
+        html+='<p style="color:var(--muted);font-weight:600">ما زال ما دخلش لحسابه ولا مرة.</p>';
+      }
+      html+='</div>';
+    }
     html+='<div class="acct-grid">';
     html+='<div class="acct-card"><h3>بياناتي</h3>'
       +row('رقم الهاتف',data.phone)
