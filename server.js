@@ -862,15 +862,14 @@ function buildDriverAccountPayload(local, intl, driverId) {
   // site fleet image of the vehicle type he described.
   const vehicleType = (drv && drv.vehicle_type) || (reg && reg.vehicle_type) || "";
   let vehicleImage = null;
-  // Owner order 2026-12-22: his own vehicle photo is shown ONLY
-  // processed (background removed, vehicle only, enhanced) — never
-  // raw as uploaded. Until a processed version exists, the fleet
-  // category image stands in.
-  const ownVehicle = docDataUrl("vehicle_photo_processed");
-  if (ownVehicle) {
-    vehicleImage = { src: ownVehicle, own: true };
-  } else if (vehicleType) {
-    const base = vehicleType.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  // Owner order 2026-12-22 (12:23): header shows the SITE fleet image
+  // matching the vehicle on his GREY CARD (documents decide, not his
+  // declared type — e.g. declared small but card shows big). Own
+  // vehicle photos are not shown (poor quality). Declared type is
+  // only the fallback when no grey-card classification exists.
+  const imageType = (drv && drv.grey_card_vehicle_type) || vehicleType;
+  if (imageType) {
+    const base = imageType.replace(/\s*\([^)]*\)\s*$/, "").trim();
     const ALIASES = {
       "هاربين كابينة واحدة": "هاربين مكشوفة",
       "شاحنة رفع خفيفة": "شاحنة سحب خفيفة",
@@ -930,8 +929,12 @@ function buildDriverAccountPayload(local, intl, driverId) {
 // Owner admin entry to driver accounts (owner order 2026-12-22): one
 // secret code — the system manager's own password — opens the full
 // drivers list on the account page, no WhatsApp code. Failed attempts
-// are rate-limited per IP; a correct code issues the same 12h SUPER
-// session (user_id 0) the dashboard login issues.
+// are rate-limited per IP; a correct code issues a short 30-minute
+// session scoped "account" (user_id 0) that ONLY opens the two
+// driver-account-admin read endpoints — it is rejected as a dashboard
+// x-admin-token, unlike a dashboard SUPER session (12h, unscoped).
+// Owner security order 2026-12-22: the website keeps this token in
+// memory only, so the code is asked again on every page load.
 const adminCodeFails = new Map(); // ip -> [timestamps of failed attempts]
 function adminCodeRateLimited(ip) {
   const now = Date.now();
@@ -950,7 +953,7 @@ function validAdminAccountSession(token) {
   if (!db) return false;
   const th = crypto.createHash("sha256").update(token).digest("hex");
   return (db.admin_sessions || []).some(
-    (s) => s.token_hash === th && s.user_id === 0 && new Date(s.expires_at).getTime() > Date.now()
+    (s) => s.token_hash === th && s.user_id === 0 && s.scope === "account" && new Date(s.expires_at).getTime() > Date.now()
   );
 }
 function phoneAlreadyRegistered(phone) {
@@ -1365,7 +1368,7 @@ const server = http.createServer(async (req, res) => {
     const token = crypto.randomBytes(32).toString("hex");
     const now = Date.now();
     db.admin_sessions = (db.admin_sessions || []).filter((s) => new Date(s.expires_at).getTime() > now);
-    db.admin_sessions.push({ token_hash: crypto.createHash("sha256").update(token).digest("hex"), user_id: 0, created_at: new Date(now).toISOString(), expires_at: new Date(now + 12 * 60 * 60 * 1000).toISOString() });
+    db.admin_sessions.push({ token_hash: crypto.createHash("sha256").update(token).digest("hex"), user_id: 0, scope: "account", created_at: new Date(now).toISOString(), expires_at: new Date(now + 30 * 60 * 1000).toISOString() });
     try { fs.copyFileSync(path.join(UPLOADS_DIR, "admin", "db.json"), path.join(UPLOADS_DIR, "admin", "db.json.bak")); } catch (e) {}
     saveAdminDbTop(db);
     return sendJson(res, 200, { ok: true, token }, origin || "*");
@@ -2629,7 +2632,7 @@ const server = http.createServer(async (req, res) => {
       if (typeof token === "string" && token) {
         const tdb = loadAdminDbTop();
         const th = crypto.createHash("sha256").update(token).digest("hex");
-        const sess = tdb ? (tdb.admin_sessions || []).find((s) => s.token_hash === th && new Date(s.expires_at).getTime() > Date.now()) : null;
+        const sess = tdb ? (tdb.admin_sessions || []).find((s) => s.token_hash === th && s.scope !== "account" && new Date(s.expires_at).getTime() > Date.now()) : null;
         if (sess && sess.user_id === 0) {
           adminActor = { kind: "super", user: systemManagerUser(tdb) };
         } else {
@@ -3019,7 +3022,7 @@ const server = http.createServer(async (req, res) => {
           }
           driver.phone = phone;
         }
-        for (const k of ["name", "wilaya", "commune", "vehicle_type", "notes", "free_months_until"]) {
+        for (const k of ["name", "wilaya", "commune", "vehicle_type", "grey_card_vehicle_type", "notes", "free_months_until"]) {
           if (body[k] !== undefined) driver[k] = String(body[k]);
         }
         // Vehicle identity from the grey card (owner order 2026-12-15):
