@@ -1200,6 +1200,10 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
 .acct-avatar-fallback{display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:var(--orange-dark)}
 .acct-head h2{font-size:1.6rem;font-weight:900;margin:0 0 4px}
 .acct-head .sub{color:var(--muted);font-weight:600}
+.acct-vehicle{margin-inline-start:auto;width:min(360px,100%);border-radius:14px;overflow:hidden;background:var(--orange-soft)}
+.acct-vehicle img{display:block;width:100%;height:180px;object-fit:cover}
+.acct-vehicle.own img{filter:saturate(1.08) contrast(1.05)}
+@media(max-width:760px){.acct-vehicle{margin-inline-start:0;width:100%}.acct-vehicle img{height:200px}}
 .acct-badge{display:inline-block;padding:4px 14px;border-radius:999px;font-weight:800;font-size:.9rem;margin-top:8px}
 .acct-badge.ok{background:#e6f6ec;color:#137333}
 .acct-badge.wait{background:#fff4e0;color:#9a6200}
@@ -7369,11 +7373,14 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       ?'<img class="acct-avatar" src="'+d.photo+'" alt="صورتك الشخصية" />'
       :'<div class="acct-avatar acct-avatar-fallback">'+esc((d.name||'؟').trim().charAt(0))+'</div>';
     var html='';
+    var vehImg=(d.vehicle_image&&d.vehicle_image.src)
+      ?'<div class="acct-vehicle'+(d.vehicle_image.own?' own':'')+'"><img src="'+esc(d.vehicle_image.src)+'" alt="'+esc(d.vehicle_type||'مركبتي')+'" loading="lazy" onerror="this.parentNode.style.display=\'none\'" /></div>'
+      :'';
     html+='<div class="acct-card"><div class="acct-head">'+avatar+'<div>'
       +'<h2>'+esc(d.name||'سائق كاميوني')+'</h2>'
       +'<div class="sub">'+esc(d.vehicle_type||'')+(d.wilaya?' · '+esc(d.wilaya):'')+(d.commune?' · '+esc(d.commune):'')+'</div>'
       +'<span class="acct-badge '+badgeCls+'">'+esc(STATUS_AR[d.status]||d.status||'')+'</span>'
-      +'</div></div></div>';
+      +'</div>'+vehImg+'</div></div>';
     html+='<div class="acct-stats">'
       +'<div class="acct-stat"><b>'+esc(data.trips.delivered)+'</b><span>رحلة منجزة</span></div>'
       +'<div class="acct-stat"><b>'+esc(data.trips.total)+'</b><span>طلب وصلك</span></div>'
