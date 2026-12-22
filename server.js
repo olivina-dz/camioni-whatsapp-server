@@ -1091,6 +1091,166 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { verified: false, error: "wrong_code", attemptsLeft: MAX_ATTEMPTS - entry.attempts }, origin || "*");
   }
 
+
+  // Driver account page (owner order 2026-12-22): «الدخول لحسابي» in the
+  // site menu. The driver enters his phone, receives a WhatsApp code
+  // (/api/send-code + /api/verify-code above), and only then may this
+  // endpoint return HIS OWN account: profile, vehicle, document states,
+  // trips and the orders assigned to him. The gate is the server-side
+  // verifiedPhones record set by a correct code — never a browser claim.
+  // An unregistered number gets registered:false and the page shows the
+  // empty dashboard asking him to register and upload his documents.
+  if (req.method === "POST" && url.pathname === "/api/driver-account") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+    }
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+    }
+    const verifiedAt = verifiedPhones.get(phone) || 0;
+    if (!verifiedAt || Date.now() - verifiedAt > ORDER_VERIFIED_TTL_MS) {
+      return sendJson(res, 401, { ok: false, error: "not_verified", message: "أدخل رمز واتساب أولاً لفتح حسابك." }, origin || "*");
+    }
+    const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+    const samePhone = (p) => p === local || p === phone;
+    const db = loadAdminDbTop();
+    const drv = db ? (db.drivers || []).find((d) => samePhone(d.phone)) : null;
+    const reg = listRegistrations().find((r) => samePhone(r.phone));
+    if (!drv && !reg) {
+      return sendJson(res, 200, { ok: true, registered: false, phone: local }, origin || "*");
+    }
+    const DOC_LABELS = {
+      licence: "رخصة السياقة",
+      grey_card: "البطاقة الرمادية",
+      insurance: "وثيقة التأمين",
+      technical_inspection: "الفحص التقني (السكانار)",
+      personal_photo: "الصورة الشخصية",
+      vehicle_photo: "صورة المركبة",
+      transport_licence: "رخصة نقل البضائع",
+      power_of_attorney: "توكيل",
+    };
+    const MANDATORY = ["licence", "grey_card", "insurance", "technical_inspection"];
+    const FIELD_TO_TYPE = {
+      licence_front: "licence",
+      grey_card: "grey_card",
+      insurance: "insurance",
+      technical_inspection: "technical_inspection",
+      personal_photo: "personal_photo",
+      vehicle_photo: "vehicle_photo",
+      transport_licence: "transport_licence",
+      power_of_attorney: "power_of_attorney",
+    };
+    const docsByType = {};
+    if (drv && db) {
+      for (const d of db.documents || []) {
+        if (d.driver_id !== drv.id) continue;
+        const cur = docsByType[d.doc_type];
+        // Prefer an approved copy when several exist for one type.
+        if (!cur || (cur.status !== "approved" && d.status === "approved")) {
+          docsByType[d.doc_type] = { type: d.doc_type, status: d.status || "pending", expires_at: d.expires_at || "" };
+        }
+      }
+    }
+    if (reg && reg.files) {
+      for (const field of Object.keys(reg.files)) {
+        const type = FIELD_TO_TYPE[field];
+        if (type && !docsByType[type]) {
+          docsByType[type] = { type, status: "pending", expires_at: "" };
+        }
+      }
+    }
+    const documents = Object.keys(DOC_LABELS)
+      .filter((t) => MANDATORY.includes(t) || docsByType[t])
+      .map((t) => ({
+        type: t,
+        label: DOC_LABELS[t],
+        mandatory: MANDATORY.includes(t),
+        status: docsByType[t] ? docsByType[t].status : "missing",
+        expires_at: docsByType[t] ? docsByType[t].expires_at : "",
+      }));
+    const myOrders = drv && db
+      ? (db.orders || []).filter((o) => o.driver_id === drv.id)
+      : [];
+    const orders = [...myOrders]
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+      .slice(0, 20)
+      .map((o) => ({
+        id: o.id,
+        from_wilaya: o.from_wilaya || "",
+        from_commune: o.from_commune || "",
+        to_wilaya: o.to_wilaya || "",
+        to_commune: o.to_commune || "",
+        shipment_type: o.shipment_type || "",
+        status: o.status || "new",
+        price_dzd: o.price_dzd == null ? null : o.price_dzd,
+        customer_name: o.customer_name || "",
+        customer_phone: ["assigned", "in_progress", "delivered"].includes(o.status) ? (o.customer_phone || "") : "",
+        created_at: o.created_at || "",
+      }));
+    // His licence portrait, when one was cropped into his file, as a
+    // small data URL so the account page can show his own photo.
+    let photoDataUrl = null;
+    if (drv && db) {
+      const photo = (db.documents || []).find(
+        (d) => d.driver_id === drv.id && d.doc_type === "personal_photo" && d.source
+      );
+      if (photo) {
+        try {
+          let filePath = null;
+          let mime = photo.mime_type || "image/jpeg";
+          if (photo.source.kind === "admin_upload") {
+            filePath = path.join(UPLOADS_DIR, "admin", "docs", path.basename(String(photo.source.file || "")));
+          } else if (photo.source.kind === "server_registration") {
+            const meta = readRegistration(photo.source.registration_id);
+            const info = meta && (meta.files || {})[photo.source.field];
+            if (info) {
+              filePath = path.join(UPLOADS_DIR, photo.source.registration_id, info.fileName);
+              mime = info.mime || mime;
+            }
+          }
+          if (filePath && fs.existsSync(filePath)) {
+            const data = fs.readFileSync(filePath);
+            if (data.length > 0 && data.length <= 600 * 1024 && /^image\//.test(mime)) {
+              photoDataUrl = "data:" + mime + ";base64," + data.toString("base64");
+            }
+          }
+        } catch (e) {
+          photoDataUrl = null;
+        }
+      }
+    }
+    const name = drv
+      ? (drv.name || "")
+      : [reg.first_name, reg.last_name].filter(Boolean).join(" ");
+    return sendJson(res, 200, {
+      ok: true,
+      registered: true,
+      phone: local,
+      driver: {
+        name,
+        status: drv ? (drv.status || "") : "pending",
+        wilaya: (drv && drv.wilaya) || (reg && reg.wilaya) || "",
+        commune: (drv && drv.commune) || (reg && reg.commune) || "",
+        vehicle_type: (drv && drv.vehicle_type) || (reg && reg.vehicle_type) || "",
+        referral_code: (drv && drv.referral_code) || (reg && reg.own_referral_code) || "",
+        year_end_offer: !!((drv && drv.year_end_offer) || (reg && reg.year_end_offer)),
+        created_at: (drv && drv.created_at) || (reg && reg.created_at) || "",
+        photo: photoDataUrl,
+      },
+      documents,
+      trips: {
+        delivered: myOrders.filter((o) => o.status === "delivered").length,
+        total: myOrders.length,
+        active: myOrders.filter((o) => ["assigned", "in_progress"].includes(o.status)).length,
+      },
+      orders,
+    }, origin || "*");
+  }
+
   // ---- dashboard messaging (header x-admin-key) ----
   // POST /api/send-message { "phone": "0561555300", "text": "..." } -> sends
   // one plain-text WhatsApp message from the Camioni number. The admin
