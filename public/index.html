@@ -1182,6 +1182,51 @@ html[data-theme="dark"] .lp-sum{background:#0d1522}
 html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
 @media (max-width:640px){.lp-card{padding:20px 16px}}
 </style>
+<style>
+/* ---------- الدخول لحسابي: صفحة حساب السائق (2026-12-22) ---------- */
+.acct-wrap{max-width:920px;margin:0 auto}
+.acct-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:0 2px 10px rgba(12,33,64,.04);margin-bottom:18px}
+.acct-login{max-width:460px;margin:0 auto;text-align:center}
+.acct-login h2{font-size:1.5rem;font-weight:900;margin-bottom:8px}
+.acct-login p{color:var(--muted);margin-bottom:18px}
+.acct-login .field{text-align:start;margin-bottom:14px}
+.acct-login input{width:100%;padding:13px 15px;border:1.5px solid var(--line);border-radius:12px;font-size:1.05rem;font-family:inherit;background:#fff;color:inherit}
+.acct-login input:focus{outline:none;border-color:var(--orange)}
+.acct-code-input{text-align:center;letter-spacing:8px;font-size:1.4rem !important;font-weight:800}
+.acct-err{color:#c0392b;font-weight:700;margin-top:10px;min-height:1.2em}
+.acct-note{color:var(--muted);font-size:.92rem;margin-top:12px}
+.acct-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.acct-avatar{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--orange);background:var(--orange-soft)}
+.acct-avatar-fallback{display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:var(--orange-dark)}
+.acct-head h2{font-size:1.6rem;font-weight:900;margin:0 0 4px}
+.acct-head .sub{color:var(--muted);font-weight:600}
+.acct-badge{display:inline-block;padding:4px 14px;border-radius:999px;font-weight:800;font-size:.9rem;margin-top:8px}
+.acct-badge.ok{background:#e6f6ec;color:#137333}
+.acct-badge.wait{background:#fff4e0;color:#9a6200}
+.acct-badge.bad{background:#fdecea;color:#c0392b}
+.acct-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.acct-stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;text-align:center}
+.acct-stat b{display:block;font-size:1.7rem;font-weight:900;color:var(--navy)}
+.acct-stat span{color:var(--muted);font-weight:700;font-size:.92rem}
+.acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.acct-card h3{font-size:1.15rem;font-weight:900;margin-bottom:14px}
+.acct-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-weight:600}
+.acct-row:last-child{border-bottom:none}
+.acct-row .k{color:var(--muted)}
+.acct-doc-status{font-weight:800;white-space:nowrap}
+.acct-doc-status.approved{color:#137333}
+.acct-doc-status.pending{color:#9a6200}
+.acct-doc-status.rejected,.acct-doc-status.missing{color:#c0392b}
+.acct-order{padding:12px 0;border-bottom:1px dashed var(--line)}
+.acct-order:last-child{border-bottom:none}
+.acct-order .route{font-weight:800}
+.acct-order .meta{color:var(--muted);font-size:.92rem;font-weight:600}
+.acct-empty{text-align:center;padding:14px 6px}
+.acct-empty h3{font-size:1.35rem}
+.acct-empty p{color:var(--muted);margin-bottom:18px}
+.acct-ref{font-size:1.25rem;font-weight:900;letter-spacing:1px;color:var(--orange-dark)}
+@media (max-width:760px){.acct-stats{grid-template-columns:repeat(2,1fr)}.acct-grid{grid-template-columns:1fr}.acct-card{padding:20px}}
+</style>
 </head>
 <body>
 <!-- ======= Top bar: شريط أخبار متحرك ======= -->
@@ -1251,6 +1296,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
         <a href="#/offers" data-nav="offers">العروض</a>
         <a href="#/about" data-nav="about">من نحن</a>
         <a href="#/faq" data-nav="faq">الأسئلة الشائعة</a>
+        <a href="#/account" data-nav="account">الدخول لحسابي</a>
       </nav>
     </div>
   </div>
@@ -1262,6 +1308,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
     <a href="#/offers" data-nav="offers">العروض</a>
     <a href="#/about" data-nav="about">من نحن</a>
     <a href="#/faq" data-nav="faq">الأسئلة الشائعة</a>
+        <a href="#/account" data-nav="account">الدخول لحسابي</a>
     <button type="button" class="btn btn-driver" id="driverOpenBtnM" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8V3.4M10.4 13.6l-4.6 4.6M13.6 13.6l4.6 4.6"/></svg>سجل كسائق</button>
   </nav>
 </header>
@@ -2819,6 +2866,32 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
     </div>
   </div>
 </section>
+  <!-- الدخول لحسابي: صفحة حساب السائق المخفية، تفتح برقم الهاتف ورمز واتساب -->
+  <section class="page" id="page-account">
+    <div class="wrap section acct-wrap">
+      <div class="acct-card acct-login" id="acctLogin">
+        <h2>الدخول لحسابي</h2>
+        <p>أدخل رقم الهاتف اللي سجلت بيه في كاميوني، ويوصلك رمز تحقق في واتساب. بعد إدخال الرمز يفتح حسابك مباشرة.</p>
+        <div id="acctStepPhone">
+          <div class="field">
+            <label for="acctPhone">رقم الهاتف (واتساب)</label>
+            <input type="tel" id="acctPhone" inputmode="tel" autocomplete="tel" placeholder="05 / 06 / 07 …" />
+          </div>
+          <button type="button" class="btn btn-orange" id="acctSendBtn" style="width:100%;padding:14px 20px;font-size:1.05rem;font-weight:800;border:none;border-radius:12px;cursor:pointer;font-family:inherit">ابعث لي رمز واتساب</button>
+        </div>
+        <div id="acctStepCode" hidden>
+          <div class="field">
+            <label for="acctCode">رمز التحقق اللي وصلك في واتساب</label>
+            <input type="text" id="acctCode" class="acct-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="····" />
+          </div>
+          <button type="button" class="btn btn-orange" id="acctVerifyBtn" style="width:100%;padding:14px 20px;font-size:1.05rem;font-weight:800;border:none;border-radius:12px;cursor:pointer;font-family:inherit">افتح حسابي</button>
+          <p class="acct-note">ما وصلكش الرمز؟ <button type="button" id="acctResendBtn" style="background:none;border:none;color:var(--orange-dark);font-weight:800;cursor:pointer;font-family:inherit;font-size:inherit;padding:0">عاود ابعث الرمز</button> · <button type="button" id="acctBackBtn" style="background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit;padding:0">بدل رقم الهاتف</button></p>
+        </div>
+        <p class="acct-err" id="acctErr" role="alert"></p>
+      </div>
+      <div id="acctDash" hidden></div>
+    </div>
+  </section>
 </main>
 
 <!-- ======= Footer ======= -->
@@ -3339,8 +3412,8 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
   }
 
   /* ---------- التوجيه بين الصفحات ---------- */
-  var ROUTES = {"/register":"register","/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms","/driver-terms":"driver-terms"};
-  var TITLES = {register:"تسجيل سائق — كاميوني Camioni",home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق", about:"من نحن — كاميوني Camioni", vehicles:"المركبات والحمولات — كاميوني Camioni", how:"كيف تعمل المنصة — كاميوني Camioni", offers:"العروض — كاميوني Camioni", faq:"الأسئلة الشائعة — كاميوني Camioni", order:"طلب نقل جديد — كاميوني Camioni", contact:"اتصل بنا — كاميوني Camioni", privacy:"سياسة الخصوصية — كاميوني Camioni", terms:"شروط الاستخدام — كاميوني Camioni", "driver-terms":"شروط العمل للسائقين — كاميوني Camioni"};
+  var ROUTES = {"/register":"register","/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms","/driver-terms":"driver-terms","/account":"account"};
+  var TITLES = {register:"تسجيل سائق — كاميوني Camioni",home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق", about:"من نحن — كاميوني Camioni", vehicles:"المركبات والحمولات — كاميوني Camioni", how:"كيف تعمل المنصة — كاميوني Camioni", offers:"العروض — كاميوني Camioni", faq:"الأسئلة الشائعة — كاميوني Camioni", order:"طلب نقل جديد — كاميوني Camioni", contact:"اتصل بنا — كاميوني Camioni", privacy:"سياسة الخصوصية — كاميوني Camioni", terms:"شروط الاستخدام — كاميوني Camioni", "driver-terms":"شروط العمل للسائقين — كاميوني Camioni",account:"الدخول لحسابي — كاميوني Camioni"};
   var menu = document.getElementById("mobileMenu");
   var burger = document.getElementById("burger");
 
@@ -3749,14 +3822,14 @@ var CAMIONI_API_BASE = "https://camioni-whatsapp-server.fly.dev";
    ============================================================ */
 (function(){
 "use strict";
-var ROUTES2={"/register":"register","/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms","/driver-terms":"driver-terms"};
+var ROUTES2={"/register":"register","/":"home","/about":"about","/vehicles":"vehicles","/how":"how","/offers":"offers","/faq":"faq","/order":"order","/contact":"contact","/privacy":"privacy","/terms":"terms","/driver-terms":"driver-terms","/account":"account"};
 var VEHOPT={van:"فورغون قصير (حتى 1 طن)","truck-s":"هاربين كابينة مزدوجة (حتى 1.5 طن)","harbin-covered":"هاربين مغطاة",semi:"شاحنة حاوية (حتى 40 طن)",trike:"مركبة ثلاثية العجلات",sided:"شاحنة بجوانب",flatbed:"شاحنة مسطحة",dump:"شاحنة قلاب عادية",shacman:"شاحنة قلاب شاكمان","van-long":"فورغون طويل (حتى 1.86 طن)","van-short":"فورغون قصير","van-standard":"فورغون عادي",changhe:"شانغي صندوق","harbin-open":"هاربين مكشوفة","flatbed-trailer":"شاحنة بمقطورة مفتوحة","fridge-small":"شاحنة مبردة صغيرة","fridge-medium":"شاحنة مبردة متوسطة","fridge-large":"شاحنة مبردة نصف مقطورة كبيرة","water-tanker":"صهريج ماء","fuel-tanker":"صهريج وقود",sewer:"شاحنة شفط المجاري","tow-medium":"شاحنة سحب متوسطة","tow-light":"شاحنة رفع خفيفة","car-carrier":"ناقلة سيارات","concrete-pump":"شاحنة مضخة خرسانة",forklift:"رافعة شوكية",equipment:"ناقل معدات"};
 var curPage="home", curLang="ar";
 
 var TITLES2={
-ar:{register:"تسجيل سائق — كاميوني Camioni",home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق",about:"من نحن — كاميوني Camioni",vehicles:"المركبات والحمولات — كاميوني Camioni",how:"كيف تعمل المنصة — كاميوني Camioni",offers:"العروض — كاميوني Camioni",faq:"الأسئلة الشائعة — كاميوني Camioni",order:"طلب نقل جديد — كاميوني Camioni",contact:"اتصل بنا — كاميوني Camioni",privacy:"سياسة الخصوصية — كاميوني Camioni",terms:"شروط الاستخدام — كاميوني Camioni","driver-terms":"شروط العمل للسائقين — كاميوني Camioni"},
-fr:{register:"Inscription chauffeur — Camioni",home:"Camioni — Transport de marchandises en Algérie | Commandez sans application",about:"À propos — Camioni",vehicles:"Véhicules et charges — Camioni",how:"Comment ça marche — Camioni",offers:"Offres — Camioni",faq:"Questions fréquentes — Camioni",order:"Nouvelle commande de transport — Camioni",contact:"Contact — Camioni",privacy:"Politique de confidentialité — Camioni",terms:"Conditions d'utilisation — Camioni","driver-terms":"Conditions de travail des chauffeurs — Camioni"},
-en:{register:"Driver registration — Camioni",home:"Camioni — Freight transport in Algeria | Order without an app",about:"About us — Camioni",vehicles:"Vehicles and loads — Camioni",how:"How it works — Camioni",offers:"Offers — Camioni",faq:"FAQ — Camioni",order:"New transport order — Camioni",contact:"Contact us — Camioni",privacy:"Privacy policy — Camioni",terms:"Terms of use — Camioni","driver-terms":"Driver working terms — Camioni"}};
+ar:{register:"تسجيل سائق — كاميوني Camioni",home:"كاميوني Camioni — نقل البضائع في الجزائر | اطلب بدون تطبيق",about:"من نحن — كاميوني Camioni",vehicles:"المركبات والحمولات — كاميوني Camioni",how:"كيف تعمل المنصة — كاميوني Camioni",offers:"العروض — كاميوني Camioni",faq:"الأسئلة الشائعة — كاميوني Camioni",order:"طلب نقل جديد — كاميوني Camioni",contact:"اتصل بنا — كاميوني Camioni",privacy:"سياسة الخصوصية — كاميوني Camioni",terms:"شروط الاستخدام — كاميوني Camioni","driver-terms":"شروط العمل للسائقين — كاميوني Camioni",account:"الدخول لحسابي — كاميوني Camioni"},
+fr:{register:"Inscription chauffeur — Camioni",home:"Camioni — Transport de marchandises en Algérie | Commandez sans application",about:"À propos — Camioni",vehicles:"Véhicules et charges — Camioni",how:"Comment ça marche — Camioni",offers:"Offres — Camioni",faq:"Questions fréquentes — Camioni",order:"Nouvelle commande de transport — Camioni",contact:"Contact — Camioni",privacy:"Politique de confidentialité — Camioni",terms:"Conditions d'utilisation — Camioni","driver-terms":"Conditions de travail des chauffeurs — Camioni",account:"Mon compte — Camioni"},
+en:{register:"Driver registration — Camioni",home:"Camioni — Freight transport in Algeria | Order without an app",about:"About us — Camioni",vehicles:"Vehicles and loads — Camioni",how:"How it works — Camioni",offers:"Offers — Camioni",faq:"FAQ — Camioni",order:"New transport order — Camioni",contact:"Contact us — Camioni",privacy:"Privacy policy — Camioni",terms:"Terms of use — Camioni","driver-terms":"Driver working terms — Camioni",account:"My account — Camioni"}};
 
 var FR={
 "اطلب نقل بضاعتك من الموقع مباشرة — بدون تحميل التطبيق":"Commandez le transport de vos marchandises directement depuis le site — sans télécharger l'application",
@@ -4366,7 +4439,7 @@ window.CAMIONI_I18N.en={
 "كيف تعمل المنصة":"How it works",
 "العروض":"Offers",
 "من نحن":"About us",
-"الأسئلة الشائعة":"FAQ",
+"الأسئلة الشائعة":"FAQ","الدخول لحسابي":"Mon compte",
 "اتصل بنا":"Contact us",
 "اطلب كاميوني الآن":"Order Camioni now",
 "سجل كسائق":"Register as a driver",
@@ -7185,6 +7258,163 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
       if (!form.hidden) setTimeout(function(){ var f = $("lpLast"); if (f) f.focus({preventScroll: true}); }, 450);
     });
   });
+})();
+</script>
+<script>
+/* الدخول لحسابي (2026-12-22): رقم الهاتف + رمز واتساب ثم لوحة حساب السائق */
+(function(){
+  var phoneEl=document.getElementById('acctPhone');
+  var codeEl=document.getElementById('acctCode');
+  var errEl=document.getElementById('acctErr');
+  var stepPhone=document.getElementById('acctStepPhone');
+  var stepCode=document.getElementById('acctStepCode');
+  var loginEl=document.getElementById('acctLogin');
+  var dashEl=document.getElementById('acctDash');
+  if(!phoneEl||!dashEl) return;
+  var acctPhone='';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function setErr(m){errEl.textContent=m||'';}
+  function post(path,data){
+    return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(function(r){return r.json().then(function(j){return {status:r.status,body:j};});});
+  }
+  function sendCode(){
+    var phone=phoneEl.value.trim();
+    if(!phone){setErr('أدخل رقم هاتفك أولا.');phoneEl.focus();return;}
+    setErr('');
+    var btn=document.getElementById('acctSendBtn');
+    btn.disabled=true;btn.textContent='جاري الإرسال…';
+    post('/api/send-code',{phone:phone,purpose:'driver_account'}).then(function(r){
+      btn.disabled=false;btn.textContent='ابعث لي رمز واتساب';
+      if(r.body&&r.body.ok){
+        acctPhone=phone;
+        stepPhone.hidden=true;stepCode.hidden=false;
+        codeEl.value='';codeEl.focus();
+      }else{
+        setErr((r.body&&r.body.message)||'ما قدرناش نبعتو الرمز. تأكد من الرقم وعاود.');
+      }
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='ابعث لي رمز واتساب';
+      setErr('مشكلة في الاتصال. عاود بعد لحظات.');
+    });
+  }
+  function verify(){
+    var code=codeEl.value.trim();
+    if(code.length<4){setErr('أدخل الرمز المكون من 4 أرقام.');codeEl.focus();return;}
+    setErr('');
+    var btn=document.getElementById('acctVerifyBtn');
+    btn.disabled=true;btn.textContent='جاري التحقق…';
+    post('/api/verify-code',{phone:acctPhone,code:code}).then(function(r){
+      if(!(r.body&&r.body.verified)){
+        btn.disabled=false;btn.textContent='افتح حسابي';
+        setErr(r.body&&r.body.error==='expired'?'الرمز انتهت صلاحيته. عاود ابعث رمز جديد.':'الرمز غير صحيح. عاود التأكد.');
+        return;
+      }
+      return post('/api/driver-account',{phone:acctPhone}).then(function(r2){
+        btn.disabled=false;btn.textContent='افتح حسابي';
+        if(r2.body&&r2.body.ok){render(r2.body);}
+        else setErr((r2.body&&r2.body.message)||'ما قدرناش نفتحو حسابك. عاود.');
+      });
+    }).catch(function(){
+      btn.disabled=false;btn.textContent='افتح حسابي';
+      setErr('مشكلة في الاتصال. عاود بعد لحظات.');
+    });
+  }
+  var STATUS_AR={available:'حسابك مفعل',pending:'حسابك قيد المراجعة',suspended:'حسابك موقف مؤقتا',rejected:'حسابك مرفوض'};
+  var DOC_AR={approved:'معتمدة ✓',pending:'قيد المراجعة',rejected:'مرفوضة — عاود رفعها',missing:'ناقصة'};
+  var ORDER_AR={new:'جديد',assigned:'مسند ليك',in_progress:'في الطريق',delivered:'تم التوصيل',cancelled:'ملغي'};
+  function row(k,v){return '<div class="acct-row"><span class="k">'+esc(k)+'</span><span>'+esc(v||'—')+'</span></div>';}
+  function render(data){
+    loginEl.hidden=true;
+    dashEl.hidden=false;
+    if(!data.registered){
+      dashEl.innerHTML=
+        '<div class="acct-card acct-empty">'
+        +'<h3>هذا الرقم ما زال ما تسجلش في كاميوني</h3>'
+        +'<p>حسابك فارغ لأنك ما سجلتش بعد. سجل كسائق وارفع وثائقك باش يولي عندك حساب كامل فيه رحلاتك والطلبات اللي توصلك.</p>'
+        +'<button type="button" class="btn btn-orange" id="acctRegisterBtn" style="padding:14px 28px;font-size:1.05rem;font-weight:800;border:none;border-radius:12px;cursor:pointer;font-family:inherit">سجل كسائق وارفع وثائقك</button>'
+        +'</div>'
+        +'<div class="acct-stats">'
+        +'<div class="acct-stat"><b>0</b><span>رحلة منجزة</span></div>'
+        +'<div class="acct-stat"><b>0</b><span>طلب وصلك</span></div>'
+        +'<div class="acct-stat"><b>0</b><span>رحلة جارية</span></div>'
+        +'<div class="acct-stat"><b>—</b><span>نوع المركبة</span></div>'
+        +'</div>';
+      bindRegister(data.phone);
+      window.scrollTo(0,0);
+      return;
+    }
+    var d=data.driver||{};
+    var docs=data.documents||[];
+    var missing=docs.filter(function(x){return x.mandatory&&x.status!=='approved';});
+    var badgeCls=d.status==='available'?'ok':(d.status==='suspended'||d.status==='rejected'?'bad':'wait');
+    var avatar=d.photo
+      ?'<img class="acct-avatar" src="'+d.photo+'" alt="صورتك الشخصية" />'
+      :'<div class="acct-avatar acct-avatar-fallback">'+esc((d.name||'؟').trim().charAt(0))+'</div>';
+    var html='';
+    html+='<div class="acct-card"><div class="acct-head">'+avatar+'<div>'
+      +'<h2>'+esc(d.name||'سائق كاميوني')+'</h2>'
+      +'<div class="sub">'+esc(d.vehicle_type||'')+(d.wilaya?' · '+esc(d.wilaya):'')+(d.commune?' · '+esc(d.commune):'')+'</div>'
+      +'<span class="acct-badge '+badgeCls+'">'+esc(STATUS_AR[d.status]||d.status||'')+'</span>'
+      +'</div></div></div>';
+    html+='<div class="acct-stats">'
+      +'<div class="acct-stat"><b>'+esc(data.trips.delivered)+'</b><span>رحلة منجزة</span></div>'
+      +'<div class="acct-stat"><b>'+esc(data.trips.total)+'</b><span>طلب وصلك</span></div>'
+      +'<div class="acct-stat"><b>'+esc(data.trips.active)+'</b><span>رحلة جارية</span></div>'
+      +'<div class="acct-stat"><b>'+esc(missing.length)+'</b><span>وثيقة ناقصة أو قيد المراجعة</span></div>'
+      +'</div>';
+    html+='<div class="acct-grid">';
+    html+='<div class="acct-card"><h3>بياناتي</h3>'
+      +row('رقم الهاتف',data.phone)
+      +row('نوع المركبة',d.vehicle_type)
+      +row('الولاية',d.wilaya)
+      +row('البلدية',d.commune)
+      +(d.referral_code?'<div class="acct-row"><span class="k">رمز الإحالة تاعك</span><span class="acct-ref">'+esc(d.referral_code)+'</span></div>':'')
+      +(d.year_end_offer?row('عرضك','شهرين مجانيين بلا عمولة من أول رحلة ناجحة'):'')
+      +'</div>';
+    html+='<div class="acct-card"><h3>وثائقي</h3>';
+    docs.forEach(function(doc){
+      html+='<div class="acct-row"><span>'+esc(doc.label)+(doc.mandatory?'':' (اختيارية)')+(doc.expires_at?' · تنتهي '+esc(doc.expires_at):'')+'</span>'
+        +'<span class="acct-doc-status '+esc(doc.status)+'">'+esc(DOC_AR[doc.status]||doc.status)+'</span></div>';
+    });
+    if(missing.length){
+      html+='<button type="button" class="btn btn-orange" id="acctRegisterBtn" style="width:100%;padding:13px 20px;font-size:1rem;font-weight:800;border:none;border-radius:12px;cursor:pointer;font-family:inherit;margin-top:14px">كمل أو حدث وثائقك</button>';
+    }
+    html+='</div></div>';
+    html+='<div class="acct-card"><h3>الطلبات اللي وصلتك</h3>';
+    if(!data.orders||!data.orders.length){
+      html+='<p style="color:var(--muted);font-weight:600">ما زال ما وصلك حتى طلب. الطلبات توصلك في التطبيق كي يفتح الطلب في ولايتك.</p>';
+    }else{
+      data.orders.forEach(function(o){
+        html+='<div class="acct-order"><div class="route">'+esc(o.from_wilaya)+(o.from_commune?' ('+esc(o.from_commune)+')':'')+' ← '+esc(o.to_wilaya)+(o.to_commune?' ('+esc(o.to_commune)+')':'')+'</div>'
+          +'<div class="meta">'+esc(o.shipment_type||'')+' · '+esc(ORDER_AR[o.status]||o.status)+(o.price_dzd!=null?' · '+esc(o.price_dzd)+' دج':'')+(o.customer_name?' · الزبون: '+esc(o.customer_name):'')+(o.customer_phone?' · '+esc(o.customer_phone):'')+'</div></div>';
+      });
+    }
+    html+='</div>';
+    dashEl.innerHTML=html;
+    bindRegister(data.phone);
+    window.scrollTo(0,0);
+  }
+  function bindRegister(phone){
+    var b=document.getElementById('acctRegisterBtn');
+    if(!b) return;
+    b.addEventListener('click',function(){
+      var open=document.getElementById('driverOpenBtn');
+      if(open) open.click();
+      var p=document.getElementById('dPhone');
+      if(p&&phone&&!p.value){p.value=phone;p.dispatchEvent(new Event('input',{bubbles:true}));}
+    });
+  }
+  document.getElementById('acctSendBtn').addEventListener('click',sendCode);
+  document.getElementById('acctVerifyBtn').addEventListener('click',verify);
+  document.getElementById('acctResendBtn').addEventListener('click',function(){
+    phoneEl.value=acctPhone;sendCode();
+  });
+  document.getElementById('acctBackBtn').addEventListener('click',function(){
+    stepCode.hidden=true;stepPhone.hidden=false;setErr('');phoneEl.focus();
+  });
+  phoneEl.addEventListener('keydown',function(e){if(e.key==='Enter')sendCode();});
+  codeEl.addEventListener('keydown',function(e){if(e.key==='Enter')verify();});
 })();
 </script>
 </body>
