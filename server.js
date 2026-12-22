@@ -745,7 +745,7 @@ function saveAdminDbTop(db) {
 // entry (/api/driver-account-admin/*) so both show the exact same
 // account. `local` is the 0… phone form, `intl` the 213… form;
 // `driverId` (admin entry only) pins the exact driver record.
-function buildDriverAccountPayload(local, intl, driverId) {
+function buildDriverAccountPayload(local, intl, driverId, adminView) {
   const samePhone = (p) => p === local || p === intl;
   const db = loadAdminDbTop();
   const drv = db
@@ -924,6 +924,25 @@ function buildDriverAccountPayload(local, intl, driverId) {
       active: myOrders.filter((o) => ["assigned", "in_progress"].includes(o.status)).length,
     },
     orders,
+    // Owner-only (order 2026-12-22): how many times this driver opened
+    // his own account. Included ONLY on the admin entry payload — the
+    // driver's own payload never carries it, so he never sees it.
+    ...(adminView
+      ? {
+          admin_visits: {
+            count: drv ? Number(drv.account_visits || 0) : 0,
+            last_at: drv ? (drv.last_account_visit_at || "") : "",
+            // Latest visits first: entry date/time + seconds he stayed
+            // viewing his account (heartbeat-fed, owner order 2026-12-22).
+            log: drv && Array.isArray(drv.account_visit_log)
+              ? [...drv.account_visit_log].reverse().slice(0, 20).map((v) => ({
+                  at: v.at || "",
+                  duration_sec: Number(v.duration_sec || 0),
+                }))
+              : [],
+          },
+        }
+      : {}),
   };
 }
 // Owner admin entry to driver accounts (owner order 2026-12-22): one
@@ -1332,7 +1351,64 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 401, { ok: false, error: "not_verified", message: "أدخل رمز واتساب أولاً لفتح حسابك." }, origin || "*");
     }
     const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
-    return sendJson(res, 200, buildDriverAccountPayload(local, phone, null), origin || "*");
+    // Owner-only visit counting (order 2026-12-22): every successful
+    // opening of his own account is recorded with date/time; the page
+    // then heartbeats how long he stays. The driver never sees this —
+    // his payload carries only an opaque visit_id for the heartbeat.
+    let visitId = "";
+    try {
+      const db = loadAdminDbTop();
+      const drv = db ? (db.drivers || []).find((d) => d.phone === local || d.phone === phone) : null;
+      if (drv) {
+        visitId = crypto.randomBytes(12).toString("hex");
+        const nowIso = new Date().toISOString();
+        drv.account_visits = Number(drv.account_visits || 0) + 1;
+        drv.last_account_visit_at = nowIso;
+        if (!Array.isArray(drv.account_visit_log)) drv.account_visit_log = [];
+        drv.account_visit_log.push({ id: visitId, at: nowIso, duration_sec: 0 });
+        if (drv.account_visit_log.length > 200) {
+          drv.account_visit_log = drv.account_visit_log.slice(-200);
+        }
+        saveAdminDbTop(db);
+      }
+    } catch (e) { /* counting must never block his account */ }
+    const payload = buildDriverAccountPayload(local, phone, null, false);
+    if (visitId) payload.visit_id = visitId;
+    return sendJson(res, 200, payload, origin || "*");
+  }
+
+  // Visit heartbeat: the account page reports elapsed viewing seconds
+  // every 15s and once on leave. Same verified-phone gate; only the
+  // matching visit record's duration grows (max wins, capped at 2h).
+  if (req.method === "POST" && url.pathname === "/api/driver-account-visit") {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*");
+    }
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      return sendJson(res, 400, { ok: false, error: "invalid_phone" }, origin || "*");
+    }
+    const verifiedAt = verifiedPhones.get(phone) || 0;
+    if (!verifiedAt || Date.now() - verifiedAt > ORDER_VERIFIED_TTL_MS) {
+      return sendJson(res, 401, { ok: false, error: "not_verified" }, origin || "*");
+    }
+    const local = phone.startsWith("213") ? "0" + phone.slice(3) : phone;
+    const seconds = Math.min(7200, Math.max(0, Math.floor(Number(body.seconds) || 0)));
+    try {
+      const db = loadAdminDbTop();
+      const drv = db ? (db.drivers || []).find((d) => d.phone === local || d.phone === phone) : null;
+      const visit = drv && Array.isArray(drv.account_visit_log)
+        ? drv.account_visit_log.find((v) => v.id === String(body.visit_id || ""))
+        : null;
+      if (visit && seconds > Number(visit.duration_sec || 0)) {
+        visit.duration_sec = seconds;
+        saveAdminDbTop(db);
+      }
+    } catch (e) { /* heartbeat is best-effort */ }
+    return sendJson(res, 200, { ok: true }, origin || "*");
   }
 
   // Owner admin entry (2026-12-22): «دخول المشرف» on the account page.
@@ -1433,7 +1509,7 @@ const server = http.createServer(async (req, res) => {
     const rawPhone = String(drv.phone || "");
     const local = rawPhone.startsWith("213") ? "0" + rawPhone.slice(3) : rawPhone;
     const intl = local.startsWith("0") ? "213" + local.slice(1) : local;
-    return sendJson(res, 200, buildDriverAccountPayload(local, intl, drv.id), origin || "*");
+    return sendJson(res, 200, buildDriverAccountPayload(local, intl, drv.id, true), origin || "*");
   }
 
   // ---- dashboard messaging (header x-admin-key) ----
