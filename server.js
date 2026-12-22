@@ -825,36 +825,74 @@ function buildDriverAccountPayload(local, intl, driverId) {
       customer_phone: ["assigned", "in_progress", "delivered"].includes(o.status) ? (o.customer_phone || "") : "",
       created_at: o.created_at || "",
     }));
-  // His licence portrait, when one was cropped into his file, as a
-  // small data URL so the account page can show his own photo.
-  let photoDataUrl = null;
-  if (drv && db) {
-    const photo = (db.documents || []).find(
-      (d) => d.driver_id === drv.id && d.doc_type === "personal_photo" && d.source
+  // A document image as a small data URL (licence portrait, and his
+  // own vehicle photo when he uploaded one). Same 600KB guard.
+  const docDataUrl = (docType) => {
+    if (!drv || !db) return null;
+    const docs = (db.documents || []).filter(
+      (d) => d.driver_id === drv.id && d.doc_type === docType && d.source
     );
-    if (photo) {
-      try {
-        let filePath = null;
-        let mime = photo.mime_type || "image/jpeg";
-        if (photo.source.kind === "admin_upload") {
-          filePath = path.join(UPLOADS_DIR, "admin", "docs", path.basename(String(photo.source.file || "")));
-        } else if (photo.source.kind === "server_registration") {
-          const meta = readRegistration(photo.source.registration_id);
-          const info = meta && (meta.files || {})[photo.source.field];
-          if (info) {
-            filePath = path.join(UPLOADS_DIR, photo.source.registration_id, info.fileName);
-            mime = info.mime || mime;
-          }
+    const doc = docs.find((d) => d.status === "approved") || docs[0];
+    if (!doc) return null;
+    try {
+      let filePath = null;
+      let mime = doc.mime_type || "image/jpeg";
+      if (doc.source.kind === "admin_upload") {
+        filePath = path.join(UPLOADS_DIR, "admin", "docs", path.basename(String(doc.source.file || "")));
+      } else if (doc.source.kind === "server_registration") {
+        const meta = readRegistration(doc.source.registration_id);
+        const info = meta && (meta.files || {})[doc.source.field];
+        if (info) {
+          filePath = path.join(UPLOADS_DIR, doc.source.registration_id, info.fileName);
+          mime = info.mime || mime;
         }
-        if (filePath && fs.existsSync(filePath)) {
-          const data = fs.readFileSync(filePath);
-          if (data.length > 0 && data.length <= 600 * 1024 && /^image\//.test(mime)) {
-            photoDataUrl = "data:" + mime + ";base64," + data.toString("base64");
-          }
-        }
-      } catch (e) {
-        photoDataUrl = null;
       }
+      if (filePath && fs.existsSync(filePath)) {
+        const data = fs.readFileSync(filePath);
+        if (data.length > 0 && data.length <= 600 * 1024 && /^image\//.test(mime)) {
+          return "data:" + mime + ";base64," + data.toString("base64");
+        }
+      }
+    } catch (e) { /* fall through */ }
+    return null;
+  };
+  const photoDataUrl = docDataUrl("personal_photo");
+  // Vehicle image for the account header (owner order 2026-12-22):
+  // his own uploaded vehicle photo when he sent one, otherwise the
+  // site fleet image of the vehicle type he described.
+  const vehicleType = (drv && drv.vehicle_type) || (reg && reg.vehicle_type) || "";
+  let vehicleImage = null;
+  const ownVehicle = docDataUrl("vehicle_photo");
+  if (ownVehicle) {
+    vehicleImage = { src: ownVehicle, own: true };
+  } else if (vehicleType) {
+    const base = vehicleType.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const ALIASES = {
+      "هاربين كابينة واحدة": "هاربين مكشوفة",
+      "شاحنة رفع خفيفة": "شاحنة سحب خفيفة",
+      "شاحنة مبردة نصف مقطورة كبيرة": "شاحنة مبردة كبيرة سيمي",
+    };
+    const wanted = ALIASES[base] || base;
+    const vt = db && (db.vehicle_types || []).find((t) => String(t.name_ar || "").trim() === wanted);
+    if (vt && vt.photo_url) {
+      vehicleImage = { src: vt.photo_url, own: false };
+    } else {
+      const FLEET_IMG = {
+        "فورغون طويل": "fleet-van-long", "فورغون قصير": "fleet-van-short",
+        "فورغون عادي": "fleet-van-standard", "شانغي صندوق": "fleet-changhe-box",
+        "هاربين مكشوفة": "fleet-harbin-single", "هاربين مغطاة": "fleet-harbin-covered",
+        "هاربين كابينة مزدوجة": "fleet-harbin-double", "مركبة ثلاثية العجلات": "fleet-trike",
+        "شاحنة بجوانب": "fleet-sided", "شاحنة مسطحة": "fleet-flatbed",
+        "شاحنة حاوية": "fleet-container", "شاحنة بمقطورة مفتوحة": "fleet-flatbed-trailer",
+        "شاحنة قلاب عادية": "fleet-dump", "شاحنة قلاب شاكمان": "fleet-dump-shacman",
+        "شاحنة مبردة صغيرة": "fleet-refrigerated-small", "شاحنة مبردة متوسطة": "fleet-refrigerated-medium",
+        "شاحنة مبردة كبيرة سيمي": "fleet-refrigerated-large", "صهريج ماء": "fleet-water-tanker",
+        "صهريج وقود": "fleet-fuel-tanker", "شاحنة شفط المجاري": "fleet-sewer",
+        "شاحنة سحب خفيفة": "fleet-tow-light", "شاحنة سحب متوسطة": "fleet-tow-medium",
+        "ناقلة سيارات": "fleet-car-carrier", "شاحنة مضخة خرسانة": "fleet-concrete-pump",
+        "رافعة شوكية": "fleet-forklift", "ناقل معدات": "fleet-equipment",
+      };
+      if (FLEET_IMG[wanted]) vehicleImage = { src: "assets/" + FLEET_IMG[wanted] + ".webp", own: false };
     }
   }
   const name = drv
@@ -869,7 +907,8 @@ function buildDriverAccountPayload(local, intl, driverId) {
       status: drv ? (drv.status || "") : "pending",
       wilaya: (drv && drv.wilaya) || (reg && reg.wilaya) || "",
       commune: (drv && drv.commune) || (reg && reg.commune) || "",
-      vehicle_type: (drv && drv.vehicle_type) || (reg && reg.vehicle_type) || "",
+      vehicle_type: vehicleType,
+      vehicle_image: vehicleImage,
       referral_code: (drv && drv.referral_code) || (reg && reg.own_referral_code) || "",
       year_end_offer: !!((drv && drv.year_end_offer) || (reg && reg.year_end_offer)),
       created_at: (drv && drv.created_at) || (reg && reg.created_at) || "",
