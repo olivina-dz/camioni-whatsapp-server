@@ -7460,15 +7460,15 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
 #camAssistantBtn{border:0;border-radius:999px;background:#f26522;color:#fff;padding:13px 18px;font:inherit;font-weight:900;box-shadow:0 10px 28px rgba(12,33,64,.28);cursor:pointer;display:flex;gap:9px;align-items:center}
 #camAssistantBtn .dot{width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:camPulse 1.8s infinite}
 @keyframes camPulse{70%{box-shadow:0 0 0 10px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
-#camAssistantPanel{width:min(390px,calc(100vw - 24px));height:min(620px,calc(100dvh - 96px));background:#fff;border:1px solid #dbe3ee;border-radius:24px;box-shadow:0 24px 70px rgba(12,33,64,.30);overflow:hidden;display:none;flex-direction:column}
+#camAssistantPanel{width:min(310px,calc(100vw - 24px));height:min(390px,calc(100dvh - 96px));background:#fff;border:1px solid #dbe3ee;border-radius:24px;box-shadow:0 24px 70px rgba(12,33,64,.30);overflow:hidden;display:none;flex-direction:column}
 #camAssistant.open #camAssistantPanel{display:flex}
 #camAssistant.open #camAssistantBtn{display:none}
-.cam-head{background:#0c2140;color:#fff;padding:16px;display:flex;align-items:center;gap:12px}
-.cam-logo{width:46px;height:46px;border-radius:14px;background:#f26522;display:grid;place-items:center;font-size:24px;font-weight:900}
-.cam-head h3{margin:0;font-size:18px}.cam-head p{margin:2px 0 0;color:#cbd8ea;font-size:13px}
+.cam-head{background:#0c2140;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:12px}
+.cam-logo{width:34px;height:34px;border-radius:14px;background:#f26522;display:grid;place-items:center;font-size:18px;font-weight:900}
+.cam-head h3{margin:0;font-size:15px}.cam-head p{margin:1px 0 0;color:#cbd8ea;font-size:11px}
 .cam-close{margin-inline-start:auto;border:0;background:rgba(255,255,255,.14);color:#fff;width:38px;height:38px;border-radius:50%;font-size:22px;cursor:pointer}
-#camMessages{flex:1;overflow:auto;padding:16px;background:#f6f8fb;display:flex;flex-direction:column;gap:10px}
-.cam-msg{max-width:88%;padding:11px 13px;border-radius:17px;line-height:1.75;font-size:15px;white-space:pre-line}
+#camMessages{flex:1;overflow:auto;padding:10px;background:#f6f8fb;display:flex;flex-direction:column;gap:10px}
+.cam-msg{max-width:90%;padding:8px 10px;border-radius:17px;line-height:1.75;font-size:13px;white-space:pre-line}
 .cam-bot{align-self:flex-start;background:#fff;border:1px solid #e1e8f2;color:#16283f;border-bottom-right-radius:5px}
 .cam-user{align-self:flex-end;background:#f26522;color:#fff;border-bottom-left-radius:5px}
 .cam-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
@@ -7485,17 +7485,15 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
 .cam-voice button{flex:1;border:0;border-radius:13px;padding:11px;font:inherit;font-weight:900;cursor:pointer}
 #camTalk{background:#128c46;color:#fff}#camEnd{background:#fee2e2;color:#991b1b}
 #camStatus{min-height:20px;margin-top:7px;color:#64748b;font-size:12px;text-align:center}
-@media(max-width:640px){#camAssistant{left:12px;bottom:12px}#camAssistantPanel{height:min(610px,calc(100dvh - 24px))}}
+@media(max-width:640px){#camAssistant{left:10px;bottom:10px}#camAssistantPanel{width:min(285px,calc(100vw - 20px));height:min(360px,calc(100dvh - 20px))}}
 </style>
 <div id="camAssistant" aria-live="polite">
   <button id="camAssistantBtn" type="button"><span class="dot"></span>مساعد كاميوني</button>
   <section id="camAssistantPanel" aria-label="مساعد كاميوني">
     <div class="cam-head"><div class="cam-logo">ك</div><div><h3>مساعد كاميوني</h3><p>اكتب ولا اهدر معايا بالدارجة</p></div><button class="cam-close" id="camClose" type="button" aria-label="سكر المساعد">×</button></div>
     <div id="camMessages"></div>
-    <div id="camChips"></div>
     <div class="cam-controls">
       <div class="cam-row"><input id="camInput" type="text" placeholder="اكتب سؤالك هنا" autocomplete="off"><button class="cam-icon" id="camMic" type="button" aria-label="اهدر">🎙</button><button class="cam-icon" id="camSend" type="button" aria-label="ابعت">➤</button></div>
-      <div class="cam-voice"><button id="camTalk" type="button">ابدأ الكلام</button><button id="camEnd" type="button">إنهاء المكالمة</button></div>
       <div id="camStatus"></div>
     </div>
   </section>
@@ -7503,8 +7501,8 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
 <script>
 (function(){
 "use strict";
-var root=document.getElementById("camAssistant"),btn=document.getElementById("camAssistantBtn"),panel=document.getElementById("camAssistantPanel"),msgs=document.getElementById("camMessages"),input=document.getElementById("camInput"),status=document.getElementById("camStatus"),chips=document.getElementById("camChips");
-var greeted=false,recognition=null,listening=false,voiceMode=false;
+var root=document.getElementById("camAssistant"),btn=document.getElementById("camAssistantBtn"),panel=document.getElementById("camAssistantPanel"),msgs=document.getElementById("camMessages"),input=document.getElementById("camInput"),status=document.getElementById("camStatus");
+var greeted=false,recognition=null,listening=false,voiceMode=true,started=false;
 var links={site:["الموقع","https://camioni.app"],order:["اطلب نقل","https://camioni.app/#/order"],vehicles:["المركبات","https://camioni.app/#/vehicles"],how:["كيفاش تخدم","https://camioni.app/#/how"],offers:["العروض","https://camioni.app/#/offers"],faq:["الأسئلة الشائعة","https://camioni.app/#/faq"],contact:["اتصل بينا","https://camioni.app/#/contact"],account:["حسابي","https://camioni.app/#/account"],whatsapp:["واتساب","https://wa.me/213795318016"],phone:["اتصل 0795 31 80 16","tel:+213795318016"],email:["الإيميل","mailto:info@camioni.app"],facebook:["فيسبوك","https://www.facebook.com/camioniapp"],instagram:["إنستغرام","https://www.instagram.com/camioniapp"],tiktok:["تيك توك","https://www.tiktok.com/@camioniapp"],youtube:["يوتيوب","https://www.youtube.com/@%D9%83%D8%A7%D9%85%D9%8A%D9%88%D9%86%D9%8A"],telegram:["تيليغرام","https://t.me/camioniapp"],x:["إكس","https://x.com/camioniapp"]};
 function add(text,who,linkNames){
  var d=document.createElement("div");d.className="cam-msg "+(who==="user"?"cam-user":"cam-bot");d.textContent=text;
@@ -7572,14 +7570,13 @@ function openPanel(){root.classList.add("open");greet(false);setTimeout(function
 function endCall(){voiceMode=false;if(recognition&&listening)try{recognition.stop()}catch(e){}if("speechSynthesis" in window)window.speechSynthesis.cancel();status.textContent="";root.classList.remove("open")}
 btn.addEventListener("click",openPanel);
 document.getElementById("camClose").addEventListener("click",endCall);
-document.getElementById("camEnd").addEventListener("click",function(){add("إن شاء الله الطريق فارغة والحمولة عامرة والجيب عامر.","bot");speak("إن شاء الله الطريق فارغة والحمولة عامرة والجيب عامر.",endCall)});
-document.getElementById("camTalk").addEventListener("click",function(){voiceMode=true;greet(true)});
 document.getElementById("camMic").addEventListener("click",function(){voiceMode=true;listen()});
 document.getElementById("camSend").addEventListener("click",function(){send(false)});
 input.addEventListener("keydown",function(e){if(e.key==="Enter")send(false)});
-["كيفاش نسجل كسائق","واش هي الوثائق","نحتاج نطلب نقل","واش هو العرض","وين المكتب","رقم الهاتف"].forEach(function(t){var b=document.createElement("button");b.type="button";b.textContent=t;b.addEventListener("click",function(){input.value=t;send(false)});chips.appendChild(b)});
 if("speechSynthesis" in window)window.speechSynthesis.getVoices();
-setTimeout(openPanel,900);
+function autoStart(){if(started)return;started=true;openPanel();greet(true)}
+setTimeout(autoStart,700);
+["pointerdown","keydown","touchstart"].forEach(function(ev){window.addEventListener(ev,function(){if(!started||("speechSynthesis" in window&&!window.speechSynthesis.speaking&&!listening)){started=true;openPanel();greet(true)}},{once:true})});
 })();
 </script>
 
