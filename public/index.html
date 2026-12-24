@@ -7452,5 +7452,25 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
   document.getElementById('acctAdminCode').addEventListener('keydown',function(e){if(e.key==='Enter')adminLogin();});
 })();
 </script>
+
+<!-- مساعد كاميوني الصوتي ElevenLabs: يظهر مفتوحا عند دخول الموقع، صوت وكتابة -->
+<elevenlabs-convai id="camioniAssistant" agent-id="agent_3201makytgpbek6r05c3wwx08az7" variant="expanded" placement="bottom-left" dismissible="true" action-text="مساعد كاميوني" start-call-text="ابدأ المحادثة" end-call-text="إنهاء المكالمة" expand-text="افتح المحادثة" collapse-text="سكر المحادثة" listening-text="راني نسمع فيك" speaking-text="مساعد كاميوني يهدر" markdown-link-allowed-hosts="*"></elevenlabs-convai>
+<script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+<script>
+(function(){
+  var started=false;
+  function startAssistant(){
+    if(started) return;
+    var w=document.getElementById("camioniAssistant");
+    if(!w || typeof w.startConversation!=="function") return;
+    started=true;
+    try{ var p=w.startConversation(); if(p && p.catch) p.catch(function(){}); }catch(e){}
+  }
+  if(window.customElements && customElements.whenDefined){
+    customElements.whenDefined("elevenlabs-convai").then(function(){ setTimeout(startAssistant,1200); }).catch(function(){});
+  }
+  window.addEventListener("load",function(){ setTimeout(startAssistant,1800); });
+})();
+</script>
 </body>
 </html>
