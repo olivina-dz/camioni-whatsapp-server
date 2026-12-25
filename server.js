@@ -82,6 +82,17 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+// Optional image resizer for lightweight document thumbnails (dashboard
+// previews). The server must keep working without it: previews then fall
+// back to the original file.
+let sharp = null;
+try {
+  sharp = require("sharp");
+  sharp.cache(false); // 256MB machine: never cache decoded images
+  sharp.concurrency(1);
+} catch { sharp = null; }
+let thumbRunning = 0; // thumbnail generations in flight (module-wide cap)
+const thumbQueue = [];
 
 // ---- tiny .env loader (KEY=VALUE lines, # comments) ----
 try {
@@ -656,7 +667,7 @@ function requiredPermission(adminPath, method) {
   if (p === "/login" || p === "/me" || p === "/permissions" || p === "/logout") return null;
   if (p.startsWith("/users")) return "manage_settings";
   if (p.startsWith("/drivers") || p.startsWith("/import-drivers") || p.startsWith("/registrations") || p.startsWith("/import-registrations") || p.startsWith("/last-import")) return "manage_drivers";
-  if (p.startsWith("/documents") || p.startsWith("/doc-file") || p.startsWith("/photo") || p.startsWith("/read-expiry") || p.startsWith("/document-reminders") || p.startsWith("/scan-document-reminders")) return "review_documents";
+  if (p.startsWith("/documents") || p.startsWith("/doc-file") || p.startsWith("/doc-thumb") || p.startsWith("/photo") || p.startsWith("/read-expiry") || p.startsWith("/document-reminders") || p.startsWith("/scan-document-reminders")) return "review_documents";
   if (p.startsWith("/customers") || p.startsWith("/tickets")) return "manage_customers";
   if (p.startsWith("/orders")) return "manage_orders";
   if (p.startsWith("/payments") || p.startsWith("/commission-requests") || p.startsWith("/scan-commission") || p.startsWith("/referral-rewards")) return "manage_finance";
@@ -2625,6 +2636,80 @@ const server = http.createServer(async (req, res) => {
     return null;
   }
 
+  // Lightweight preview of a document image: resized JPEG (default 800px
+  // wide, ~50-100KB instead of the 3MB+ phone photo), cached on the volume
+  // keyed by document id + source mtime/size, so each thumbnail is generated
+  // once. The original stays untouched and is served by /doc-file on click.
+  // At most 2 generations run at once (256MB machine).
+  function thumbSlot(fn) {
+    return new Promise((resolve, reject) => {
+      const run = () => {
+        thumbRunning++;
+        fn().then(resolve, reject).finally(() => {
+          thumbRunning--;
+          const next = thumbQueue.shift();
+          if (next) next();
+        });
+      };
+      if (thumbRunning < 2) run(); else thumbQueue.push(run);
+    });
+  }
+  async function sendDocThumb(req, res, doc, origin, width) {
+    const resolved = doc ? adminDocFilePath(doc) : null;
+    if (!resolved || !fs.existsSync(resolved.filePath)) {
+      return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
+    }
+    const mime = resolved.mime || doc.mime_type || "";
+    const stat = fs.statSync(resolved.filePath);
+    const etag = `"thumb-${doc.id}-${width}-${Math.round(stat.mtimeMs)}-${stat.size}"`;
+    const headers = {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "private, max-age=86400",
+      ETag: etag,
+    };
+    if (origin) headers["Access-Control-Allow-Origin"] = origin;
+    if (req.headers["if-none-match"] === etag) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+    const sendOriginal = () => {
+      const data = fs.readFileSync(resolved.filePath);
+      res.writeHead(200, { ...headers, "Content-Type": mime || "application/octet-stream", "Content-Length": data.length });
+      return res.end(data);
+    };
+    if (!sharp || !mime.startsWith("image/") || mime === "image/gif" || stat.size < 120 * 1024) {
+      return sendOriginal();
+    }
+    const thumbDir = path.join(UPLOADS_DIR, "thumbs");
+    const thumbPath = path.join(thumbDir, `doc-${doc.id}-w${width}-${Math.round(stat.mtimeMs)}-${stat.size}.jpg`);
+    try {
+      let data;
+      if (fs.existsSync(thumbPath)) {
+        data = fs.readFileSync(thumbPath);
+      } else {
+        data = await thumbSlot(async () => {
+          if (fs.existsSync(thumbPath)) return fs.readFileSync(thumbPath);
+          const buf = await sharp(resolved.filePath)
+            .rotate()
+            .resize({ width, withoutEnlargement: true })
+            .jpeg({ quality: 72, mozjpeg: true })
+            .toBuffer();
+          try {
+            fs.mkdirSync(thumbDir, { recursive: true });
+            const tmp = thumbPath + ".tmp-" + process.pid;
+            fs.writeFileSync(tmp, buf);
+            fs.renameSync(tmp, thumbPath);
+          } catch { /* cache write is best-effort */ }
+          return buf;
+        });
+      }
+      res.writeHead(200, { ...headers, "Content-Length": data.length });
+      return res.end(data);
+    } catch {
+      return sendOriginal();
+    }
+  }
+
   function readJsonBodyLarge(req, maxBytes) {
     return new Promise((resolve, reject) => {
       let raw = "";
@@ -3372,15 +3457,30 @@ const server = http.createServer(async (req, res) => {
       if (!resolved || !fs.existsSync(resolved.filePath)) {
         return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
       }
-      const data = fs.readFileSync(resolved.filePath);
+      const stat = fs.statSync(resolved.filePath);
+      const etag = `"doc-${doc.id}-${Math.round(stat.mtimeMs)}-${stat.size}"`;
       const headers = {
         "Content-Type": resolved.mime || doc.mime_type || "application/octet-stream",
         "Content-Disposition": `inline; filename="${encodeURIComponent(doc.file_name || "document")}"`,
-        "Content-Length": data.length,
+        "Cache-Control": "private, max-age=3600",
+        ETag: etag,
       };
       if (origin) headers["Access-Control-Allow-Origin"] = origin;
+      if (req.headers["if-none-match"] === etag) {
+        res.writeHead(304, headers);
+        return res.end();
+      }
+      const data = fs.readFileSync(resolved.filePath);
+      headers["Content-Length"] = data.length;
       res.writeHead(200, headers);
       return res.end(data);
+    }
+
+    const docThumbMatch = adminPath.match(/^\/doc-thumb\/(\d+)$/);
+    if (req.method === "GET" && docThumbMatch) {
+      const doc = db.documents.find((d) => d.id === Number(docThumbMatch[1]));
+      const w = Math.min(1200, Math.max(100, Number(url.searchParams.get("w")) || 800));
+      return sendDocThumb(req, res, doc, origin, w);
     }
 
     const photoMatch = adminPath.match(/^\/photo\/(\d+)$/);
@@ -3389,6 +3489,10 @@ const server = http.createServer(async (req, res) => {
       const photo = db.documents.find(
         (d) => d.driver_id === driverId && d.doc_type === "personal_photo"
       );
+      if (photo && url.searchParams.get("w")) {
+        const w = Math.min(400, Math.max(80, Number(url.searchParams.get("w")) || 160));
+        return sendDocThumb(req, res, photo, origin, w);
+      }
       const resolved = photo ? adminDocFilePath(photo) : null;
       if (!resolved || !fs.existsSync(resolved.filePath)) {
         return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
