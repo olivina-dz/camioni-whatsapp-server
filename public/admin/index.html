@@ -1231,12 +1231,15 @@ function photoHtml(driver) {
   return '<div class="photo" id="photo-' + driver.id + '"><span>👤</span></div>';
 }
 async function loadPhoto(driverId) {
-  try {
-    const blob = await apiBlob("/api/admin/photo/" + driverId);
-    const url = URL.createObjectURL(blob);
-    const el = document.getElementById("photo-" + driverId);
-    if (el) el.innerHTML = '<img src="' + url + '" alt="صورة السائق">';
-  } catch (e) { /* 404 → keep placeholder */ }
+  const el0 = document.getElementById("photo-" + driverId);
+  lazyLoad(el0, async () => {
+    try {
+      const blob = await apiBlob("/api/admin/photo/" + driverId + "?w=160");
+      const url = URL.createObjectURL(blob);
+      const el = document.getElementById("photo-" + driverId);
+      if (el) el.innerHTML = '<img src="' + url + '" alt="صورة السائق" loading="lazy" decoding="async">';
+    } catch (e) { /* 404 → keep placeholder */ }
+  });
 }
 let approvedOnly = false;
 let noDocsOnly = false;
@@ -1427,7 +1430,7 @@ function renderDocs() {
   document.querySelectorAll(".doc-card").forEach(card => {
     const id = +card.dataset.doc;
     const doc = cache.documents.find(d => d.id === id);
-    if (doc) loadDocFile(doc, card);
+    if (doc) lazyLoad(card, () => loadDocFile(doc, card));
   });
   bindDocButtons();
 }
@@ -1461,24 +1464,131 @@ function docCardHtml(doc) {
       (doc.status !== "rejected" || expired ? '<button class="btn-danger btn-small reject-btn" data-doc="' + doc.id + '">رفض</button>' : "") +
     "</div></div>";
 }
-async function loadDocFile(doc, card) {
-  const viewer = card ? card.querySelector("#viewer-" + doc.id) : document.getElementById("viewer-" + doc.id);
-  if (!viewer) return;
+/* Lightweight previews (owner report 2026-12-25: documents did not show,
+   platform very heavy — each phone photo is 3MB+). Cards load a resized
+   ~800px thumbnail from /api/admin/doc-thumb only when scrolled into view;
+   the full original loads on click or when zooming past 100%. */
+function lazyLoad(el, fn) {
+  if (!el || !("IntersectionObserver" in window)) { fn(); return; }
+  const io = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) { io.disconnect(); fn(); }
+  }, { rootMargin: "500px" });
+  io.observe(el);
+}
+const thumbUrlCache = {}; // doc id -> blob URL, survives re-renders
+function docIsImage(doc) {
+  const mime = doc.mime_type || "";
+  return mime.indexOf("image/") === 0 || /\.(jpe?g|png|webp)$/i.test(doc.file_name || "");
+}
+async function loadFullDocImage(img, doc) {
+  if (!img || img.dataset.full === "1" || img.dataset.full === "loading") return;
+  img.dataset.full = "loading";
   try {
     const blob = await apiBlob("/api/admin/doc-file/" + doc.id);
-    const url = URL.createObjectURL(blob);
-    const mime = blob.type || doc.mime_type || "";
-    if (mime === "application/pdf" || (doc.file_name || "").toLowerCase().endsWith(".pdf")) {
-      viewer.innerHTML = '<embed src="' + url + '" type="application/pdf">';
-    } else if (mime.indexOf("image/") === 0) {
+    img.src = URL.createObjectURL(blob);
+    img.dataset.full = "1";
+    img.style.cursor = "";
+    img.title = "";
+  } catch (e) { img.dataset.full = ""; }
+}
+async function loadDocViewer(doc, viewer) {
+  if (!viewer) return;
+  try {
+    const isPdf = (doc.mime_type || "") === "application/pdf" || (doc.file_name || "").toLowerCase().endsWith(".pdf");
+    if (docIsImage(doc) && !isPdf) {
+      let url = thumbUrlCache[doc.id];
+      if (!url) {
+        const blob = await apiBlob("/api/admin/doc-thumb/" + doc.id + "?w=800");
+        url = URL.createObjectURL(blob);
+        thumbUrlCache[doc.id] = url;
+      }
       const z = zoomState[doc.id] || 100;
-      viewer.innerHTML = '<img src="' + url + '" style="width:' + z + '%" alt="الوثيقة">';
+      viewer.innerHTML = '<img src="' + url + '" style="width:' + z + '%;cursor:zoom-in" title="اضغط لعرض الصورة الأصلية كاملة" alt="الوثيقة" loading="lazy" decoding="async">';
+      const img = viewer.querySelector("img");
+      if (img) img.addEventListener("click", () => loadFullDocImage(img, doc));
     } else {
-      viewer.innerHTML = '<div class="muted" style="padding:24px">لا يمكن عرض هذا النوع من الملفات — <a href="' + url + '" download="' + esc(doc.file_name || "file") + '">تنزيل الملف</a></div>';
+      const blob = await apiBlob("/api/admin/doc-file/" + doc.id);
+      const url = URL.createObjectURL(blob);
+      const mime = blob.type || doc.mime_type || "";
+      if (mime === "application/pdf" || isPdf) {
+        viewer.innerHTML = '<embed src="' + url + '" type="application/pdf">';
+      } else if (mime.indexOf("image/") === 0) {
+        const z = zoomState[doc.id] || 100;
+        viewer.innerHTML = '<img src="' + url + '" style="width:' + z + '%" alt="الوثيقة" loading="lazy" decoding="async">';
+      } else {
+        viewer.innerHTML = '<div class="muted" style="padding:24px">لا يمكن عرض هذا النوع من الملفات — <a href="' + url + '" download="' + esc(doc.file_name || "file") + '">تنزيل الملف</a></div>';
+      }
     }
   } catch (e) {
     viewer.innerHTML = '<div class="muted" style="padding:24px">تعذر تحميل الملف</div>';
   }
+}
+async function loadDocFile(doc, card) {
+  const viewer = card ? card.querySelector("#viewer-" + doc.id) : document.getElementById("viewer-" + doc.id);
+  return loadDocViewer(doc, viewer);
+}
+/* Approve/reject updates ONLY that card in place (owner report 2026-12-25:
+   after approving one document every other image disappeared and reloaded).
+   No renderDocs(), no image re-fetch: other cards and their already-loaded
+   thumbnails stay exactly as they are. */
+function updateDocCardInPlace(doc) {
+  if (!doc) return;
+  const card = document.querySelector('#docsContainer .doc-card[data-doc="' + doc.id + '"]');
+  if (!card) return;
+  const MANDATORY = ["licence", "grey_card", "insurance", "technical_inspection"];
+  const group = card.closest(".doc-driver");
+  if (doc.status === "approved") {
+    if (MANDATORY.includes(doc.doc_type)) {
+      // Same compact marker renderDocs shows for an approved mandatory doc.
+      const marker = document.createElement("div");
+      marker.className = "doc-card";
+      marker.style.cssText = "display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:140px;text-align:center";
+      marker.innerHTML = "<h5>" + esc(DOC_LABELS[doc.doc_type] || doc.doc_type) + '</h5><div style="color:#0f7a4d;font-weight:700">معتمدة ✓</div>' +
+        (doc.holder_name ? '<div class="muted">' + esc(doc.holder_name) + (doc.expires_at ? " — حتى " + esc(String(doc.expires_at).slice(0, 10)) : "") + "</div>" : "") +
+        '<div class="muted">في «ملفات السائقين»</div>';
+      card.replaceWith(marker);
+    } else {
+      card.remove(); // approved optional docs leave the review queue
+    }
+  } else {
+    card.className = "doc-card st-" + doc.status;
+    const st = card.querySelector(".doc-status");
+    if (st) { st.className = "doc-status " + doc.status; st.textContent = "(" + (DOC_STATUS_LABELS[doc.status] || doc.status) + ")"; }
+    const exp = doc.expires_at ? String(doc.expires_at).slice(0, 10) : "";
+    const expired = !!(exp && exp < new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" }));
+    const rejectBtn = card.querySelector(".reject-btn");
+    if (rejectBtn && doc.status === "rejected" && !expired) rejectBtn.remove();
+    if (doc.note && !card.querySelector(".doc-note")) {
+      const note = document.createElement("div");
+      note.className = "meta doc-note";
+      note.textContent = "ملاحظة: " + doc.note;
+      const viewer = card.querySelector(".doc-viewer");
+      if (viewer) card.insertBefore(note, viewer);
+    }
+  }
+  if (!group) return;
+  // Refresh only this driver's header counts from the cache.
+  const gdocs = (cache.documents || []).filter(d => String(d.driver_id) === String(doc.driver_id));
+  const byType = {};
+  gdocs.forEach(d => { (byType[d.doc_type] = byType[d.doc_type] || []).push(d); });
+  const todayDz = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
+  const mandatoryApproved = MANDATORY.filter(t => (byType[t] || []).some(d => d.status === "approved" && !(d.expires_at && String(d.expires_at).slice(0, 10) < todayDz))).length;
+  const mandatoryReceived = MANDATORY.filter(t => (byType[t] || []).length > 0).length;
+  const missing = MANDATORY.filter(t => !(byType[t] || []).length).map(t => DOC_LABELS[t] || t);
+  const pending = gdocs.filter(d => d.status === "pending").length;
+  group.querySelectorAll(".muted").forEach(el => {
+    if (el.textContent.indexOf("الوثائق الإلزامية:") === 0) {
+      el.textContent = "الوثائق الإلزامية: " + mandatoryApproved + "/4 معتمدة · " + mandatoryReceived + "/4 وصلت" +
+        (missing.length ? " · الناقص: " + missing.join("، ") : " · الملف كامل") + " · بانتظار المراجعة: " + pending;
+    }
+  });
+  // Driver finished (nothing pending, no unresolved name mismatch without
+  // توكيل): his group leaves the queue, other drivers untouched.
+  const licence = gdocs.find(d => d.doc_type === "licence" && d.holder_name);
+  const licenceName = licence ? licence.holder_name.trim() : "";
+  const mismatch = licenceName ? gdocs.filter(d => d.doc_type !== "licence" && d.holder_name && d.holder_name.trim() && !namesMatch(d.holder_name.trim(), licenceName)) : [];
+  const hasApprovedPoa = gdocs.some(d => d.doc_type === "power_of_attorney" && d.status === "approved");
+  if (!pending && !(mismatch.length && !hasApprovedPoa) && mandatoryApproved === 4) group.remove();
 }
 function applyZoom(docId) {
   const z = zoomState[docId] || 100;
@@ -1489,7 +1599,10 @@ function applyZoom(docId) {
   const reset = card.querySelector(".zoom-reset");
   if (reset) reset.style.display = z === 100 ? "none" : "";
   const img = card.querySelector(".doc-viewer img");
-  if (img) img.style.width = z + "%";
+  if (img) {
+    img.style.width = z + "%";
+    if (z > 100) { const doc = cache.documents.find(d => d.id === docId); if (doc) loadFullDocImage(img, doc); }
+  }
 }
 function bindDocButtons() {
   document.querySelectorAll(".zoom-in").forEach(b => b.addEventListener("click", () => {
@@ -1539,7 +1652,7 @@ function bindDocButtons() {
       const doc = cache.documents.find(d => d.id === id);
       if (doc) doc.status = "approved";
       toast("تم اعتماد الوثيقة", true);
-      renderDocs();
+      updateDocCardInPlace(doc);
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
   document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", async () => {
@@ -1553,7 +1666,7 @@ function bindDocButtons() {
       const doc = cache.documents.find(d => d.id === id);
       if (doc) { doc.status = "rejected"; doc.note = note; }
       toast("تم رفض الوثيقة", true);
-      renderDocs();
+      updateDocCardInPlace(doc);
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
 }
@@ -2900,7 +3013,7 @@ function renderDocs() {
   document.querySelectorAll(".doc-card").forEach(card => {
     const id = +card.dataset.doc;
     const doc = cache.documents.find(d => d.id === id);
-    if (doc) loadDocFile(doc, card);
+    if (doc) lazyLoad(card, () => loadDocFile(doc, card));
   });
   bindDocButtons();
 }
@@ -2998,7 +3111,7 @@ function bindDocButtons() {
       const doc = cache.documents.find(d => d.id === id);
       if (doc) doc.status = "approved";
       toast("تم اعتماد الوثيقة وحفظها في ملف السائق", true);
-      renderDocs();
+      updateDocCardInPlace(doc);
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   }));
   document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", () => { const cardR = b.closest(".doc-card"); const vinR = cardR ? cardR.querySelector(".vin-input") : null; const plateR = cardR ? cardR.querySelector(".plate-input") : null; openRejectDialog(+b.dataset.doc, vinR ? vinR.value : undefined, plateR ? plateR.value : undefined); }));
@@ -3050,22 +3163,7 @@ function dfFileCardHtml(doc) {
 }
 async function dfLoadFile(doc, card) {
   const viewer = card ? card.querySelector(".doc-viewer") : null;
-  if (!viewer) return;
-  try {
-    const blob = await apiBlob("/api/admin/doc-file/" + doc.id);
-    const url = URL.createObjectURL(blob);
-    const mime = blob.type || doc.mime_type || "";
-    if (mime === "application/pdf" || (doc.file_name || "").toLowerCase().endsWith(".pdf")) {
-      viewer.innerHTML = '<embed src="' + url + '" type="application/pdf">';
-    } else if (mime.indexOf("image/") === 0) {
-      const z = zoomState[doc.id] || 100;
-      viewer.innerHTML = '<img src="' + url + '" style="width:' + z + '%" alt="الوثيقة">';
-    } else {
-      viewer.innerHTML = '<div class="muted" style="padding:24px">لا يمكن عرض هذا النوع من الملفات — <a href="' + url + '" download="' + esc(doc.file_name || "file") + '">تنزيل الملف</a></div>';
-    }
-  } catch (e) {
-    viewer.innerHTML = '<div class="muted" style="padding:24px">تعذر تحميل الملف</div>';
-  }
+  return loadDocViewer(doc, viewer);
 }
 function dfApplyZoom(docId) {
   const z = zoomState[docId] || 100;
@@ -3076,7 +3174,10 @@ function dfApplyZoom(docId) {
   const reset = card.querySelector(".df-zoom-reset");
   if (reset) reset.style.display = z === 100 ? "none" : "";
   const img = card.querySelector(".doc-viewer img");
-  if (img) img.style.width = z + "%";
+  if (img) {
+    img.style.width = z + "%";
+    if (z > 100) { const doc = cache.documents.find(d => d.id === docId); if (doc) loadFullDocImage(img, doc); }
+  }
 }
 function renderDriverFiles() {
   const docs = cache.documents || [];
@@ -3122,7 +3223,7 @@ function renderDriverFiles() {
     document.querySelectorAll("#sec-driverfiles .doc-card").forEach(card => {
       const id = +card.dataset.doc;
       const doc = cache.documents.find(d => d.id === id);
-      if (doc) dfLoadFile(doc, card);
+      if (doc) lazyLoad(card, () => dfLoadFile(doc, card));
     });
     bindDriverFileButtons();
     const back = $("#dfBack");
@@ -3150,10 +3251,12 @@ function renderDriverFiles() {
     if (!photo) return;
     const el = document.querySelector('#sec-driverfiles .df-file-photo[data-photo-driver="' + g.driverId + '"]');
     if (!el) return;
-    apiBlob("/api/admin/doc-file/" + photo.id).then(blob => {
-      const url = URL.createObjectURL(blob);
-      el.innerHTML = '<img src="' + url + '" alt="">';
-    }).catch(() => {});
+    lazyLoad(el, () => {
+      apiBlob("/api/admin/doc-thumb/" + photo.id + "?w=160").then(blob => {
+        const url = URL.createObjectURL(blob);
+        el.innerHTML = '<img src="' + url + '" alt="" loading="lazy" decoding="async">';
+      }).catch(() => {});
+    });
   });
 }
 function bindDriverFileButtons() {
@@ -3971,7 +4074,7 @@ function bindOnce() {
       $("#rejectModal").classList.add("hidden");
       if (r.whatsapp_sent === false) toast("تم رفض الوثيقة، لكن تعذّر إرسال واتساب للسائق" + (r.whatsapp_error ? ": " + r.whatsapp_error : ""));
       else toast("تم رفض الوثيقة وإشعار السائق على واتساب", true);
-      renderDocs();
+      updateDocCardInPlace(doc);
     } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
   });
   const rac = $("#raCreate");
