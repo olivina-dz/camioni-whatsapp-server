@@ -2259,7 +2259,7 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
           <div class="form-note">كل الحقول المعلّمة بـ <b>*</b> ضرورية حتى نعطيك سعراً دقيقاً. طلبك يُسجَّل مباشرة داخل المنصة عند التأكيد في آخر مرحلة — بدون واتساب.</div>
 
           <div class="wstep active" data-step="1">
-            <h3 class="wstep-title">نوع الشحنة</h3>
+            <h3 class="wstep-title">نوع الشحنة *</h3>
             <p class="wstep-hint">اختر نوع البضاعة المناسبة لطلبك</p>
             <div class="field" id="f-cat">
               <div class="cat-grid" id="catGrid">
@@ -2282,9 +2282,9 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
             </div>
             <div class="cat-veh" id="catVeh" style="display:none">
               <div class="field" id="f-weight1">
-                <label for="oWeight1">وزن الحمولة بالطن (اختياري)</label>
+                <label for="oWeight1">وزن الحمولة بالطن *</label>
                 <input type="text" id="oWeight1" inputmode="decimal" placeholder="مثال: 7 طن" />
-                <p class="stepper-note">اختياري: اكتب الوزن وسنقترح لك الشاحنة المناسبة له، أو اتركه فارغاً واختر الشاحنة بنفسك من القائمة أدناه.</p>
+                <p class="stepper-note">اكتب الوزن وسنقترح لك الشاحنة المناسبة له. تقدر تبدل المركبة اذا حبيت.</p>
               </div>
               <p class="veh-suggest" id="vehSuggest1" style="display:none">المركبة المقترحة حسب الوزن: <b id="vehSuggestName1"></b> — يمكنك تغيير الاختيار من القائمة أدناه.</p>
               <p class="cat-veh-title">أنواع الشاحنات المناسبة لهذا النوع</p>
@@ -2305,9 +2305,9 @@ html[data-theme="dark"] .lp-sum dd{color:#f2f6fc}
             <h3 class="wstep-title">الشاحنة</h3>
             <p class="wstep-hint">اختر نوع الشاحنة المناسبة لشحنتك</p>
             <div class="field" id="f-weight">
-              <label for="oWeight">وزن الحمولة بالطن (اختياري)</label>
+              <label for="oWeight">وزن الحمولة بالطن *</label>
               <input type="text" id="oWeight" name="weight" inputmode="decimal" placeholder="مثال: 7 طن" />
-              <p class="stepper-note">اختياري: اكتب الوزن وسنقترح لك الشاحنة المناسبة له، أو اتركه فارغاً واختر الشاحنة بنفسك من القائمة أدناه.</p>
+              <p class="stepper-note">اكتب الوزن وسنقترح لك الشاحنة المناسبة له. تقدر تبدل المركبة اذا حبيت.</p>
               <span class="err">اذكر وزن الحمولة حتى نقترح لك المركبة المناسبة.</span>
             </div>
             <p class="veh-suggest" id="vehSuggest" style="display:none">المركبة المقترحة حسب الوزن: <b id="vehSuggestName"></b> — يمكنك تغيير الاختيار من القائمة أدناه.</p>
@@ -3692,7 +3692,7 @@ var FR={
 "سجل كسائق":"S'inscrire comme chauffeur",
 "راسلنا واتساب — 0795 31 80 16":"Écrivez-nous sur WhatsApp — 0795 31 80 16",
 "الدعم":"Assistance",
-"نوع الشحنة":"Type de cargaison","الشاحنة":"Le camion","المسار":"Itinéraire","البضاعة":"Marchandise","الجدول":"Calendrier","الاتصال":"Contact","التحقق":"Vérification",
+"نوع الشحنة *":"Type de cargaison *","نوع الشحنة":"Type de cargaison","الشاحنة":"Le camion","المسار":"Itinéraire","البضاعة":"Marchandise","الجدول":"Calendrier","الاتصال":"Contact","التحقق":"Vérification",
 "اختر نوع البضاعة المناسب لطلبك":"Choisissez le type de marchandise adapté à votre demande",
 "اختر المركبة المناسبة لحمولتك":"Choisissez le véhicule adapté à votre charge",
 "حدّد مكان الاستلام والتسليم":"Précisez les lieux d'enlèvement et de livraison",
@@ -4290,7 +4290,7 @@ window.CAMIONI_I18N.en={
 "سجل كسائق":"Register as a driver",
 "راسلنا واتساب — 0795 31 80 16":"Message us on WhatsApp — 0795 31 80 16",
 "الدعم":"Support",
-"نوع الشحنة":"Shipment type","الشاحنة":"Truck","المسار":"Route","البضاعة":"Goods","الجدول":"Schedule","الاتصال":"Contact","التحقق":"Review",
+"نوع الشحنة *":"Shipment type *","نوع الشحنة":"Shipment type","الشاحنة":"Truck","المسار":"Route","البضاعة":"Goods","الجدول":"Schedule","الاتصال":"Contact","التحقق":"Review",
 "اختر نوع البضاعة المناسب لطلبك":"Choose the type of goods that fits your request",
 "اختر المركبة المناسبة لحمولتك":"Choose the vehicle that fits your load",
 "حدّد مكان الاستلام والتسليم":"Specify the pickup and delivery locations",
@@ -4670,11 +4670,11 @@ function setInv(fid,bad){var f=document.getElementById(fid);if(f)f.classList.tog
 function goodsTwoWords(){var t=val("oGoods"); if(!t)return false; return t.split(/\s+/).filter(function(w){return w.length>0;}).length>=2;}
 function validateStep(n){
   var ok=true;
-  if(n===1){ok=setInv("f-cat",!val("oCat"));}
+  if(n===1){ok=setInv("f-cat",!val("oCat")); ok=setInv("f-weight1",!val("oWeight1"))&&ok;}
   else if(n===2){
     /* وزن الحمولة اختياري تماماً: لا يُطلب أبداً ولا يمنع الانتقال — إن كتبه العميل اقترحنا
        له المركبة المناسبة، وإن تركه فارغاً اختار المركبة بنفسه، وكلا الحالين صحيح */
-    setInv("f-weight",false);
+    ok=setInv("f-weight",!val("oWeight"))&&ok;
     /* اختيار المركبة وحده يكفي: إن كانت بطاقة مركبة محدّدة في أيٍّ من القائمتين
        (قائمة الخطوة الأولى أو قائمة خطوة الشاحنة) ولم تصل قيمتها إلى الحقل المخفي
        لأي سبب، نعتمد البطاقة المحدّدة نفسها حتى لا يُرفض انتقالٌ قام فيه العميل بالاختيار فعلاً */
@@ -5023,7 +5023,7 @@ function refreshVehLists(){
 var oWeightEl=document.getElementById("oWeight");
 if(oWeightEl)oWeightEl.addEventListener("input",function(){
   var w1=document.getElementById("oWeight1"); if(w1)w1.value=oWeightEl.value;
-  if(weightKg()!==null){setInv("f-weight",false); suggestVeh(); refreshVehLists();}
+  if(weightKg()!==null){setInv("f-weight",false); setInv("f-weight1",false); suggestVeh(); refreshVehLists();}
   else{hideSuggestBoxes(); vehSuggested=false; refreshVehLists();}
 });
 /* خانة الوزن في الخطوة الأولى (تظهر فور اختيار نوع الشحنة، فوق الشاحنات المناسبة):
@@ -5032,7 +5032,7 @@ var oWeight1El=document.getElementById("oWeight1");
 if(oWeight1El)oWeight1El.addEventListener("input",function(){
   if(oWeightEl)oWeightEl.value=oWeight1El.value;
   var kg1=weightKg1();
-  if(kg1!==null){setInv("f-weight",false); suggestVeh(kg1); refreshVehLists();}
+  if(kg1!==null){setInv("f-weight",false); setInv("f-weight1",false); suggestVeh(kg1); refreshVehLists();}
   else{hideSuggestBoxes(); vehSuggested=false; refreshVehLists();}
 });
 var whenGrid=document.getElementById("whenGrid");
@@ -5772,8 +5772,8 @@ goTo(1,false);
   I.fr["شاحنة مبردة نصف مقطورة كبيرة — حتى 40 طن"]="Grand camion frigorifique semi-remorque — jusqu'à 40 tonnes"; I.en["شاحنة مبردة نصف مقطورة كبيرة — حتى 40 طن"]="Large semi-trailer refrigerated truck — up to 40 tons";
   I.fr["اختر نوع الشاحنة المناسبة لشحنتك"]="Choisissez le type de camion adapté à votre cargaison"; I.en["اختر نوع الشاحنة المناسبة لشحنتك"]="Choose the type of truck that suits your shipment";
   I.fr["وزن الحمولة"]="Poids de la cargaison"; I.en["وزن الحمولة"]="Cargo weight";
-  I.fr["وزن الحمولة بالطن (اختياري)"]="Poids de la cargaison en tonnes (optionnel)"; I.en["وزن الحمولة بالطن (اختياري)"]="Cargo weight in tons (optional)";
-  I.fr["اختياري: اكتب الوزن وسنقترح لك الشاحنة المناسبة له، أو اتركه فارغاً واختر الشاحنة بنفسك من القائمة أدناه."]="Optionnel : indiquez le poids et nous vous proposerons le camion adapté, ou laissez-le vide et choisissez vous-même le camion dans la liste ci-dessous."; I.en["اختياري: اكتب الوزن وسنقترح لك الشاحنة المناسبة له، أو اتركه فارغاً واختر الشاحنة بنفسك من القائمة أدناه."]="Optional: enter the weight and we will suggest the right truck for it, or leave it empty and choose the truck yourself from the list below.";
+  I.fr["وزن الحمولة بالطن *"]="Poids de la cargaison en tonnes *"; I.en["وزن الحمولة بالطن *"]="Cargo weight in tons *";
+  I.fr["اكتب الوزن وسنقترح لك الشاحنة المناسبة له. تقدر تبدل المركبة اذا حبيت."]="Indiquez le poids et nous vous proposerons le camion adapté. Vous pouvez changer de véhicule si vous le souhaitez."; I.en["اكتب الوزن وسنقترح لك الشاحنة المناسبة له. تقدر تبدل المركبة اذا حبيت."]="Enter the weight and we will suggest the right truck for it. You can change the vehicle if you wish.";
   I.fr["اذكر وزن الحمولة حتى نقترح لك المركبة المناسبة."]="Indiquez le poids de la cargaison pour que nous vous proposions le véhicule adapté."; I.en["اذكر وزن الحمولة حتى نقترح لك المركبة المناسبة."]="Enter the cargo weight so we can suggest the right vehicle.";
   I.fr["المركبة المقترحة حسب الوزن:"]="Véhicule proposé selon le poids :"; I.en["المركبة المقترحة حسب الوزن:"]="Suggested vehicle based on weight:";
   I.fr["اكتب وزن شحنتك وسنقترح لك المركبة المناسبة لها."]="Indiquez le poids de votre cargaison et nous vous proposerons le véhicule adapté."; I.en["اكتب وزن شحنتك وسنقترح لك المركبة المناسبة لها."]="Enter your shipment weight and we will suggest the right vehicle for it.";
