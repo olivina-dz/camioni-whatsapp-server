@@ -675,7 +675,7 @@ function requiredPermission(adminPath, method) {
   if (p.startsWith("/calc-earnings")) return "view_analytics";
   if (p.startsWith("/vehicles") || p.startsWith("/oil-reminders") || p.startsWith("/scan-oil-reminders") || p.startsWith("/oil-changed-today") || p.startsWith("/oil-reply")) return "manage_fleet";
   if (p.startsWith("/vehicle-types")) return "manage_vehicle_categories";
-  if (p.startsWith("/offers") || p.startsWith("/offer-image") || p.startsWith("/broadcasts")) return "manage_offers";
+  if (p.startsWith("/offers") || p.startsWith("/offer-image") || p.startsWith("/popup-offers") || p.startsWith("/popup-offer-image") || p.startsWith("/broadcasts")) return "manage_offers";
   if (p.startsWith("/road-alerts") || p.startsWith("/scan-road-alerts") || p.startsWith("/scan-weather")) return "manage_safety";
   if (p.startsWith("/overview") || p.startsWith("/reports") || p.startsWith("/ratings") || p.startsWith("/rating-requests") || p.startsWith("/notifications")) return "view_analytics";
   if (p.startsWith("/worklogs")) return "activity_logs";
@@ -2133,7 +2133,7 @@ const server = http.createServer(async (req, res) => {
   function ensureAdminCollections(db) {
     if (!db || typeof db !== "object") return db;
     const hadVehicleTypes = Array.isArray(db.vehicle_types);
-    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive", "commission_requests", "admin_users", "admin_sessions"];
+    const arrs = ["drivers", "documents", "notifications", "road_alerts", "wilaya_settings", "orders", "customers", "payments", "ratings", "tickets", "vehicles", "vehicle_types", "offers", "popup_offers", "broadcasts", "worklogs", "document_reminders", "oil_reminders", "rating_requests", "referral_rewards", "deleted_archive", "commission_requests", "admin_users", "admin_sessions"];
     for (const k of arrs) if (!Array.isArray(db[k])) db[k] = [];
     if (!db.calc_settings || typeof db.calc_settings !== "object") {
       db.calc_settings = { price_diesel_dzd: 31, price_petrol_dzd: 47, price_lpg_dzd: 12, price_electric_dzd: 5, consumption_diesel: 14, consumption_petrol: 9, consumption_lpg: 11, consumption_electric: 20, daily_wage_dzd: 3000, commission_percent: 4 };
@@ -2149,7 +2149,7 @@ const server = http.createServer(async (req, res) => {
     if (typeof db.app_settings.commission_baridimob !== "string") db.app_settings.commission_baridimob = "";
     if (typeof db.app_settings.commission_ccp !== "string") db.app_settings.commission_ccp = "";
     if (!db.next_ids || typeof db.next_ids !== "object") db.next_ids = {};
-    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", vehicle_type: "vehicle_types", offer: "offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards", admin_user: "admin_users" };
+    const collFor = { driver: "drivers", document: "documents", notification: "notifications", road_alert: "road_alerts", order: "orders", customer: "customers", payment: "payments", rating: "ratings", rating_request: "rating_requests", ticket: "tickets", vehicle: "vehicles", vehicle_type: "vehicle_types", offer: "offers", popup_offer: "popup_offers", broadcast: "broadcasts", broadcast_recipient: null, worklog: "worklogs", document_reminder: "document_reminders", oil_reminder: "oil_reminders", referral_reward: "referral_rewards", admin_user: "admin_users" };
     for (const kind of Object.keys(collFor)) {
       if (!db.next_ids[kind]) {
         const coll = collFor[kind];
@@ -2447,6 +2447,18 @@ const server = http.createServer(async (req, res) => {
   }
   function offerPublic(offer) {
     return { id: offer.id, title: offer.title, body: offer.body, is_active: !!offer.is_active, has_image: !!offer.image_file, image_url: offer.image_file ? `/api/admin/offer-image/${offer.id}` : "", created_at: offer.created_at || "" };
+  }
+  // Popup offer image (owner order 2026-12-30): a designed image shown
+  // as a closable popup on the website/app during a set window. Managed
+  // from the Offers tab; the public read endpoint exposes only the
+  // currently-live image and its window, nothing else.
+  function popupOfferPublic(p) {
+    return { id: p.id, starts_at: p.starts_at || "", ends_at: p.ends_at || "", is_active: !!p.is_active, has_image: !!p.image_file, image_url: p.image_file ? `/api/admin/popup-offer-image/${p.id}` : "", created_at: p.created_at || "", updated_at: p.updated_at || "" };
+  }
+  function popupOfferLive(db, nowMs) {
+    const live = (db.popup_offers || []).filter((p) => p && p.is_active && p.image_file && Date.parse(p.starts_at) <= nowMs && nowMs < Date.parse(p.ends_at));
+    live.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    return live[0] || null;
   }
   function vehiclePublic(db, v) {
     const d = (db.drivers || []).find((x) => x.id === v.driver_id);
@@ -4955,6 +4967,99 @@ const server = http.createServer(async (req, res) => {
       return res.end(data);
     }
 
+    // ---- popup offer image (صورة العرض المنبثقة) ----
+    function popupImageKind(data) {
+      if (!data || data.length < 12) return null;
+      if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return "image/jpeg";
+      if (data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47) return "image/png";
+      if (data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+      return null;
+    }
+    function parsePopupFields(fields, existing) {
+      const startsAt = fields.starts_at !== undefined ? String(fields.starts_at || "").trim() : (existing ? existing.starts_at : "");
+      const endsAt = fields.ends_at !== undefined ? String(fields.ends_at || "").trim() : (existing ? existing.ends_at : "");
+      const startMs = Date.parse(startsAt), endMs = Date.parse(endsAt);
+      if (!startsAt || !endsAt || Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) return null;
+      const isActive = fields.is_active === undefined
+        ? (existing ? !!existing.is_active : true)
+        : (fields.is_active === true || fields.is_active === "true" || fields.is_active === "1" || fields.is_active === 1);
+      return { starts_at: new Date(startMs).toISOString(), ends_at: new Date(endMs).toISOString(), is_active: isActive };
+    }
+    function savePopupImage(popup, file) {
+      const kind = popupImageKind(file.data);
+      if (!kind || !ALLOWED_MEDIA_MIME.includes(kind)) throw new Error("invalid_file_type");
+      if (file.data.length > MAX_MEDIA_BYTES) throw new Error("file_too_large");
+      const dir = path.join(ADMIN_DIR, "popup-offers");
+      fs.mkdirSync(dir, { recursive: true });
+      const ext = kind === "image/png" ? ".png" : kind === "image/webp" ? ".webp" : ".jpg";
+      const name = `${popup.id}-${Date.now()}${ext}`;
+      fs.writeFileSync(path.join(dir, name), file.data);
+      const old = popup.image_file;
+      popup.image_file = name;
+      popup.image_mime = kind;
+      if (old && old !== name) { try { fs.unlinkSync(path.join(dir, path.basename(old))); } catch {} }
+    }
+    async function readPopupRequest(req) {
+      const ctype = String(req.headers["content-type"] || "");
+      if (ctype.includes("multipart/form-data")) {
+        const p = await parseMultipart(req, MAX_MEDIA_BYTES + 1024 * 1024);
+        return { fields: p.fields, file: p.files.image || p.files.file || null };
+      }
+      return { fields: await readJsonBody(req), file: null };
+    }
+    if (req.method === "GET" && adminPath === "/popup-offers") {
+      return sendJson(res, 200, { ok: true, popup_offers: (db.popup_offers || []).map(popupOfferPublic).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) }, origin || "*");
+    }
+    if (req.method === "POST" && adminPath === "/popup-offers") {
+      let fields = {}, file = null;
+      try { const r = await readPopupRequest(req); fields = r.fields; file = r.file; }
+      catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+      const parsed = parsePopupFields(fields, null);
+      if (!parsed) return sendJson(res, 400, { ok: false, error: "invalid_period", message: "حدد بداية ونهاية صحيحتين لفترة الظهور." }, origin || "*");
+      if (!file) return sendJson(res, 400, { ok: false, error: "image_required", message: "ارفع صورة العرض أولاً." }, origin || "*");
+      const popup = { id: adminNextId(db, "popup_offer"), ...parsed, image_file: "", image_mime: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      try { savePopupImage(popup, file); }
+      catch (e) { return sendJson(res, 400, { ok: false, error: e.message === "file_too_large" ? "file_too_large" : "invalid_file_type", message: e.message === "file_too_large" ? "الصورة أكبر من 5 ميغابايت." : "الصيغ المقبولة JPG أو PNG أو WebP فقط." }, origin || "*"); }
+      db.popup_offers.push(popup);
+      adminDbSave();
+      return sendJson(res, 200, { ok: true, popup_offer: popupOfferPublic(popup) }, origin || "*");
+    }
+    const popupIdMatch = adminPath.match(/^\/popup-offers\/(\d+)$/);
+    if (popupIdMatch) {
+      const popup = (db.popup_offers || []).find((p) => p.id === Number(popupIdMatch[1]));
+      if (!popup) return sendJson(res, 404, { ok: false, error: "popup_offer_not_found" }, origin || "*");
+      if (req.method === "PATCH") {
+        let fields = {}, file = null;
+        try { const r = await readPopupRequest(req); fields = r.fields; file = r.file; }
+        catch (e) { return sendJson(res, 400, { ok: false, error: "bad_request" }, origin || "*"); }
+        const parsed = parsePopupFields(fields, popup);
+        if (!parsed) return sendJson(res, 400, { ok: false, error: "invalid_period", message: "حدد بداية ونهاية صحيحتين لفترة الظهور." }, origin || "*");
+        try { if (file) savePopupImage(popup, file); }
+        catch (e) { return sendJson(res, 400, { ok: false, error: e.message === "file_too_large" ? "file_too_large" : "invalid_file_type", message: e.message === "file_too_large" ? "الصورة أكبر من 5 ميغابايت." : "الصيغ المقبولة JPG أو PNG أو WebP فقط." }, origin || "*"); }
+        Object.assign(popup, parsed, { updated_at: new Date().toISOString() });
+        adminDbSave();
+        return sendJson(res, 200, { ok: true, popup_offer: popupOfferPublic(popup) }, origin || "*");
+      }
+      if (req.method === "DELETE") {
+        if (popup.image_file) { try { fs.unlinkSync(path.join(ADMIN_DIR, "popup-offers", path.basename(popup.image_file))); } catch {} }
+        db.popup_offers = db.popup_offers.filter((p) => p.id !== popup.id);
+        adminDbSave();
+        return sendJson(res, 200, { ok: true }, origin || "*");
+      }
+      return sendJson(res, 405, { ok: false, error: "method_not_allowed" }, origin || "*");
+    }
+    const popupImgMatch = adminPath.match(/^\/popup-offer-image\/(\d+)$/);
+    if (req.method === "GET" && popupImgMatch) {
+      const popup = (db.popup_offers || []).find((p) => p.id === Number(popupImgMatch[1]));
+      const p = popup && popup.image_file ? path.join(ADMIN_DIR, "popup-offers", path.basename(popup.image_file)) : null;
+      if (!p || !fs.existsSync(p)) return sendJson(res, 404, { ok: false, error: "file_not_found" }, origin || "*");
+      const data = fs.readFileSync(p);
+      const headers = { "Content-Type": popup.image_mime || "image/jpeg", "Content-Length": data.length, "Cache-Control": "no-store" };
+      if (origin) headers["Access-Control-Allow-Origin"] = origin;
+      res.writeHead(200, headers);
+      return res.end(data);
+    }
+
     // ---- trip earnings preview (used by the order detail + broadcasts) ----
     if (req.method === "POST" && adminPath === "/calc-earnings") {
       let body;
@@ -5733,6 +5838,25 @@ const server = http.createServer(async (req, res) => {
     publicOrderSends.set(phoneIntl, recentSends);
     console.log(`Public order ${order.id} created for ${phone} (${shipmentType} ${fromWilaya} -> ${toWilaya})`);
     return sendJson(res, 200, { ok: true, order: orderPublic(db, order) }, origin || "*");
+  }
+
+
+  // ---- public popup offer (read-only; website/app popup) ----
+  // Returns only the image that is enabled and inside its display
+  // window right now, or null. No other dashboard data is exposed.
+  if (req.method === "GET" && (url.pathname === "/api/popup-offer" || url.pathname === "/api/popup-offer/image")) {
+    const pdb = adminDbLoad();
+    const live = pdb ? (ensureAdminCollections(pdb), popupOfferLive(pdb, Date.now())) : null;
+    if (url.pathname === "/api/popup-offer") {
+      return sendJson(res, 200, { ok: true, popup: live ? { id: live.id, image_url: "/api/popup-offer/image", starts_at: live.starts_at, ends_at: live.ends_at } : null }, origin || "*");
+    }
+    const p = live && live.image_file ? path.join(ADMIN_DIR, "popup-offers", path.basename(live.image_file)) : null;
+    if (!p || !fs.existsSync(p)) return sendJson(res, 404, { ok: false, error: "no_active_popup" }, origin || "*");
+    const data = fs.readFileSync(p);
+    const headers = { "Content-Type": live.image_mime || "image/jpeg", "Content-Length": data.length, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+    if (origin) headers["Access-Control-Allow-Origin"] = origin;
+    res.writeHead(200, headers);
+    return res.end(data);
   }
 
   // Static sites, chosen by Host: admin.camioni.app serves the standalone
