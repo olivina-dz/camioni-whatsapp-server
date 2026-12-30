@@ -257,6 +257,15 @@ body{font-family:"Tajawal","Segoe UI",system-ui,-apple-system,Tahoma,Arial,sans-
 .modal-backdrop{position:fixed;inset:0;background:rgba(13,33,55,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
 .modal{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:24px}
 .modal h3{color:#0d2137;margin-bottom:14px}
+/* Popup offer card (Offers tab) + offer-form phone bottom fix */
+.popup-preview-backdrop{position:fixed;inset:0;background:rgba(13,33,55,.72);display:flex;align-items:center;justify-content:center;z-index:300;padding:20px}
+.popup-preview-box{position:relative;max-width:min(92vw,560px);max-height:92dvh}
+.popup-preview-box img{display:block;max-width:100%;max-height:92dvh;border-radius:16px}
+.popup-preview-close{position:absolute;top:-14px;inset-inline-end:-14px;width:40px;height:40px;border-radius:50%;border:none;background:#fff;color:#0d2137;font-size:20px;font-weight:900;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer;line-height:1}
+@media(max-width:768px){
+  .modal-backdrop.offer-form-backdrop{align-items:flex-start;overflow-y:auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
+  .modal.offer-form-modal{max-height:calc(100dvh - 120px);padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+}
 .star-btn{background:none;border:none;font-size:26px;color:#d1d5db;padding:2px 4px}
 .star-btn.on{color:#e8a13a}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
@@ -672,7 +681,17 @@ textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #d
           <button class="tab-btn" data-tab="history">سجل الإرسال</button>
           <button class="tab-btn" data-tab="calc">إعدادات الأرباح</button>
         </div>
-        <div id="offersTab-offers"><div id="offersList"></div></div>
+        <div id="offersTab-offers">
+          <div class="card" id="popupOfferCard" style="margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+              <h3 style="margin:0">صورة العرض المنبثقة</h3>
+              <button class="btn btn-small" id="addPopupOfferBtn">صورة عرض جديدة</button>
+            </div>
+            <p class="muted" style="margin:8px 0">صورة مصممة تظهر كنافذة منبثقة عند فتح الموقع أو التطبيق خلال الفترة المحددة، ويمكن إغلاقها بعلامة X.</p>
+            <div id="popupOfferList"></div>
+          </div>
+          <div id="offersList"></div>
+        </div>
         <div id="offersTab-message" class="hidden">
           <div class="card"><h3>رسالة تسويقية / إعلان للسائقين</h3>
             <div class="form-grid"><div><label>عنوان داخلي (اختياري — لا يظهر في الرسالة)</label><input id="msgTitle" placeholder="مثال: إعلان انطلاق المنصة"></div></div>
@@ -1984,7 +2003,7 @@ $("#exportBtn").addEventListener("click", async e => {
 
 /* ================= Muse-parity additions (appended) ================= */
 cache.vehicles = []; cache.orders = cache.orders || []; cache.customers = cache.customers || [];
-cache.offers = []; cache.broadcasts = []; cache.payments = []; cache.ratings = [];
+cache.offers = []; cache.popupOffers = []; cache.broadcasts = []; cache.payments = []; cache.ratings = [];
 cache.tickets = []; cache.worklogs = []; cache.docReminders = []; cache.oilReminders = [];
 cache.ratingRequests = []; cache.lastImport = null; cache.waLink = null; cache.reports = null;
 const ORDER_STATUS_META = { new: ["جديد", "#b34a00", "#fdeee2"], assigned: ["تم التعيين", "#1d5fa8", "#e3eefb"], in_progress: ["في الطريق", "#8a5a00", "#fdf3d7"], delivered: ["تم التسليم", "#0f7a4d", "#e0f4e9"], cancelled: ["ملغي", "#a02c2c", "#fbe4e4"] };
@@ -3462,6 +3481,8 @@ async function loadOffers() {
     const [o, b] = await Promise.all([api("/api/admin/offers"), api("/api/admin/broadcasts")]);
     cache.offers = o.offers || [];
     cache.broadcasts = b.broadcasts || [];
+    try { const p = await api("/api/admin/popup-offers"); cache.popupOffers = p.popup_offers || []; }
+    catch (e) { cache.popupOffers = []; }
     renderOffers();
   } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
 }
@@ -3472,6 +3493,7 @@ function renderOffers() {
     if (el) el.classList.toggle("hidden", offersTab !== t);
   });
   if (offersTab === "offers") {
+    renderPopupOffers();
     const host = $("#offersList");
     host.innerHTML = cache.offers.length ? "<ul style=\"list-style:none\">" + cache.offers.map(o =>
       '<li class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="color:#0d2137">' + esc(o.title) + "</b>" + chipHtml(o.is_active ? "مفعّل" : "موقوف", o.is_active ? "#0f7a4d" : "#64748b", o.is_active ? "#e0f4e9" : "#eef1f4") + "</div>" +
@@ -3512,10 +3534,112 @@ function renderOffers() {
     }));
   }
 }
+
+/* ===== Popup offer image (صورة العرض المنبثقة) ===== */
+let popupThumbUrls = [];
+function popupStatus(p) {
+  const now = Date.now();
+  if (!p.is_active) return ["موقوفة", "#64748b", "#eef1f4"];
+  if (now < Date.parse(p.starts_at)) return ["لم تبدأ بعد", "#b45309", "#fef3c7"];
+  if (now >= Date.parse(p.ends_at)) return ["انتهت فترتها", "#64748b", "#eef1f4"];
+  return ["فترة الظهور نشطة", "#0f7a4d", "#e0f4e9"];
+}
+function renderPopupOffers() {
+  const host = $("#popupOfferList");
+  if (!host) return;
+  popupThumbUrls.forEach(u => URL.revokeObjectURL(u));
+  popupThumbUrls = [];
+  const list = cache.popupOffers || [];
+  host.innerHTML = list.length ? list.map(p => {
+    const st = popupStatus(p);
+    return '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid #eef1f4;padding:12px 0">' +
+      '<img data-popup-thumb="' + p.id + '" alt="صورة العرض المنبثقة" style="width:120px;max-height:160px;object-fit:cover;border-radius:12px;border:1px solid #dde3e8;background:#eef1f4">' +
+      '<div style="flex:1;min-width:220px">' + chipHtml(st[0], st[1], st[2]) +
+      '<p class="muted" style="margin:8px 0">من ' + fmtDateTime(p.starts_at) + ' إلى ' + fmtDateTime(p.ends_at) + '</p>' +
+      '<div class="row"><button class="btn btn-small popup-preview-btn" data-id="' + p.id + '">معاينة النافذة</button>' +
+      '<button class="btn-ghost btn-small popup-toggle-btn" data-id="' + p.id + '">' + (p.is_active ? "إيقاف" : "تفعيل") + '</button>' +
+      '<button class="btn-ghost btn-small popup-edit-btn" data-id="' + p.id + '">تعديل</button>' +
+      '<button class="btn-danger btn-small popup-del-btn" data-id="' + p.id + '">حذف</button></div></div></div>';
+  }).join("") : '<div class="empty">لا توجد صورة عرض منبثقة بعد. ارفع صورة مصممة وحدد فترة ظهورها.</div>';
+  host.querySelectorAll("[data-popup-thumb]").forEach(img => {
+    apiBlob("/api/admin/popup-offer-image/" + img.dataset.popupThumb).then(blob => {
+      const u = URL.createObjectURL(blob); popupThumbUrls.push(u); img.src = u;
+    }).catch(() => {});
+  });
+  host.querySelectorAll(".popup-preview-btn").forEach(b => b.addEventListener("click", () => openPopupPreview(+b.dataset.id)));
+  host.querySelectorAll(".popup-toggle-btn").forEach(b => b.addEventListener("click", async () => {
+    const p = (cache.popupOffers || []).find(x => x.id === +b.dataset.id);
+    if (!p) return;
+    try {
+      await api("/api/admin/popup-offers/" + p.id, { method: "PATCH", body: JSON.stringify({ is_active: !p.is_active }) });
+      toast(p.is_active ? "تم إيقاف صورة العرض" : "تم تفعيل صورة العرض", true); loadOffers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+  host.querySelectorAll(".popup-edit-btn").forEach(b => b.addEventListener("click", () =>
+    openPopupOfferForm((cache.popupOffers || []).find(x => x.id === +b.dataset.id))));
+  host.querySelectorAll(".popup-del-btn").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("هل أنت متأكد من حذف صورة العرض المنبثقة؟")) return;
+    try { await api("/api/admin/popup-offers/" + b.dataset.id, { method: "DELETE" }); toast("تم حذف صورة العرض", true); loadOffers(); }
+    catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  }));
+}
+async function openPopupPreview(id) {
+  try {
+    const blob = await apiBlob("/api/admin/popup-offer-image/" + id);
+    const url = URL.createObjectURL(blob);
+    const box = document.createElement("div");
+    box.className = "popup-preview-backdrop";
+    box.innerHTML = '<div class="popup-preview-box"><button class="popup-preview-close" aria-label="إغلاق">✕</button><img alt="معاينة صورة العرض المنبثقة"></div>';
+    box.querySelector("img").src = url;
+    const close = () => { URL.revokeObjectURL(url); box.remove(); };
+    box.querySelector(".popup-preview-close").addEventListener("click", close);
+    box.addEventListener("click", e => { if (e.target === box) close(); });
+    document.body.appendChild(box);
+  } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+}
+function toLocalInputValue(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+function openPopupOfferForm(p) {
+  const box = document.createElement("div");
+  box.className = "modal-backdrop offer-form-backdrop";
+  box.innerHTML = '<div class="modal offer-form-modal"><h3>' + (p ? "تعديل صورة العرض المنبثقة" : "صورة عرض جديدة") + "</h3>" +
+    '<div class="form-grid"><div><label>صورة العرض ' + (p ? "(اتركها فارغة للإبقاء على الحالية)" : "*") + '</label><input id="pop-image" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"></div>' +
+    '<div><label>الحالة</label><select id="pop-active"><option value="1"' + (!p || p.is_active ? " selected" : "") + '>مفعّلة</option><option value="0"' + (p && !p.is_active ? " selected" : "") + '>موقوفة</option></select></div>' +
+    '<div><label>بداية الظهور *</label><input id="pop-starts" type="datetime-local" value="' + toLocalInputValue(p ? p.starts_at : "") + '"></div>' +
+    '<div><label>نهاية الظهور *</label><input id="pop-ends" type="datetime-local" value="' + toLocalInputValue(p ? p.ends_at : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()) + '"></div></div>' +
+    '<p class="muted" style="margin-top:10px">الصيغ المقبولة JPG أو PNG أو WebP والحد الأقصى 5 ميغابايت.</p>' +
+    '<div class="form-actions"><button class="btn" id="pop-save">حفظ صورة العرض</button><button class="btn-ghost" id="pop-close">إلغاء</button></div></div>';
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", e => { if (e.target === box) close(); });
+  $("#pop-close").addEventListener("click", close);
+  $("#pop-save").addEventListener("click", async () => {
+    const f = $("#pop-image").files[0];
+    const starts = $("#pop-starts").value, ends = $("#pop-ends").value;
+    if (!p && !f) { toast("ارفع صورة العرض أولاً"); return; }
+    if (f && f.size > 5 * 1024 * 1024) { toast("الصورة أكبر من 5 ميغابايت"); return; }
+    if (f && !["image/jpeg", "image/png", "image/webp"].includes(f.type)) { toast("الصيغ المقبولة JPG أو PNG أو WebP فقط"); return; }
+    if (!starts || !ends || new Date(ends) <= new Date(starts)) { toast("حدد بداية ونهاية صحيحتين لفترة الظهور"); return; }
+    const fd = new FormData();
+    if (f) fd.append("image", f);
+    fd.append("starts_at", new Date(starts).toISOString());
+    fd.append("ends_at", new Date(ends).toISOString());
+    fd.append("is_active", $("#pop-active").value === "1" ? "true" : "false");
+    try {
+      if (p) await api("/api/admin/popup-offers/" + p.id, { method: "PATCH", body: fd });
+      else await api("/api/admin/popup-offers", { method: "POST", body: fd });
+      toast("تم حفظ صورة العرض المنبثقة", true);
+      close(); loadOffers();
+    } catch (err) { if (err.message !== "unauthorized") toast(err.message); }
+  });
+}
 function openOfferForm(o) {
   const box = document.createElement("div");
-  box.className = "modal-backdrop";
-  box.innerHTML = '<div class="modal"><h3>' + (o ? "تعديل العرض" : "عرض جديد") + "</h3>" +
+  box.className = "modal-backdrop offer-form-backdrop";
+  box.innerHTML = '<div class="modal offer-form-modal"><h3>' + (o ? "تعديل العرض" : "عرض جديد") + "</h3>" +
     '<div class="form-grid"><div><label>عنوان العرض *</label><input id="ofr-title" value="' + esc(o ? o.title : "") + '"></div>' +
     '<div><label>الصورة الإعلانية (اختياري)</label><input id="ofr-image" type="file" accept="image/*"></div>' +
     '<div><label>مفعّل</label><select id="ofr-active"><option value="1"' + (!o || o.is_active ? " selected" : "") + '>مفعّل</option><option value="0"' + (o && !o.is_active ? " selected" : "") + '>موقوف</option></select></div></div>' +
@@ -4118,6 +4242,8 @@ function bindOnce() {
     renderOffers();
   }));
   const aob = $("#addOfferBtn");
+  const popb = $("#addPopupOfferBtn");
+  if (popb) popb.addEventListener("click", () => openPopupOfferForm(null));
   if (aob) aob.addEventListener("click", () => openOfferForm(null));
   const msb = $("#msgSendBtn");
   if (msb) msb.addEventListener("click", () => {
