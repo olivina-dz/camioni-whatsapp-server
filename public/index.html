@@ -7440,5 +7440,74 @@ I.fr["يمكنك المحاولة الآن"]="Vous pouvez réessayer maintenant"
 })();
 </script>
 
+
+<!-- Camioni popup offer (admin-managed) -->
+<style>
+#camioni-popup-offer{position:fixed;inset:0;z-index:2147483000;background:rgba(4,18,38,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+#camioni-popup-offer .cpo-box{position:relative;width:min(92vw,560px);max-height:92dvh}
+#camioni-popup-offer img{display:block;width:100%;height:auto;max-height:92dvh;object-fit:contain;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.45);background:#0a2547}
+#camioni-popup-offer .cpo-x{position:absolute;top:-14px;inset-inline-end:-14px;width:42px;height:42px;border:0;border-radius:50%;background:#f57c00;color:#fff;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0}
+@media (max-width:480px){#camioni-popup-offer{padding:12px}#camioni-popup-offer .cpo-x{top:-10px;inset-inline-end:-6px}}
+</style>
+<script>
+(function(){
+  function todayKey(id){
+    var d=new Date();
+    var m=('0'+(d.getMonth()+1)).slice(-2), day=('0'+d.getDate()).slice(-2);
+    return 'camioni-popup-seen-'+id+'-'+d.getFullYear()+'-'+m+'-'+day;
+  }
+  function show(popup){
+    if(!popup||popup.id==null||!popup.image_url)return;
+    var key=todayKey(popup.id);
+    try{if(localStorage.getItem(key))return;}catch(e){}
+    var img=new Image();
+    img.alt='عرض كاميوني';
+    img.onload=function(){
+      if(document.getElementById('camioni-popup-offer'))return;
+      var overlay=document.createElement('div');
+      overlay.id='camioni-popup-offer';
+      overlay.setAttribute('role','dialog');
+      overlay.setAttribute('aria-modal','true');
+      overlay.setAttribute('aria-label','عرض كاميوني');
+      var box=document.createElement('div');
+      box.className='cpo-box';
+      var x=document.createElement('button');
+      x.type='button';
+      x.className='cpo-x';
+      x.textContent='\u00D7';
+      x.setAttribute('aria-label','إغلاق');
+      var prevOverflow=document.body.style.overflow;
+      function close(){
+        try{localStorage.setItem(key,'1');}catch(e){}
+        overlay.remove();
+        document.body.style.overflow=prevOverflow;
+        document.removeEventListener('keydown',onKey);
+      }
+      function onKey(e){if(e.key==='Escape')close();}
+      x.addEventListener('click',close);
+      overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
+      document.addEventListener('keydown',onKey);
+      box.appendChild(img);
+      box.appendChild(x);
+      overlay.appendChild(box);
+      document.body.appendChild(overlay);
+      document.body.style.overflow='hidden';
+      try{x.focus();}catch(e){}
+    };
+    img.onerror=function(){};
+    img.src=popup.image_url;
+  }
+  function load(){
+    try{
+      fetch('/api/popup-offer',{headers:{'Accept':'application/json'}})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(data){if(data&&data.ok&&data.popup)show(data.popup);})
+        .catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);
+  else load();
+})();
+</script>
 </body>
 </html>
